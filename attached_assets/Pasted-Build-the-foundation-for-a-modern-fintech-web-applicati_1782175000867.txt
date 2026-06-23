@@ -1,0 +1,143 @@
+Build the foundation for a modern fintech web application called [CLIENT_APP_NAME — replace before sending]. This is Phase 1: foundation only. Do not build investment logic, crypto integration, flight booking, ticketing, or gifting yet — those come in later phases.
+
+TECH STACK (use exactly these — do not substitute):
+- Next.js 15 with App Router and TypeScript (strict mode)
+- Tailwind CSS v4
+- shadcn/ui for components
+- Framer Motion for animations
+- Lucide React for icons
+- Prisma ORM with PostgreSQL
+- Auth.js v5 (NextAuth) for authentication
+- React Hook Form + Zod for forms and validation
+- TanStack Query for data fetching
+- Zustand for client state
+- decimal.js for all monetary values
+- Sonner for toast notifications
+
+PROJECT STRUCTURE:
+Create a single Next.js application with this folder layout:
+- /app — routes (App Router)
+  - /(auth) — login, register, forgot password, 2FA
+  - /(dashboard) — authenticated user routes
+  - /(admin) — admin-only routes, separate layout
+  - /api — route handlers
+- /components — reusable components, organized by feature
+  - /ui — shadcn primitives
+  - /layout — sidebar, header, mobile nav
+  - /shared — buttons, cards, money displays
+- /lib — utilities (db, auth, money formatting, validators)
+- /prisma — schema and migrations
+- /types — shared TypeScript types
+- /hooks — custom React hooks
+- /stores — Zustand stores
+
+DATABASE SCHEMA (Prisma):
+Create the following models. Use Decimal type for all monetary values, never Float.
+
+User:
+- id (cuid), email (unique), passwordHash, username (unique), phoneNumber, firstName, lastName, dateOfBirth, country, address, profileImage, role (enum: USER, ADMIN, SUPER_ADMIN), kycStatus (enum: NOT_STARTED, PENDING, APPROVED, REJECTED), kycTier (Int, default 0), twoFactorEnabled (Bool), twoFactorSecret, isActive (Bool, default true), isSuspended (Bool, default false), createdAt, updatedAt, lastLoginAt
+
+Wallet:
+- id, userId (relation to User), currency (enum: USDT, NGN, USD, GBP), balance (Decimal, default 0), lockedBalance (Decimal, default 0), createdAt, updatedAt
+- unique constraint on (userId, currency)
+- Each user gets four wallets auto-created on signup, one per currency
+
+Transaction:
+- id, userId, walletId, type (enum: DEPOSIT, WITHDRAWAL, TRANSFER_IN, TRANSFER_OUT, INVESTMENT, ROI_CREDIT, GIFT_SENT, GIFT_RECEIVED, FLIGHT_PURCHASE, TICKET_PURCHASE, FEE), status (enum: PENDING, PROCESSING, COMPLETED, FAILED, CANCELLED), amount (Decimal), currency, balanceBefore (Decimal), balanceAfter (Decimal), reference (unique, indexed), description, metadata (Json), createdAt, completedAt
+
+AuditLog (admin actions only):
+- id, adminId, action, targetType, targetId, beforeState (Json), afterState (Json), ipAddress, userAgent, createdAt
+- indexed on adminId and createdAt
+
+Session, Account, VerificationToken: standard Auth.js models
+
+KycDocument:
+- id, userId, documentType (enum: ID_FRONT, ID_BACK, PROOF_OF_ADDRESS, SELFIE), fileUrl, status (enum: PENDING, APPROVED, REJECTED), reviewedBy, reviewNotes, createdAt, reviewedAt
+
+DESIGN SYSTEM:
+Set up a dark-first design system. The vibe: premium, modern, fintech-2026 — think Robinhood meets Linear meets Mercury.
+
+Tailwind config:
+- Primary background: deep near-black (#0A0A0B)
+- Surface: #131316
+- Surface elevated: #1C1C21
+- Border: #2A2A30
+- Text primary: #FAFAFA
+- Text secondary: #A1A1AA
+- Text tertiary: #71717A
+- Accent: electric cyan #00D9FF (placeholder — make it easy to swap in one file)
+- Success: #10B981
+- Warning: #F59E0B
+- Danger: #EF4444
+- Font family: Geist Sans for UI, Geist Mono for numbers and codes
+- Border radius scale generous: lg=12px, xl=16px, 2xl=20px
+
+Create a /lib/design-tokens.ts file that exports all of these so changing brand colors is one-file.
+
+LAYOUT:
+- Dashboard layout: collapsible sidebar on desktop (logo, nav items, user menu at bottom), bottom tab bar on mobile (Wallet, Invest, Send, More)
+- Admin layout: separate sidebar with admin-specific nav (Users, KYC Queue, Transactions, Investments, Inventory, Settings, Audit Log)
+- Auth layout: centered card on a subtle gradient background
+- All page transitions animated with Framer Motion (subtle fade + slide, 200ms)
+
+PAGES TO BUILD IN THIS PHASE:
+1. /login — email + password, "Remember me", forgot password link
+2. /register — multi-step: email/password → personal info → phone verification placeholder
+3. /forgot-password — email input, success state
+4. /verify-2fa — 6-digit code input (only when 2FA enabled)
+5. /dashboard — wallet overview: four currency cards showing balance, a large primary balance display (default USDT), recent transactions list (last 5, empty state if none), placeholder cards for "Invest", "Send", "Gift" that route to /coming-soon
+6. /profile — user details, KYC status badge, change password, enable 2FA
+7. /admin — admin home: stat cards (Total Users, Pending KYC, Pending Withdrawals, Total AUM), recent activity feed
+8. /admin/users — table with search, filter by status, view/suspend actions
+9. /admin/audit-log — filterable, paginated table
+
+COMPONENTS TO CREATE:
+- <MoneyDisplay value={Decimal} currency={Currency} size="sm|md|lg|xl" /> — formats money with proper decimals per currency, Geist Mono font, color-coded for positive/negative
+- <CurrencyBadge currency={Currency} /> — icon + ticker
+- <StatCard title icon value trend /> — for dashboards
+- <TransactionRow transaction /> — single row with type icon, description, amount, timestamp, status badge
+- <StatusBadge status /> — colored pill for transaction/kyc statuses
+- <EmptyState icon title description action /> — for empty lists
+- <DataTable /> — wrapper around shadcn table with sorting, filtering, pagination
+- <ConfirmDialog /> — destructive action confirmation
+- <PageHeader title description actions />
+- AppSidebar, MobileNav, AdminSidebar layouts
+
+AUTHENTICATION RULES:
+- Passwords: minimum 10 chars, must include upper, lower, number, symbol; hash with bcrypt (12 rounds)
+- Sessions: JWT strategy, 7-day expiry, refresh on activity
+- Middleware: protect all /(dashboard) and /(admin) routes; admin routes additionally require role check
+- 2FA: TOTP via otplib, QR code generation, backup codes (10, single-use, hashed)
+- Rate limit login attempts (5 per 15 minutes per IP) — use a simple in-memory store for now, note in README to swap to Redis in production
+
+SEED DATA:
+Create a prisma/seed.ts that creates:
+- One SUPER_ADMIN user (email: admin@example.com, password: ChangeMe!2026)
+- Two test users with wallets pre-funded with sample balances
+- A handful of sample transactions for the test users
+
+ENVIRONMENT VARIABLES:
+Create a .env.example with:
+- DATABASE_URL
+- NEXTAUTH_SECRET
+- NEXTAUTH_URL
+- APP_NAME
+- SUPPORT_EMAIL
+
+DO NOT BUILD:
+- Investment plans or ROI logic
+- Any crypto wallet generation, deposit detection, or withdrawal signing
+- Flight or ticket booking
+- Gift sending
+- Email sending (leave placeholder functions that console.log)
+- File upload to cloud storage (use local /public/uploads for now, note in README)
+- Push notifications
+
+ON COMPLETION:
+- Run prisma migrate dev to initialize the database
+- Run the seed script
+- Start the dev server
+- Print to the console: the super admin credentials, the two test user credentials, and the URLs for /login and /admin
+- Generate a README.md documenting the structure, the seed credentials, the env vars, and an explicit list of "What's NOT built yet — coming in phase 2+"
+
+Begin now. If any tech choice conflicts with what's available on Replit, stop and ask before substituting.
