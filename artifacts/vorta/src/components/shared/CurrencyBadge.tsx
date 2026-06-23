@@ -3,22 +3,34 @@ import { cn } from "@/lib/utils";
 interface CurrencyBadgeProps {
   currency: string;
   className?: string;
+  size?: "sm" | "md";
 }
 
-const currencyColors: Record<string, string> = {
+const dotColors: Record<string, string> = {
   USDT: "bg-[#26A17B]",
-  NGN: "bg-[#008751]",
-  USD: "bg-[#85bb65]",
-  GBP: "bg-[#C8102E]",
+  NGN:  "bg-[#10B981]",
+  USD:  "bg-[#3B82F6]",
+  GBP:  "bg-[#A855F7]",
 };
 
-export function CurrencyBadge({ currency, className }: CurrencyBadgeProps) {
-  const dotColor = currencyColors[currency] || "bg-primary";
+export function CurrencyBadge({ currency, className, size = "sm" }: CurrencyBadgeProps) {
+  const dot = dotColors[currency] || "bg-foreground";
+  const sizes = {
+    sm: "h-6 px-2 text-[11px] gap-1.5",
+    md: "h-7 px-2.5 text-xs gap-2",
+  };
 
   return (
-    <div className={cn("flex items-center gap-1.5 px-2 py-1 rounded-md bg-secondary text-xs font-medium text-secondary-foreground border border-border", className)}>
-      <div className={cn("w-2 h-2 rounded-full", dotColor)} />
+    <span
+      className={cn(
+        "inline-flex items-center rounded-full font-medium",
+        "bg-muted/50 text-foreground/85 border border-border/60",
+        sizes[size],
+        className,
+      )}
+    >
+      <span className={cn("w-1.5 h-1.5 rounded-full", dot)} />
       {currency}
-    </div>
+    </span>
   );
 }

@@ -1,5 +1,6 @@
 import { Switch, Route, Router as WouterRouter, Redirect } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ThemeProvider } from "next-themes";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
@@ -30,18 +31,15 @@ const queryClient = new QueryClient();
 function Router() {
   return (
     <Switch>
-      {/* Root redirect */}
       <Route path="/">
         {() => <Redirect to={isAuthenticated() ? "/dashboard" : "/login"} />}
       </Route>
 
-      {/* Auth routes */}
       <Route path="/login" component={Login} />
       <Route path="/register" component={Register} />
       <Route path="/forgot-password" component={ForgotPassword} />
       <Route path="/verify-2fa" component={Verify2FA} />
 
-      {/* Dashboard routes */}
       <Route path="/dashboard">
         <DashboardLayout><Dashboard /></DashboardLayout>
       </Route>
@@ -58,7 +56,6 @@ function Router() {
         <DashboardLayout><ComingSoon /></DashboardLayout>
       </Route>
 
-      {/* Admin routes */}
       <Route path="/admin">
         <AdminLayout><AdminDashboard /></AdminLayout>
       </Route>
@@ -71,12 +68,10 @@ function Router() {
       <Route path="/admin/audit-log">
         <AdminLayout><AdminAuditLog /></AdminLayout>
       </Route>
-      {/* Admin fallback for unhandled subroutes */}
       <Route path="/admin/:rest*">
         <AdminLayout><ComingSoon /></AdminLayout>
       </Route>
 
-      {/* 404 */}
       <Route component={NotFound} />
     </Switch>
   );
@@ -84,14 +79,22 @@ function Router() {
 
 function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-          <Router />
-        </WouterRouter>
-        <Toaster />
-      </TooltipProvider>
-    </QueryClientProvider>
+    <ThemeProvider
+      attribute="class"
+      defaultTheme="dark"
+      enableSystem={false}
+      storageKey="vorta-theme"
+      disableTransitionOnChange={false}
+    >
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+            <Router />
+          </WouterRouter>
+          <Toaster />
+        </TooltipProvider>
+      </QueryClientProvider>
+    </ThemeProvider>
   );
 }
 

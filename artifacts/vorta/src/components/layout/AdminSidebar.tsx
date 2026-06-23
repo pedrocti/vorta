@@ -1,4 +1,5 @@
 import { Link, useLocation } from "wouter";
+import { ThemeToggle } from "@/components/shared/ThemeToggle";
 import { LayoutDashboard, Users, FileCheck, ArrowRightLeft, ScrollText, LogOut, Loader2 } from "lucide-react";
 import { useGetMe, useLogout } from "@workspace/api-client-react";
 import { clearToken } from "@/lib/auth";
@@ -94,6 +95,7 @@ export function AdminSidebar() {
                 <span className="text-sm font-medium truncate">{user.firstName} {user.lastName}</span>
                 <span className="text-xs text-muted-foreground truncate">{user.email}</span>
               </div>
+              <ThemeToggle className="shrink-0" />
               <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-foreground shrink-0" onClick={handleLogout} disabled={logoutMut.isPending}>
                 {logoutMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogOut className="w-4 h-4" />}
               </Button>
