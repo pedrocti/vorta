@@ -466,3 +466,16 @@
   .border.hover-elevate-2:not(.no-hover-interaction-elevate)::after,
   .border.active-elevate-2:not(.no-active-interaction-elevate)::after { inset: -1px; }
 }
+
+/* =============================================================
+   GLOBAL PAGE TRANSITIONS — applied to every page wrapper
+   ============================================================= */
+@layer utilities {
+  .page-enter {
+    animation: page-enter-anim 220ms ease-out;
+  }
+  @keyframes page-enter-anim {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+}

@@ -10,6 +10,7 @@ import { useGetDashboardSummary } from "@workspace/api-client-react";
 import { MoneyDisplay } from "@/components/shared/MoneyDisplay";
 import { CurrencyBadge } from "@/components/shared/CurrencyBadge";
 import { TransactionRow } from "@/components/shared/TransactionRow";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -38,12 +39,7 @@ export default function Dashboard() {
   });
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.22, ease: "easeOut" }}
-      className="space-y-5 relative"
-    >
+    <div className="page-enter space-y-5">
       {/* Greeting */}
       <div>
         <p className="text-[10px] uppercase tracking-[0.1em] text-muted-foreground font-medium">
@@ -54,9 +50,9 @@ export default function Dashboard() {
         </h1>
       </div>
 
-      {/* Hero balance */}
-      <div className="surface-1 rounded-2xl p-6 hero-glow">
-        <div className="space-y-6">
+      {/* Hero balance — Card is now premium by default */}
+      <Card className="hero-glow">
+        <CardContent className="p-6 pt-6 space-y-6">
           <div className="flex items-start justify-between gap-4">
             <div className="flex-1 min-w-0 space-y-2.5">
               <div className="flex items-center gap-2">
@@ -102,39 +98,37 @@ export default function Dashboard() {
             <ActionButton icon={ArrowDownLeft}  label="Withdraw" href="/coming-soon" />
             <ActionButton icon={Repeat}         label="Convert"  href="/coming-soon" />
           </div>
-        </div>
-      </div>
+        </CardContent>
+      </Card>
 
-      {/* Per-currency cards — each tinted to its currency */}
+      {/* Per-currency cards — keep the surface-tinted treatment, but on premium Card */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {summary.wallets.map((wallet) => (
-          <div
+          <Card
             key={wallet.id}
+            interactive
             data-currency={wallet.currency}
-            className="surface-tinted lift rounded-xl p-4 cursor-pointer"
+            className="surface-tinted"
           >
-            <div className="flex items-center justify-between mb-3">
-              <CurrencyBadge currency={wallet.currency} />
-              <span className="text-[9px] uppercase tracking-wider text-muted-foreground/70 font-medium">
-                {wallet.currency === "USDT" ? "Stable" : "Fiat"}
-              </span>
-            </div>
-            {hidden ? (
-              <div className="font-mono text-lg font-medium tracking-tight text-foreground">••••</div>
-            ) : (
-              <MoneyDisplay value={wallet.balance} currency={wallet.currency} size="lg" />
-            )}
-            {parseFloat(wallet.lockedBalance) > 0 && !hidden && (
-              <p className="text-[10px] text-muted-foreground mt-2">
-                <MoneyDisplay
-                  value={wallet.lockedBalance}
-                  currency={wallet.currency}
-                  size="sm"
-                  className="inline text-muted-foreground"
-                /> locked
-              </p>
-            )}
-          </div>
+            <CardContent className="p-4 pt-4">
+              <div className="flex items-center justify-between mb-3">
+                <CurrencyBadge currency={wallet.currency} />
+                <span className="text-[9px] uppercase tracking-wider text-muted-foreground/70 font-medium">
+                  {wallet.currency === "USDT" ? "Stable" : "Fiat"}
+                </span>
+              </div>
+              {hidden ? (
+                <div className="font-mono text-lg font-medium tracking-tight text-foreground">••••</div>
+              ) : (
+                <MoneyDisplay value={wallet.balance} currency={wallet.currency} size="lg" />
+              )}
+              {parseFloat(wallet.lockedBalance) > 0 && !hidden && (
+                <p className="text-[10px] text-muted-foreground mt-2">
+                  <MoneyDisplay value={wallet.lockedBalance} currency={wallet.currency} size="sm" className="inline text-muted-foreground" /> locked
+                </p>
+              )}
+            </CardContent>
+          </Card>
         ))}
       </div>
 
@@ -151,7 +145,7 @@ export default function Dashboard() {
             </Button>
           </div>
 
-          <div className="surface-1 rounded-xl overflow-hidden">
+          <Card className="overflow-hidden">
             {summary.recentTransactions.length > 0 ? (
               <div className="divide-y divide-border/60">
                 {summary.recentTransactions.map((tx) => (
@@ -171,7 +165,7 @@ export default function Dashboard() {
                 </p>
               </div>
             )}
-          </div>
+          </Card>
         </div>
 
         <div className="space-y-2.5">
@@ -179,22 +173,24 @@ export default function Dashboard() {
           <div className="space-y-2">
             {quickActions.map((action) => (
               <Link key={action.title} href={action.href}>
-                <div className="surface-1 lift rounded-xl p-3 flex items-center gap-2.5 cursor-pointer group">
-                  <div className="w-9 h-9 rounded-lg bg-muted/50 flex items-center justify-center text-foreground group-hover:bg-primary/15 group-hover:text-primary transition-colors shrink-0">
-                    <action.icon className="w-4 h-4" strokeWidth={1.6} />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="text-[12px] font-medium text-foreground leading-tight">{action.title}</div>
-                    <div className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{action.description}</div>
-                  </div>
-                  <ArrowRight className="w-3.5 h-3.5 text-muted-foreground/60 group-hover:text-foreground transition-colors shrink-0" strokeWidth={1.75} />
-                </div>
+                <Card interactive className="group">
+                  <CardContent className="p-3 pt-3 flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-lg bg-muted/50 flex items-center justify-center text-foreground group-hover:bg-primary/15 group-hover:text-primary transition-colors shrink-0">
+                      <action.icon className="w-4 h-4" strokeWidth={1.6} />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-[12px] font-medium text-foreground leading-tight">{action.title}</div>
+                      <div className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{action.description}</div>
+                    </div>
+                    <ArrowRight className="w-3.5 h-3.5 text-muted-foreground/60 group-hover:text-foreground transition-colors shrink-0" strokeWidth={1.75} />
+                  </CardContent>
+                </Card>
               </Link>
             ))}
           </div>
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 }
 
@@ -203,10 +199,10 @@ function ActionButton({
 }: { icon: React.ElementType; label: string; href: string; primary?: boolean }) {
   return (
     <Link href={href}>
-      <button className="surface-2 lift w-full flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-xl group">
+      <button className="w-full flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-xl bg-muted/40 hover:bg-muted/70 border border-border/40 hover:border-border transition-all duration-150 group">
         <div className={
           primary
-            ? "w-9 h-9 rounded-full bg-primary text-primary-foreground flex items-center justify-center transition-transform group-hover:scale-[1.05] shadow-md"
+            ? "w-9 h-9 rounded-full bg-primary text-primary-foreground flex items-center justify-center transition-transform group-hover:scale-[1.05] shadow-[0_4px_12px_-2px_hsl(var(--primary)/0.45)]"
             : "w-9 h-9 rounded-full bg-foreground text-background flex items-center justify-center transition-transform group-hover:scale-[1.05]"
         }>
           <Icon className="w-[15px] h-[15px]" strokeWidth={2} />
@@ -219,19 +215,19 @@ function ActionButton({
 
 function DashboardSkeleton() {
   return (
-    <div className="space-y-5">
+    <div className="page-enter space-y-5">
       <div className="space-y-1.5">
         <Skeleton className="h-2.5 w-32" />
         <Skeleton className="h-5 w-40" />
       </div>
-      <div className="surface-1 rounded-2xl p-6 space-y-5">
+      <Card><CardContent className="p-6 pt-6 space-y-5">
         <Skeleton className="h-2.5 w-24" />
         <Skeleton className="h-10 w-72" />
         <Skeleton className="h-2.5 w-56" />
         <div className="grid grid-cols-4 gap-2 pt-2">
           {[0,1,2,3].map(i => <Skeleton key={i} className="h-16 rounded-lg" />)}
         </div>
-      </div>
+      </CardContent></Card>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {[0,1,2,3].map(i => <Skeleton key={i} className="h-24 rounded-xl" />)}
       </div>

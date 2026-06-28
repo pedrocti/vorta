@@ -12,7 +12,7 @@ export default function AdminDashboard() {
   const { data: activity, isLoading: activityLoading } = useGetAdminRecentActivity();
 
   return (
-    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+    <div className="space-y-8 page-enter">
       <PageHeader 
         title="Admin Overview" 
         description="Platform statistics and recent activity."
