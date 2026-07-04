@@ -1,0 +1,19 @@
+{
+  "name": "@workspace/assistant",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.40.1",
+    "@workspace/db": "workspace:*",
+    "drizzle-orm": "catalog:",
+    "pino": "^9.5.0",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:"
+  }
+}

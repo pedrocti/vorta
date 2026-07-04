@@ -1,5 +1,5 @@
-const DECIMALS: Record<string, number> = { USDT: 2, USD: 2, GBP: 2, NGN: 0 };
-const SYMBOLS:  Record<string, string> = { USDT: "$", USD: "$", GBP: "£", NGN: "₦" };
+const DECIMALS: Record<string, number> = { USDT: 2, USD: 2, GBP: 2, EUR: 2 };
+const SYMBOLS:  Record<string, string> = { USDT: "$", USD: "$", GBP: "£", EUR: "€" };
 
 export function formatMoney(amount: string | number, currency: string): string {
   const decimals = DECIMALS[currency] ?? 2;

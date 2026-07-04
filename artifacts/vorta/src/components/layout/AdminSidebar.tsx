@@ -1,6 +1,7 @@
 import { Link, useLocation } from "wouter";
+import { VortaLogo } from "@/components/shared/VortaLogo";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
-import { LayoutDashboard, Users, FileCheck, ArrowRightLeft, ScrollText, LogOut, Loader2 } from "lucide-react";
+import { LayoutDashboard, Users, FileCheck, ArrowRightLeft, ScrollText, LogOut, Loader2, Inbox, Wallet, Mail , MessageCircle, BookOpen, Send} from "lucide-react";
 import { useGetMe, useLogout } from "@workspace/api-client-react";
 import { clearToken } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
@@ -21,8 +22,15 @@ const adminNavItems = [
   { title: "Overview", url: "/admin", icon: LayoutDashboard },
   { title: "Users", url: "/admin/users", icon: Users },
   { title: "KYC Queue", url: "/admin/kyc", icon: FileCheck },
+  { title: "Pending Deposits", url: "/admin/deposits", icon: Inbox },
+  { title: "Pending Withdrawals", url: "/admin/withdrawals", icon: Inbox },
+  { title: "Transfers", url: "/admin/transfers", icon: Send },
+  { title: "Concierge", url: "/admin/concierge", icon: MessageCircle },
+  { title: "Invest Partners", url: "/admin/invest", icon: BookOpen },
+  { title: "Deposit Wallets", url: "/admin/deposit-wallets", icon: Wallet },
   { title: "Transactions", url: "/admin/transactions", icon: ArrowRightLeft },
   { title: "Audit Log", url: "/admin/audit-log", icon: ScrollText },
+  { title: "SMTP Settings", url: "/admin/settings/smtp", icon: Mail },
 ];
 
 export function AdminSidebar() {
@@ -42,13 +50,11 @@ export function AdminSidebar() {
   return (
     <Sidebar className="border-r border-border/50 bg-sidebar" collapsible="icon">
       <SidebarHeader className="py-6 px-4">
-        <Link href="/admin" className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded bg-primary flex items-center justify-center">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M12 2L2 22H22L12 2Z" fill="var(--color-primary-foreground)" />
-            </svg>
-          </div>
-          <span className="font-bold text-xl tracking-tight uppercase">Vorta Admin</span>
+        <Link href="/admin" className="flex items-center gap-2.5">
+          <VortaLogo size="md" showWordmark={false} />
+          <span className="font-semibold tracking-[0.22em] uppercase text-foreground leading-none text-[15px]">
+            Vorta <span className="text-muted-foreground">/ Admin</span>
+          </span>
         </Link>
       </SidebarHeader>
 

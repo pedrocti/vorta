@@ -48,3 +48,7 @@ Thumbs.db
 .cache/
 .local/
 .patch-backups/
+
+# Local KYC file storage (development only)
+.vorta-storage/
+uploads/

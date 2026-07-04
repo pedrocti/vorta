@@ -11,6 +11,18 @@
     },
     {
       "path": "./lib/api-zod"
+    },
+    {
+      "path": "./lib/email"
+    },
+    {
+      "path": "./lib/assistant"
+    },
+    {
+      "path": "./lib/storage"
+    },
+    {
+      "path": "./lib/kyc-crypto"
     }
   ]
 }

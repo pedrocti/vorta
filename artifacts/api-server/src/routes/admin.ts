@@ -5,15 +5,32 @@ import {
   walletsTable,
   transactionsTable,
   kycDocumentsTable,
+  kycProfilesTable,
+  conciergeRequestsTable,
+  conciergeMessagesTable,
+  investPartnersTable,
+  transferRequestsTable,
+  cardApplicationsTable,
   auditLogsTable,
+  depositWalletsTable,
+  depositSessionsTable,
+  smtpSettingsTable,
+  withdrawalsTable,
 } from "@workspace/db";
-import { eq, and, desc, like, sql, or } from "drizzle-orm";
+import {  eq, and, desc, like, sql, or, isNull, ne, inArray, asc} from "drizzle-orm";
+import { decryptTaxId, maskTaxId } from "@workspace/kyc-crypto";
 import { requireAuth } from "../middlewares/requireAuth";
 import { requireAdmin } from "../middlewares/requireAuth";
 import { mapWallet, mapTransaction } from "./wallets";
 import { mapKycDocument } from "./kyc";
+import { mapRequest as mapConciergeRequest, mapMessage as mapConciergeMessage } from "./concierge";
+import { mapPartner as mapInvestPartner } from "./invest";
+import { mapTransfer } from "./transfers";
+import { mapCard } from "./cards";
 import { mapUser } from "./auth";
 import { generateId } from "../lib/id";
+import { sendEmail, encrypt, invalidateMailerCache, getMailer } from "@workspace/email";
+
 
 const router = Router();
 
@@ -393,6 +410,1844 @@ router.get("/recent-activity", async (req, res) => {
     .slice(0, 10);
 
   res.json(activity);
+});
+
+
+// ============================================================================
+// Deposit wallet catalog
+// ============================================================================
+
+function mapDepositWallet(w: typeof depositWalletsTable.$inferSelect) {
+  return {
+    id: w.id,
+    asset: w.asset,
+    network: w.network,
+    address: w.address,
+    label: w.label ?? null,
+    isActive: w.isActive,
+    minDeposit: w.minDeposit,
+    confirmationsRequired: w.confirmationsRequired,
+    createdAt: w.createdAt.toISOString(),
+    updatedAt: w.updatedAt.toISOString(),
+  };
+}
+
+// GET /api/admin/deposit-wallets
+router.get("/deposit-wallets", async (_req, res) => {
+  const wallets = await db
+    .select()
+    .from(depositWalletsTable)
+    .orderBy(desc(depositWalletsTable.createdAt));
+  res.json(wallets.map(mapDepositWallet));
+});
+
+// POST /api/admin/deposit-wallets
+router.post("/deposit-wallets", async (req, res) => {
+  const { asset, network, address, label, minDeposit, confirmationsRequired, isActive } = req.body as {
+    asset?: string;
+    network?: string;
+    address?: string;
+    label?: string | null;
+    minDeposit?: string;
+    confirmationsRequired?: number;
+    isActive?: boolean;
+  };
+
+  if (!asset || !network || !address) {
+    res.status(400).json({ error: "asset, network, and address are required" });
+    return;
+  }
+
+  // Duplicate check
+  const [existing] = await db
+    .select()
+    .from(depositWalletsTable)
+    .where(and(eq(depositWalletsTable.asset, asset), eq(depositWalletsTable.network, network)))
+    .limit(1);
+  if (existing) {
+    res.status(409).json({ error: "An entry already exists for this asset/network combination" });
+    return;
+  }
+
+  const id = generateId("dw");
+  const [created] = await db
+    .insert(depositWalletsTable)
+    .values({
+      id,
+      asset,
+      network,
+      address,
+      label: label ?? null,
+      minDeposit: minDeposit ?? "0",
+      confirmationsRequired: confirmationsRequired ?? 1,
+      isActive: isActive ?? true,
+    })
+    .returning();
+
+  await logAudit(
+    req.user!.userId,
+    "CREATE_DEPOSIT_WALLET",
+    "deposit_wallet",
+    id,
+    req.ip || "unknown",
+    req.headers["user-agent"],
+    null,
+    created,
+  );
+
+  res.status(201).json(mapDepositWallet(created));
+});
+
+// PATCH /api/admin/deposit-wallets/:id
+router.patch("/deposit-wallets/:id", async (req, res) => {
+  const id = req.params["id"] as string;
+  const [existing] = await db.select().from(depositWalletsTable).where(eq(depositWalletsTable.id, id)).limit(1);
+  if (!existing) {
+    res.status(404).json({ error: "Deposit wallet not found" });
+    return;
+  }
+
+  const { address, label, minDeposit, confirmationsRequired, isActive } = req.body as {
+    address?: string;
+    label?: string | null;
+    minDeposit?: string;
+    confirmationsRequired?: number;
+    isActive?: boolean;
+  };
+
+  const update: Partial<typeof depositWalletsTable.$inferInsert> = {};
+  if (address !== undefined) update.address = address;
+  if (label !== undefined) update.label = label;
+  if (minDeposit !== undefined) update.minDeposit = minDeposit;
+  if (confirmationsRequired !== undefined) update.confirmationsRequired = confirmationsRequired;
+  if (isActive !== undefined) update.isActive = isActive;
+
+  const [updated] = await db
+    .update(depositWalletsTable)
+    .set(update)
+    .where(eq(depositWalletsTable.id, id))
+    .returning();
+
+  await logAudit(
+    req.user!.userId,
+    "UPDATE_DEPOSIT_WALLET",
+    "deposit_wallet",
+    id,
+    req.ip || "unknown",
+    req.headers["user-agent"],
+    existing,
+    updated,
+  );
+
+  res.json(mapDepositWallet(updated));
+});
+
+// DELETE /api/admin/deposit-wallets/:id
+router.delete("/deposit-wallets/:id", async (req, res) => {
+  const id = req.params["id"] as string;
+  const [existing] = await db.select().from(depositWalletsTable).where(eq(depositWalletsTable.id, id)).limit(1);
+  if (!existing) {
+    res.status(404).json({ error: "Deposit wallet not found" });
+    return;
+  }
+
+  // Block deletion if active sessions reference this wallet
+  const [activeRef] = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(depositSessionsTable)
+    .where(and(eq(depositSessionsTable.walletId, id), eq(depositSessionsTable.status, "ACTIVE")));
+  if (Number(activeRef?.count ?? 0) > 0) {
+    res.status(409).json({ error: "Cannot delete: active deposit sessions reference this wallet. Deactivate instead." });
+    return;
+  }
+
+  await db.delete(depositWalletsTable).where(eq(depositWalletsTable.id, id));
+
+  await logAudit(
+    req.user!.userId,
+    "DELETE_DEPOSIT_WALLET",
+    "deposit_wallet",
+    id,
+    req.ip || "unknown",
+    req.headers["user-agent"],
+    existing,
+    null,
+  );
+
+  res.json({ success: true, message: "Deposit wallet deleted" });
+});
+
+// ============================================================================
+// Deposit approval queue
+// ============================================================================
+
+// GET /api/admin/deposits/pending
+router.get("/deposits/pending", async (_req, res) => {
+  const rows = await db
+    .select({
+      tx: transactionsTable,
+      session: depositSessionsTable,
+      user: usersTable,
+    })
+    .from(transactionsTable)
+    .innerJoin(depositSessionsTable, eq(depositSessionsTable.transactionId, transactionsTable.id))
+    .innerJoin(usersTable, eq(usersTable.id, transactionsTable.userId))
+    .where(and(eq(transactionsTable.type, "DEPOSIT"), eq(transactionsTable.status, "PENDING")))
+    .orderBy(desc(transactionsTable.createdAt));
+
+  res.json(
+    rows.map(({ tx, session, user }) => {
+      const meta = (tx.metadata as Record<string, unknown> | null) ?? {};
+      return {
+        transactionId: tx.id,
+        userId: user.id,
+        userEmail: user.email,
+        userName: `${user.firstName} ${user.lastName}`.trim(),
+        asset: session.asset,
+        network: session.network,
+        address: session.address,
+        sessionId: session.id,
+        userConfirmedAt: (session.userConfirmedAt ?? tx.createdAt).toISOString(),
+        txHash: (meta["txHash"] as string | null) ?? null,
+        userNote: (meta["userNote"] as string | null) ?? null,
+      };
+    }),
+  );
+});
+
+function isValidAmount(raw: unknown): raw is string {
+  if (typeof raw !== "string") return false;
+  if (!/^[0-9]+(\.[0-9]+)?$/.test(raw)) return false;
+  return parseFloat(raw) > 0;
+}
+
+// POST /api/admin/deposits/:transactionId/approve
+router.post("/deposits/:transactionId/approve", async (req, res) => {
+  const transactionId = req.params["transactionId"] as string;
+  const { amount, note } = req.body as { amount?: string; note?: string | null };
+
+  if (!isValidAmount(amount)) {
+    res.status(400).json({ error: "amount must be a positive numeric string (e.g. '100.50')" });
+    return;
+  }
+
+  const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, transactionId)).limit(1);
+  if (!tx) {
+    res.status(404).json({ error: "Transaction not found" });
+    return;
+  }
+  if (tx.type !== "DEPOSIT") {
+    res.status(400).json({ error: "Transaction is not a deposit" });
+    return;
+  }
+  if (tx.status !== "PENDING") {
+    res.status(409).json({ error: `Deposit already ${tx.status.toLowerCase()}` });
+    return;
+  }
+
+  const [wallet] = await db.select().from(walletsTable).where(eq(walletsTable.id, tx.walletId)).limit(1);
+  if (!wallet) {
+    res.status(500).json({ error: "Wallet missing for transaction" });
+    return;
+  }
+
+  const before = { status: tx.status, amount: tx.amount, balanceBefore: tx.balanceBefore, balanceAfter: tx.balanceAfter };
+  const balanceBefore = wallet.balance;
+  const balanceAfter = (parseFloat(balanceBefore) + parseFloat(amount as string)).toFixed(8);
+  const now = new Date();
+
+  await db.transaction(async (txn) => {
+    await txn
+      .update(transactionsTable)
+      .set({
+        status: "COMPLETED",
+        amount: amount as string,
+        balanceBefore,
+        balanceAfter,
+        description: note ? `Deposit approved · ${note}` : tx.description,
+        completedAt: now,
+      })
+      .where(eq(transactionsTable.id, transactionId));
+
+    await txn
+      .update(walletsTable)
+      .set({ balance: balanceAfter })
+      .where(eq(walletsTable.id, wallet.id));
+  });
+
+  await logAudit(
+    req.user!.userId,
+    "APPROVE_DEPOSIT",
+    "transaction",
+    transactionId,
+    req.ip || "unknown",
+    req.headers["user-agent"],
+    before,
+    { status: "COMPLETED", amount, balanceBefore, balanceAfter, note },
+  );
+
+  // Fire-and-forget user email
+  void (async () => {
+    try {
+      const [user] = await db
+        .select({ firstName: usersTable.firstName, email: usersTable.email })
+        .from(usersTable)
+        .where(eq(usersTable.id, tx.userId))
+        .limit(1);
+      if (!user) return;
+
+      const meta = (tx.metadata as Record<string, unknown> | null) ?? {};
+      const dashboardUrl = `${process.env["APP_BASE_URL"] ?? ""}/dashboard`;
+
+      await sendEmail(
+        "depositApprovedUser",
+        user.email,
+        {
+          userName: user.firstName,
+          amount: amount as string,
+          asset: (meta["asset"] as string) ?? wallet.currency,
+          network: (meta["network"] as string) ?? "",
+          dashboardUrl,
+          note: note ?? null,
+        },
+        req.log,
+      );
+    } catch (err) {
+      req.log.error({ err, transactionId }, "Failed to send deposit-approved email");
+    }
+  })();
+
+  res.json({ success: true, message: "Deposit approved" });
+});
+
+// POST /api/admin/deposits/:transactionId/reject
+router.post("/deposits/:transactionId/reject", async (req, res) => {
+  const transactionId = req.params["transactionId"] as string;
+  const { reason } = req.body as { reason?: string };
+
+  if (!reason || reason.trim().length === 0) {
+    res.status(400).json({ error: "reason is required" });
+    return;
+  }
+
+  const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, transactionId)).limit(1);
+  if (!tx) {
+    res.status(404).json({ error: "Transaction not found" });
+    return;
+  }
+  if (tx.type !== "DEPOSIT") {
+    res.status(400).json({ error: "Transaction is not a deposit" });
+    return;
+  }
+  if (tx.status !== "PENDING") {
+    res.status(409).json({ error: `Deposit already ${tx.status.toLowerCase()}` });
+    return;
+  }
+
+  const before = { status: tx.status };
+  const now = new Date();
+
+  await db
+    .update(transactionsTable)
+    .set({
+      status: "FAILED",
+      description: `Deposit rejected · ${reason}`,
+      completedAt: now,
+    })
+    .where(eq(transactionsTable.id, transactionId));
+
+  await logAudit(
+    req.user!.userId,
+    "REJECT_DEPOSIT",
+    "transaction",
+    transactionId,
+    req.ip || "unknown",
+    req.headers["user-agent"],
+    before,
+    { status: "FAILED", reason },
+  );
+
+  void (async () => {
+    try {
+      const [user] = await db
+        .select({ firstName: usersTable.firstName, email: usersTable.email })
+        .from(usersTable)
+        .where(eq(usersTable.id, tx.userId))
+        .limit(1);
+      if (!user) return;
+
+      const meta = (tx.metadata as Record<string, unknown> | null) ?? {};
+      const supportUrl = `${process.env["APP_BASE_URL"] ?? ""}/profile`;
+
+      await sendEmail(
+        "depositRejectedUser",
+        user.email,
+        {
+          userName: user.firstName,
+          asset: (meta["asset"] as string) ?? "",
+          network: (meta["network"] as string) ?? "",
+          reason,
+          supportUrl,
+        },
+        req.log,
+      );
+    } catch (err) {
+      req.log.error({ err, transactionId }, "Failed to send deposit-rejected email");
+    }
+  })();
+
+  res.json({ success: true, message: "Deposit rejected" });
+});
+
+// ============================================================================
+// SMTP settings
+// ============================================================================
+
+function mapSmtpSettings(s: typeof smtpSettingsTable.$inferSelect) {
+  return {
+    host: s.host,
+    port: s.port,
+    secure: s.secure,
+    username: s.username,
+    fromAddress: s.fromAddress,
+    fromName: s.fromName,
+    enabled: s.enabled,
+    lastTestedAt: s.lastTestedAt?.toISOString() ?? null,
+    lastTestStatus: s.lastTestStatus ?? null,
+  };
+}
+
+const EMPTY_SMTP = {
+  host: "",
+  port: 465,
+  secure: true,
+  username: "",
+  fromAddress: "",
+  fromName: "Vorta",
+  enabled: false,
+  lastTestedAt: null,
+  lastTestStatus: null,
+};
+
+// GET /api/admin/smtp — returns current settings, or defaults if unset (200 OK either way)
+router.get("/smtp", async (_req, res) => {
+  const [row] = await db.select().from(smtpSettingsTable).where(eq(smtpSettingsTable.id, "default")).limit(1);
+  if (!row) {
+    res.json(EMPTY_SMTP);
+    return;
+  }
+  res.json(mapSmtpSettings(row));
+});
+
+// PUT /api/admin/smtp — upsert
+router.put("/smtp", async (req, res) => {
+  const { host, port, secure, username, password, fromAddress, fromName, enabled } = req.body as {
+    host?: string;
+    port?: number;
+    secure?: boolean;
+    username?: string;
+    password?: string | null;
+    fromAddress?: string;
+    fromName?: string;
+    enabled?: boolean;
+  };
+
+  if (!host || !port || !username || !fromAddress || !fromName) {
+    res.status(400).json({ error: "host, port, username, fromAddress, and fromName are required" });
+    return;
+  }
+  if (port < 1 || port > 65535) {
+    res.status(400).json({ error: "port must be between 1 and 65535" });
+    return;
+  }
+
+  const [existing] = await db.select().from(smtpSettingsTable).where(eq(smtpSettingsTable.id, "default")).limit(1);
+
+  // If password omitted on update, keep existing. On create, password is required.
+  let passwordEncrypted: string;
+  if (password && password.length > 0) {
+    passwordEncrypted = encrypt(password);
+  } else if (existing) {
+    passwordEncrypted = existing.passwordEncrypted;
+  } else {
+    res.status(400).json({ error: "password is required for initial setup" });
+    return;
+  }
+
+  const values = {
+    id: "default" as const,
+    host,
+    port,
+    secure: secure ?? true,
+    username,
+    passwordEncrypted,
+    fromAddress,
+    fromName,
+    enabled: enabled ?? false,
+  };
+
+  let saved: typeof smtpSettingsTable.$inferSelect;
+  if (existing) {
+    const [updated] = await db
+      .update(smtpSettingsTable)
+      .set(values)
+      .where(eq(smtpSettingsTable.id, "default"))
+      .returning();
+    saved = updated;
+  } else {
+    const [created] = await db.insert(smtpSettingsTable).values(values).returning();
+    saved = created;
+  }
+
+  invalidateMailerCache();
+
+  await logAudit(
+    req.user!.userId,
+    existing ? "UPDATE_SMTP_SETTINGS" : "CREATE_SMTP_SETTINGS",
+    "smtp_settings",
+    "default",
+    req.ip || "unknown",
+    req.headers["user-agent"],
+    existing ? { host: existing.host, port: existing.port, enabled: existing.enabled } : null,
+    { host, port, enabled: enabled ?? false },
+  );
+
+  res.json(mapSmtpSettings(saved));
+});
+
+// POST /api/admin/smtp/test
+router.post("/smtp/test", async (req, res) => {
+  const { toAddress } = req.body as { toAddress?: string };
+  if (!toAddress) {
+    res.status(400).json({ error: "toAddress is required" });
+    return;
+  }
+
+  const [existing] = await db.select().from(smtpSettingsTable).where(eq(smtpSettingsTable.id, "default")).limit(1);
+  if (!existing) {
+    res.status(404).json({ error: "SMTP not configured" });
+    return;
+  }
+
+  // Force enable for the duration of the test by setting enabled if needed.
+  // But we don't want to permanently flip it — instead, send via a one-shot path.
+  const mailer = await getMailer(req.log);
+  let result: { success: boolean; error?: string };
+  if (!mailer) {
+    result = { success: false, error: "SMTP is not enabled. Save with 'enabled: true' first, then test." };
+  } else {
+    result = await sendEmail(
+      "smtpTest",
+      toAddress,
+      { triggeredBy: req.user!.email, triggeredAt: new Date() },
+      req.log,
+    );
+  }
+
+  await db
+    .update(smtpSettingsTable)
+    .set({
+      lastTestedAt: new Date(),
+      lastTestStatus: result.success ? "success" : (result.error ?? "failed"),
+    })
+    .where(eq(smtpSettingsTable.id, "default"));
+
+  res.json({ success: result.success, message: result.success ? "Test email sent" : (result.error ?? "Test failed") });
+});
+
+
+
+// ============================================================================
+// Withdrawal queue + approve/reject + withdraw config
+// ============================================================================
+
+function mapAdminWithdrawal(
+  row: {
+    withdrawal: typeof withdrawalsTable.$inferSelect;
+    user: { id: string; email: string; firstName: string; lastName: string; kycStatus: string };
+  },
+) {
+  const w = row.withdrawal;
+  return {
+    id: w.id,
+    userId: row.user.id,
+    userEmail: row.user.email,
+    userName: `${row.user.firstName} ${row.user.lastName}`.trim(),
+    kycStatus: row.user.kycStatus,
+    status: w.status,
+    asset: w.asset,
+    network: w.network,
+    destinationAddress: w.destinationAddress,
+    amount: w.amount,
+    reference: w.reference,
+    adminNotes: w.adminNotes ?? null,
+    rejectionReason: w.rejectionReason ?? null,
+    txHash: w.txHash ?? null,
+    createdAt: w.createdAt.toISOString(),
+  };
+}
+
+router.get("/withdrawals/pending", async (_req, res) => {
+  const rows = await db
+    .select({
+      withdrawal: withdrawalsTable,
+      user: {
+        id: usersTable.id,
+        email: usersTable.email,
+        firstName: usersTable.firstName,
+        lastName: usersTable.lastName,
+        kycStatus: usersTable.kycStatus,
+      },
+    })
+    .from(withdrawalsTable)
+    .innerJoin(usersTable, eq(usersTable.id, withdrawalsTable.userId))
+    .where(eq(withdrawalsTable.status, "PENDING"))
+    .orderBy(desc(withdrawalsTable.createdAt));
+  res.json(rows.map(mapAdminWithdrawal));
+});
+
+router.post("/withdrawals/:id/approve", async (req, res) => {
+  const id = req.params["id"] as string;
+  const { txHash, adminNotes } = req.body as { txHash?: string; adminNotes?: string | null };
+  if (!txHash || typeof txHash !== "string" || txHash.trim().length === 0) {
+    res.status(400).json({ error: "txHash is required" });
+    return;
+  }
+  const [w] = await db.select().from(withdrawalsTable).where(eq(withdrawalsTable.id, id)).limit(1);
+  if (!w) { res.status(404).json({ error: "Withdrawal not found" }); return; }
+  if (w.status !== "PENDING") { res.status(409).json({ error: `Already ${w.status.toLowerCase()}` }); return; }
+
+  const before = { status: w.status };
+  const now = new Date();
+
+  await db.transaction(async (txn) => {
+    await txn
+      .update(withdrawalsTable)
+      .set({
+        status: "APPROVED",
+        txHash: txHash.trim(),
+        adminNotes: adminNotes ?? null,
+        processedAt: now,
+        processedBy: req.user!.userId,
+      })
+      .where(eq(withdrawalsTable.id, id));
+    if (w.transactionId) {
+      await txn
+        .update(transactionsTable)
+        .set({ status: "COMPLETED", completedAt: now })
+        .where(eq(transactionsTable.id, w.transactionId));
+    }
+  });
+
+  await logAudit(
+    req.user!.userId,
+    "APPROVE_WITHDRAWAL",
+    "withdrawal",
+    id,
+    req.ip || "unknown",
+    req.headers["user-agent"],
+    before,
+    { status: "APPROVED", txHash, adminNotes },
+  );
+
+  void (async () => {
+    try {
+      const [user] = await db
+        .select({ firstName: usersTable.firstName, email: usersTable.email })
+        .from(usersTable)
+        .where(eq(usersTable.id, w.userId))
+        .limit(1);
+      if (!user) return;
+      const dashboardUrl = `${process.env["APP_BASE_URL"] ?? ""}/dashboard`;
+      await sendEmail(
+        "withdrawalApprovedUser",
+        user.email,
+        {
+          userName: user.firstName,
+          amount: w.amount,
+          asset: w.asset,
+          network: w.network,
+          destinationAddress: w.destinationAddress,
+          txHash: txHash.trim(),
+          adminNotes: adminNotes ?? null,
+          dashboardUrl,
+        },
+        req.log,
+      );
+    } catch (err) {
+      req.log.error({ err, withdrawalId: id }, "Failed to send withdrawal-approved email");
+    }
+  })();
+
+  res.json({ success: true, message: "Withdrawal approved" });
+});
+
+router.post("/withdrawals/:id/reject", async (req, res) => {
+  const id = req.params["id"] as string;
+  const { reason } = req.body as { reason?: string };
+  if (!reason || reason.trim().length === 0) {
+    res.status(400).json({ error: "reason is required" });
+    return;
+  }
+  const [w] = await db.select().from(withdrawalsTable).where(eq(withdrawalsTable.id, id)).limit(1);
+  if (!w) { res.status(404).json({ error: "Withdrawal not found" }); return; }
+  if (w.status !== "PENDING") { res.status(409).json({ error: `Already ${w.status.toLowerCase()}` }); return; }
+
+  const before = { status: w.status };
+  const now = new Date();
+
+  try {
+    await db.transaction(async (txn) => {
+      const [wallet] = await txn
+        .select()
+        .from(walletsTable)
+        .where(and(eq(walletsTable.userId, w.userId), eq(walletsTable.currency, "USDT")))
+        .for("update")
+        .limit(1);
+      if (!wallet) throw new Error("WALLET_MISSING");
+
+      const balanceAfter = (parseFloat(wallet.balance) + parseFloat(w.amount)).toFixed(8);
+      await txn.update(walletsTable).set({ balance: balanceAfter }).where(eq(walletsTable.id, wallet.id));
+
+      await txn
+        .update(withdrawalsTable)
+        .set({
+          status: "REJECTED",
+          rejectionReason: reason.trim(),
+          processedAt: now,
+          processedBy: req.user!.userId,
+        })
+        .where(eq(withdrawalsTable.id, id));
+
+      if (w.transactionId) {
+        await txn
+          .update(transactionsTable)
+          .set({ status: "FAILED", completedAt: now, description: `Withdrawal rejected · ${reason.trim()}` })
+          .where(eq(transactionsTable.id, w.transactionId));
+      }
+    });
+  } catch (err) {
+    if ((err as Error).message === "WALLET_MISSING") {
+      res.status(500).json({ error: "User USDT wallet missing — cannot refund" });
+      return;
+    }
+    req.log.error({ err, withdrawalId: id }, "Withdrawal rejection failed");
+    res.status(500).json({ error: "Failed to reject withdrawal" });
+    return;
+  }
+
+  await logAudit(
+    req.user!.userId,
+    "REJECT_WITHDRAWAL",
+    "withdrawal",
+    id,
+    req.ip || "unknown",
+    req.headers["user-agent"],
+    before,
+    { status: "REJECTED", reason: reason.trim() },
+  );
+
+  void (async () => {
+    try {
+      const [user] = await db
+        .select({ firstName: usersTable.firstName, email: usersTable.email })
+        .from(usersTable)
+        .where(eq(usersTable.id, w.userId))
+        .limit(1);
+      if (!user) return;
+      const supportUrl = `${process.env["APP_BASE_URL"] ?? ""}/profile`;
+      await sendEmail(
+        "withdrawalRejectedUser",
+        user.email,
+        {
+          userName: user.firstName,
+          amount: w.amount,
+          asset: w.asset,
+          network: w.network,
+          reason: reason.trim(),
+          supportUrl,
+        },
+        req.log,
+      );
+    } catch (err) {
+      req.log.error({ err, withdrawalId: id }, "Failed to send withdrawal-rejected email");
+    }
+  })();
+
+  res.json({ success: true, message: "Withdrawal rejected and refunded" });
+});
+
+router.patch("/deposit-wallets/:id/withdraw-config", async (req, res) => {
+  const id = req.params["id"] as string;
+  const [existing] = await db.select().from(depositWalletsTable).where(eq(depositWalletsTable.id, id)).limit(1);
+  if (!existing) { res.status(404).json({ error: "Deposit wallet not found" }); return; }
+
+  const { withdrawEnabled, maxWithdrawPerTxUnverified, maxWithdrawPerTxVerified } = req.body as {
+    withdrawEnabled?: boolean;
+    maxWithdrawPerTxUnverified?: string | null;
+    maxWithdrawPerTxVerified?: string | null;
+  };
+
+  const update: Partial<typeof depositWalletsTable.$inferInsert> = {};
+  if (withdrawEnabled !== undefined) update.withdrawEnabled = withdrawEnabled;
+  if (maxWithdrawPerTxUnverified !== undefined) update.maxWithdrawPerTxUnverified = maxWithdrawPerTxUnverified;
+  if (maxWithdrawPerTxVerified !== undefined) update.maxWithdrawPerTxVerified = maxWithdrawPerTxVerified;
+
+  const [updated] = await db.update(depositWalletsTable).set(update).where(eq(depositWalletsTable.id, id)).returning();
+
+  await logAudit(
+    req.user!.userId,
+    "UPDATE_WITHDRAW_CONFIG",
+    "deposit_wallet",
+    id,
+    req.ip || "unknown",
+    req.headers["user-agent"],
+    {
+      withdrawEnabled: existing.withdrawEnabled,
+      maxWithdrawPerTxUnverified: existing.maxWithdrawPerTxUnverified,
+      maxWithdrawPerTxVerified: existing.maxWithdrawPerTxVerified,
+    },
+    update,
+  );
+
+  res.json(mapDepositWallet(updated));
+});
+
+
+
+// ============================================================================
+// KYC — profile queue, detail, review, and tax-ID reveal
+// ============================================================================
+
+router.get("/kyc/profiles/queue", async (req, res) => {
+  const status = (req.query["status"] as string) || "SUBMITTED";
+  const validStatuses = ["DRAFT", "SUBMITTED", "APPROVED", "REJECTED", "ALL"];
+  if (!validStatuses.includes(status)) {
+    res.status(400).json({ error: "Invalid status filter" });
+    return;
+  }
+
+  const whereClause = status === "ALL"
+    ? undefined
+    : eq(kycProfilesTable.status, status as "DRAFT" | "SUBMITTED" | "APPROVED" | "REJECTED");
+
+  const baseQuery = db
+    .select({
+      profileId: kycProfilesTable.id,
+      userId: usersTable.id,
+      userEmail: usersTable.email,
+      userFirstName: usersTable.firstName,
+      userLastName: usersTable.lastName,
+      profileStatus: kycProfilesTable.status,
+      submittedAt: kycProfilesTable.submittedAt,
+      screeningResult: kycProfilesTable.screeningResult,
+      legalFirstName: kycProfilesTable.legalFirstName,
+      legalLastName: kycProfilesTable.legalLastName,
+      countryOfResidence: kycProfilesTable.countryOfResidence,
+      primaryTaxResidency: kycProfilesTable.primaryTaxResidency,
+    })
+    .from(kycProfilesTable)
+    .innerJoin(usersTable, eq(usersTable.id, kycProfilesTable.userId));
+
+  const rows = whereClause
+    ? await baseQuery.where(whereClause).orderBy(desc(kycProfilesTable.submittedAt))
+    : await baseQuery.orderBy(desc(kycProfilesTable.submittedAt));
+
+  // Count docs per profile in one query
+  const profileIds = rows.map((r) => r.profileId);
+  let docCountsByProfile = new Map<string, number>();
+  if (profileIds.length > 0) {
+    const counts = await db
+      .select({ profileId: kycDocumentsTable.profileId })
+      .from(kycDocumentsTable)
+      .where(inArray(kycDocumentsTable.profileId, profileIds));
+    for (const c of counts) {
+      if (c.profileId) docCountsByProfile.set(c.profileId, (docCountsByProfile.get(c.profileId) ?? 0) + 1);
+    }
+  }
+
+  res.json(rows.map((r) => ({
+    profileId: r.profileId,
+    userId: r.userId,
+    userEmail: r.userEmail,
+    userName: `${r.userFirstName} ${r.userLastName}`.trim(),
+    profileStatus: r.profileStatus,
+    submittedAt: r.submittedAt?.toISOString() ?? null,
+    screeningResult: r.screeningResult ?? null,
+    legalName: `${r.legalFirstName ?? ""} ${r.legalLastName ?? ""}`.trim() || null,
+    countryOfResidence: r.countryOfResidence,
+    primaryTaxResidency: r.primaryTaxResidency,
+    documentCount: docCountsByProfile.get(r.profileId) ?? 0,
+  })));
+});
+
+router.get("/kyc/profiles/:userId", async (req, res) => {
+  const userId = req.params["userId"] as string;
+
+  const [row] = await db
+    .select({
+      profile: kycProfilesTable,
+  conciergeRequestsTable,
+  conciergeMessagesTable,
+  investPartnersTable,
+  transferRequestsTable,
+  cardApplicationsTable,
+      userEmail: usersTable.email,
+      userFirstName: usersTable.firstName,
+      userLastName: usersTable.lastName,
+      userKycStatus: usersTable.kycStatus,
+    })
+    .from(kycProfilesTable)
+    .innerJoin(usersTable, eq(usersTable.id, kycProfilesTable.userId))
+    .where(eq(kycProfilesTable.userId, userId))
+    .limit(1);
+
+  if (!row) {
+    res.status(404).json({ error: "Profile not found" });
+    return;
+  }
+
+  const docs = await db
+    .select()
+    .from(kycDocumentsTable)
+    .where(eq(kycDocumentsTable.profileId, row.profile.id))
+    .orderBy(desc(kycDocumentsTable.createdAt));
+
+  const p = row.profile;
+  const jurisdictionRaw = p.primaryTaxResidency;
+  const jurisdiction = jurisdictionRaw === "US" || jurisdictionRaw === "UK" ? jurisdictionRaw : "OTHER";
+
+  res.json({
+    profile: {
+      id: p.id,
+      userId: p.userId,
+      status: p.status,
+      legalFirstName: p.legalFirstName,
+      legalMiddleName: p.legalMiddleName,
+      legalLastName: p.legalLastName,
+      dateOfBirth: p.dateOfBirth,
+      nationality: p.nationality,
+      countryOfResidence: p.countryOfResidence,
+      addressLine1: p.addressLine1,
+      addressLine2: p.addressLine2,
+      addressCity: p.addressCity,
+      addressStateRegion: p.addressStateRegion,
+      addressPostcode: p.addressPostcode,
+      addressCountry: p.addressCountry,
+      phoneCountryCode: p.phoneCountryCode,
+      phoneNumber: p.phoneNumber,
+      occupation: p.occupation,
+      employmentStatus: p.employmentStatus,
+      employerName: p.employerName,
+      sourceOfFunds: p.sourceOfFunds,
+      sourceOfFundsOther: p.sourceOfFundsOther,
+      monthlyVolumeBand: p.monthlyVolumeBand,
+      accountPurpose: p.accountPurpose,
+      accountPurposeOther: p.accountPurposeOther,
+      primaryTaxResidency: p.primaryTaxResidency,
+      taxIdMasked: p.taxIdLast4 ? maskTaxId(p.taxIdLast4, jurisdiction) : null,
+      taxIdLast4: p.taxIdLast4,
+      additionalTaxResidencies: p.additionalTaxResidencies,
+      isPep: p.isPep,
+      pepDetails: p.pepDetails,
+      isSanctioned: p.isSanctioned,
+      sanctionedDetails: p.sanctionedDetails,
+      isBeneficialOwner: p.isBeneficialOwner,
+      consentTermsAt: p.consentTermsAt?.toISOString() ?? null,
+      consentPrivacyAt: p.consentPrivacyAt?.toISOString() ?? null,
+      consentKycProcessingAt: p.consentKycProcessingAt?.toISOString() ?? null,
+      consentRescreeningAt: p.consentRescreeningAt?.toISOString() ?? null,
+      truthAttestationAt: p.truthAttestationAt?.toISOString() ?? null,
+      screeningResult: p.screeningResult ?? null,
+      screeningNotes: p.screeningNotes ?? null,
+      screeningPerformedAt: p.screeningPerformedAt?.toISOString() ?? null,
+      submittedAt: p.submittedAt?.toISOString() ?? null,
+      reviewedAt: p.reviewedAt?.toISOString() ?? null,
+      reviewNotes: p.reviewNotes,
+      rejectionReason: p.rejectionReason,
+      createdAt: p.createdAt.toISOString(),
+      updatedAt: p.updatedAt.toISOString(),
+    },
+    user: {
+      email: row.userEmail,
+      firstName: row.userFirstName,
+      lastName: row.userLastName,
+      kycStatus: row.userKycStatus,
+    },
+    documents: docs.map(mapKycDocument),
+  });
+});
+
+router.post("/kyc/profiles/:userId/review", async (req, res) => {
+  const userId = req.params["userId"] as string;
+  const { decision, notes } = req.body as { decision?: "APPROVED" | "REJECTED"; notes?: string };
+
+  if (decision !== "APPROVED" && decision !== "REJECTED") {
+    res.status(400).json({ error: "decision must be APPROVED or REJECTED" });
+    return;
+  }
+  if (decision === "REJECTED" && (!notes || notes.trim().length === 0)) {
+    res.status(400).json({ error: "notes required when rejecting" });
+    return;
+  }
+
+  const [profile] = await db.select().from(kycProfilesTable).where(eq(kycProfilesTable.userId, userId)).limit(1);
+  if (!profile) {
+    res.status(404).json({ error: "Profile not found" });
+    return;
+  }
+  if (profile.status !== "SUBMITTED") {
+    res.status(409).json({ error: `Cannot review profile in status ${profile.status}` });
+    return;
+  }
+
+  const before = { status: profile.status };
+  const now = new Date();
+  // COMPLIANCE: retention = submission + 5 years (US baseline). Adjust per jurisdiction.
+  const retentionExpiresAt = new Date(now);
+  retentionExpiresAt.setFullYear(retentionExpiresAt.getFullYear() + 5);
+
+  await db.transaction(async (txn) => {
+    await txn.update(kycProfilesTable).set({
+      status: decision,
+      reviewedAt: now,
+      reviewedBy: req.user!.userId,
+      reviewNotes: notes?.trim() ?? null,
+      rejectionReason: decision === "REJECTED" ? notes?.trim() ?? null : null,
+      retentionExpiresAt,
+    }).where(eq(kycProfilesTable.id, profile.id));
+
+    // Propagate to users.kyc_status
+    await txn.update(usersTable).set({
+      kycStatus: decision === "APPROVED" ? "APPROVED" : "REJECTED",
+    }).where(eq(usersTable.id, userId));
+
+    // On approve, mark all pending docs approved for consistency
+    if (decision === "APPROVED") {
+      await txn.update(kycDocumentsTable).set({
+        status: "APPROVED",
+        reviewedBy: req.user!.userId,
+        reviewedAt: now,
+      }).where(and(
+        eq(kycDocumentsTable.profileId, profile.id),
+        eq(kycDocumentsTable.status, "PENDING"),
+      ));
+    }
+  });
+
+  await logAudit(
+    req.user!.userId,
+    decision === "APPROVED" ? "APPROVE_KYC_PROFILE" : "REJECT_KYC_PROFILE",
+    "kyc_profile",
+    profile.id,
+    req.ip || "unknown",
+    req.headers["user-agent"],
+    before,
+    { status: decision, notes: notes?.trim() ?? null },
+  );
+
+  // TODO: send email notification. Deferring to Phase 5 notifications spine.
+
+  res.json({ success: true, message: `Profile ${decision.toLowerCase()}` });
+});
+
+// Reveal decrypted tax ID for 30 seconds — requires reason, audit-logged
+router.post("/kyc/profiles/:userId/reveal-tax-id", async (req, res) => {
+  const userId = req.params["userId"] as string;
+  const { reason } = req.body as { reason?: string };
+  if (!reason || reason.trim().length < 8) {
+    res.status(400).json({ error: "A reason of at least 8 characters is required" });
+    return;
+  }
+
+  const [profile] = await db.select().from(kycProfilesTable).where(eq(kycProfilesTable.userId, userId)).limit(1);
+  if (!profile) {
+    res.status(404).json({ error: "Profile not found" });
+    return;
+  }
+  if (!profile.taxIdCipher) {
+    res.status(404).json({ error: "No tax ID on file for this user" });
+    return;
+  }
+
+  let plaintext: string;
+  try {
+    plaintext = decryptTaxId(profile.taxIdCipher);
+  } catch (err) {
+    req.log.error({ err, profileId: profile.id }, "Failed to decrypt tax ID");
+    res.status(500).json({ error: "Failed to decrypt tax ID" });
+    return;
+  }
+
+  // Audit log — never include plaintext in log payload
+  await logAudit(
+    req.user!.userId,
+    "REVEAL_TAX_ID",
+    "kyc_profile",
+    profile.id,
+    req.ip || "unknown",
+    req.headers["user-agent"],
+    null,
+    { reason: reason.trim(), targetUserId: userId },
+  );
+
+  const expiresAt = new Date(Date.now() + 30 * 1000);
+  res.json({
+    plaintext,
+    expiresAt: expiresAt.toISOString(),
+    note: "This value will not be re-served. Cache is disabled.",
+  });
+});
+
+
+
+// ============================================================================
+// Concierge — admin queue, detail, message, status transitions
+// ============================================================================
+
+router.get("/concierge/requests", async (req, res) => {
+  const status = req.query["status"] as string | undefined;
+  const category = req.query["category"] as string | undefined;
+
+  const conditions = [];
+  if (status && status !== "ALL") conditions.push(eq(conciergeRequestsTable.status, status as "NEW" | "CLARIFYING" | "QUOTED" | "PAID_HOLDING" | "FULFILLING" | "COMPLETED" | "CANCELLED"));
+  if (category && category !== "ALL") conditions.push(eq(conciergeRequestsTable.category, category as "GIFT" | "FLIGHT" | "EVENT" | "BILL_PAYMENT"));
+
+  const rows = await db
+    .select({
+      request: conciergeRequestsTable,
+      user: {
+        id: usersTable.id,
+        email: usersTable.email,
+        firstName: usersTable.firstName,
+        lastName: usersTable.lastName,
+        kycStatus: usersTable.kycStatus,
+      },
+    })
+    .from(conciergeRequestsTable)
+    .innerJoin(usersTable, eq(usersTable.id, conciergeRequestsTable.userId))
+    .where(conditions.length > 0 ? and(...conditions) : undefined)
+    .orderBy(desc(conciergeRequestsTable.createdAt));
+
+  res.json(rows.map((r) => ({
+    ...mapConciergeRequest(r.request),
+    userEmail: r.user.email,
+    userName: `${r.user.firstName} ${r.user.lastName}`.trim(),
+    userKycStatus: r.user.kycStatus,
+  })));
+});
+
+router.get("/concierge/requests/:id", async (req, res) => {
+  const id = req.params["id"] as string;
+  const [row] = await db
+    .select({
+      request: conciergeRequestsTable,
+      user: {
+        id: usersTable.id,
+        email: usersTable.email,
+        firstName: usersTable.firstName,
+        lastName: usersTable.lastName,
+        kycStatus: usersTable.kycStatus,
+      },
+    })
+    .from(conciergeRequestsTable)
+    .innerJoin(usersTable, eq(usersTable.id, conciergeRequestsTable.userId))
+    .where(eq(conciergeRequestsTable.id, id))
+    .limit(1);
+  if (!row) {
+    res.status(404).json({ error: "Request not found" });
+    return;
+  }
+
+  const messages = await db
+    .select()
+    .from(conciergeMessagesTable)
+    .where(eq(conciergeMessagesTable.requestId, id))
+    .orderBy(conciergeMessagesTable.createdAt);
+
+  res.json({
+    request: {
+      ...mapConciergeRequest(row.request),
+      userEmail: row.user.email,
+      userName: `${row.user.firstName} ${row.user.lastName}`.trim(),
+      userKycStatus: row.user.kycStatus,
+    },
+    messages: messages.map(mapConciergeMessage),
+  });
+});
+
+router.post("/concierge/requests/:id/messages", async (req, res) => {
+  const id = req.params["id"] as string;
+  const { body, attachments } = req.body as { body?: string; attachments?: unknown };
+  if (!body || typeof body !== "string" || body.trim().length === 0) {
+    res.status(400).json({ error: "Message body is required" });
+    return;
+  }
+  const [request] = await db.select().from(conciergeRequestsTable).where(eq(conciergeRequestsTable.id, id)).limit(1);
+  if (!request) {
+    res.status(404).json({ error: "Request not found" });
+    return;
+  }
+
+  const [message] = await db.insert(conciergeMessagesTable).values({
+    id: generateId("cncm"),
+    requestId: id,
+    authorId: req.user!.userId,
+    authorRole: "ADMIN",
+    body: body.trim(),
+    attachments: Array.isArray(attachments) ? attachments : null,
+  }).returning();
+
+  // Auto-transition NEW → CLARIFYING when admin first messages
+  if (request.status === "NEW") {
+    await db.update(conciergeRequestsTable).set({
+      status: "CLARIFYING",
+      assignedAdminId: req.user!.userId,
+    }).where(eq(conciergeRequestsTable.id, id));
+  }
+
+  res.status(201).json(mapConciergeMessage(message));
+});
+
+router.post("/concierge/requests/:id/quote", async (req, res) => {
+  const id = req.params["id"] as string;
+  const { amount, notes } = req.body as { amount?: string; notes?: string };
+  if (!amount || !/^[0-9]+(\.[0-9]+)?$/.test(amount) || parseFloat(amount) <= 0) {
+    res.status(400).json({ error: "Valid positive amount required" });
+    return;
+  }
+  const [request] = await db.select().from(conciergeRequestsTable).where(eq(conciergeRequestsTable.id, id)).limit(1);
+  if (!request) {
+    res.status(404).json({ error: "Request not found" });
+    return;
+  }
+  if (request.status === "COMPLETED" || request.status === "CANCELLED") {
+    res.status(409).json({ error: "Cannot quote a closed request" });
+    return;
+  }
+
+  await db.update(conciergeRequestsTable).set({
+    status: "QUOTED",
+    quotedAmount: amount,
+    quotedAt: new Date(),
+    quoteNotes: notes?.trim() || null,
+    assignedAdminId: req.user!.userId,
+  }).where(eq(conciergeRequestsTable.id, id));
+
+  await db.insert(conciergeMessagesTable).values({
+    id: generateId("cncm"),
+    requestId: id,
+    authorId: req.user!.userId,
+    authorRole: "SYSTEM",
+    body: `Quote issued: ${amount} USDT.${notes ? ` Note: ${notes.trim()}` : ""}`,
+    attachments: null,
+  });
+
+  await logAudit(
+    req.user!.userId, "CONCIERGE_QUOTE", "concierge_request", id,
+    req.ip || "unknown", req.headers["user-agent"],
+    { prevStatus: request.status }, { amount, notes: notes?.trim() ?? null },
+  );
+
+  res.json({ success: true });
+});
+
+router.post("/concierge/requests/:id/start-fulfilling", async (req, res) => {
+  const id = req.params["id"] as string;
+  const [request] = await db.select().from(conciergeRequestsTable).where(eq(conciergeRequestsTable.id, id)).limit(1);
+  if (!request) { res.status(404).json({ error: "Not found" }); return; }
+  if (request.status !== "PAID_HOLDING") {
+    res.status(409).json({ error: `Cannot start fulfilling from status ${request.status}` });
+    return;
+  }
+  await db.update(conciergeRequestsTable).set({
+    status: "FULFILLING",
+  }).where(eq(conciergeRequestsTable.id, id));
+  await db.insert(conciergeMessagesTable).values({
+    id: generateId("cncm"),
+    requestId: id, authorId: req.user!.userId, authorRole: "SYSTEM",
+    body: "Fulfillment started.", attachments: null,
+  });
+  res.json({ success: true });
+});
+
+router.post("/concierge/requests/:id/complete", async (req, res) => {
+  const id = req.params["id"] as string;
+  const { note } = req.body as { note?: string };
+  const [request] = await db.select().from(conciergeRequestsTable).where(eq(conciergeRequestsTable.id, id)).limit(1);
+  if (!request) { res.status(404).json({ error: "Not found" }); return; }
+  if (request.status !== "FULFILLING" && request.status !== "PAID_HOLDING") {
+    res.status(409).json({ error: `Cannot complete from status ${request.status}` });
+    return;
+  }
+  await db.update(conciergeRequestsTable).set({
+    status: "COMPLETED",
+    completedAt: new Date(),
+  }).where(eq(conciergeRequestsTable.id, id));
+  await db.insert(conciergeMessagesTable).values({
+    id: generateId("cncm"),
+    requestId: id, authorId: req.user!.userId, authorRole: "SYSTEM",
+    body: `Completed.${note ? ` Note: ${note.trim()}` : ""}`,
+    attachments: null,
+  });
+  await logAudit(
+    req.user!.userId, "CONCIERGE_COMPLETE", "concierge_request", id,
+    req.ip || "unknown", req.headers["user-agent"],
+    { prevStatus: request.status }, { heldAmount: request.heldAmount },
+  );
+  res.json({ success: true });
+});
+
+// Admin cancel — refunds held funds
+router.post("/concierge/requests/:id/cancel-refund", async (req, res) => {
+  const id = req.params["id"] as string;
+  const { reason } = req.body as { reason?: string };
+  if (!reason || reason.trim().length === 0) {
+    res.status(400).json({ error: "Reason required" });
+    return;
+  }
+  const [request] = await db.select().from(conciergeRequestsTable).where(eq(conciergeRequestsTable.id, id)).limit(1);
+  if (!request) { res.status(404).json({ error: "Not found" }); return; }
+  if (request.status === "COMPLETED" || request.status === "CANCELLED") {
+    res.status(409).json({ error: "Already closed" });
+    return;
+  }
+
+  try {
+    await db.transaction(async (txn) => {
+      // Refund held funds if any
+      if (request.heldAmount) {
+        const [wallet] = await txn
+          .select()
+          .from(walletsTable)
+          .where(and(eq(walletsTable.userId, request.userId), eq(walletsTable.currency, "USDT")))
+          .for("update")
+          .limit(1);
+        if (!wallet) throw new Error("WALLET_MISSING");
+        const balanceAfter = (parseFloat(wallet.balance) + parseFloat(request.heldAmount)).toFixed(8);
+        await txn.update(walletsTable).set({ balance: balanceAfter }).where(eq(walletsTable.id, wallet.id));
+      }
+      await txn.update(conciergeRequestsTable).set({
+        status: "CANCELLED",
+        cancelledAt: new Date(),
+        cancellationReason: reason.trim(),
+      }).where(eq(conciergeRequestsTable.id, id));
+      await txn.insert(conciergeMessagesTable).values({
+        id: generateId("cncm"),
+        requestId: id, authorId: req.user!.userId, authorRole: "SYSTEM",
+        body: `Admin cancelled: ${reason.trim()}.${request.heldAmount ? ` Refunded ${request.heldAmount} USDT.` : ""}`,
+        attachments: null,
+      });
+    });
+  } catch (err) {
+    req.log.error({ err, requestId: id }, "Failed to cancel+refund concierge request");
+    res.status(500).json({ error: "Failed to cancel" });
+    return;
+  }
+
+  await logAudit(
+    req.user!.userId, "CONCIERGE_CANCEL_REFUND", "concierge_request", id,
+    req.ip || "unknown", req.headers["user-agent"],
+    { prevStatus: request.status, heldAmount: request.heldAmount }, { reason: reason.trim() },
+  );
+
+  res.json({ success: true });
+});
+
+
+
+// ============================================================================
+// Invest — admin CRUD for informational partner directory
+// ============================================================================
+
+router.get("/invest/partners", async (_req, res) => {
+  const rows = await db
+    .select()
+    .from(investPartnersTable)
+    .orderBy(asc(investPartnersTable.displayOrder), asc(investPartnersTable.name));
+  res.json(rows.map(mapInvestPartner));
+});
+
+router.post("/invest/partners", async (req, res) => {
+  const { name, logoUrl, category, description, ctaLabel, ctaUrl, displayOrder, isActive } = req.body as {
+    name?: string; logoUrl?: string | null; category?: string; description?: string;
+    ctaLabel?: string; ctaUrl?: string; displayOrder?: number; isActive?: boolean;
+  };
+
+  if (!name || !name.trim()) { res.status(400).json({ error: "Name required" }); return; }
+  if (!category || !category.trim()) { res.status(400).json({ error: "Category required" }); return; }
+  if (!description || !description.trim()) { res.status(400).json({ error: "Description required" }); return; }
+  if (!ctaUrl || !ctaUrl.trim()) { res.status(400).json({ error: "CTA URL required" }); return; }
+  try {
+    new URL(ctaUrl);
+  } catch {
+    res.status(400).json({ error: "CTA URL must be a valid absolute URL" });
+    return;
+  }
+
+  const [partner] = await db.insert(investPartnersTable).values({
+    id: generateId("inv"),
+    name: name.trim(),
+    logoUrl: logoUrl?.trim() || null,
+    category: category.trim(),
+    description: description.trim(),
+    ctaLabel: ctaLabel?.trim() || "Learn more",
+    ctaUrl: ctaUrl.trim(),
+    displayOrder: typeof displayOrder === "number" ? displayOrder : 100,
+    isActive: typeof isActive === "boolean" ? isActive : true,
+  }).returning();
+
+  await logAudit(
+    req.user!.userId, "INVEST_PARTNER_CREATE", "invest_partner", partner.id,
+    req.ip || "unknown", req.headers["user-agent"],
+    null, { name: partner.name, category: partner.category },
+  );
+
+  res.status(201).json(mapInvestPartner(partner));
+});
+
+router.patch("/invest/partners/:id", async (req, res) => {
+  const id = req.params["id"] as string;
+  const [existing] = await db.select().from(investPartnersTable).where(eq(investPartnersTable.id, id)).limit(1);
+  if (!existing) { res.status(404).json({ error: "Partner not found" }); return; }
+
+  const { name, logoUrl, category, description, ctaLabel, ctaUrl, displayOrder, isActive } = req.body as {
+    name?: string; logoUrl?: string | null; category?: string; description?: string;
+    ctaLabel?: string; ctaUrl?: string; displayOrder?: number; isActive?: boolean;
+  };
+
+  if (ctaUrl !== undefined) {
+    try { new URL(ctaUrl); }
+    catch { res.status(400).json({ error: "CTA URL must be a valid absolute URL" }); return; }
+  }
+
+  const updates: Partial<typeof investPartnersTable.$inferInsert> = {};
+  if (name !== undefined) updates.name = name.trim();
+  if (logoUrl !== undefined) updates.logoUrl = logoUrl?.trim() || null;
+  if (category !== undefined) updates.category = category.trim();
+  if (description !== undefined) updates.description = description.trim();
+  if (ctaLabel !== undefined) updates.ctaLabel = ctaLabel.trim() || "Learn more";
+  if (ctaUrl !== undefined) updates.ctaUrl = ctaUrl.trim();
+  if (displayOrder !== undefined) updates.displayOrder = displayOrder;
+  if (isActive !== undefined) updates.isActive = isActive;
+
+  const [updated] = await db.update(investPartnersTable)
+    .set(updates)
+    .where(eq(investPartnersTable.id, id))
+    .returning();
+
+  await logAudit(
+    req.user!.userId, "INVEST_PARTNER_UPDATE", "invest_partner", id,
+    req.ip || "unknown", req.headers["user-agent"],
+    { name: existing.name, isActive: existing.isActive },
+    { name: updated.name, isActive: updated.isActive },
+  );
+
+  res.json(mapInvestPartner(updated));
+});
+
+router.delete("/invest/partners/:id", async (req, res) => {
+  const id = req.params["id"] as string;
+  const [existing] = await db.select().from(investPartnersTable).where(eq(investPartnersTable.id, id)).limit(1);
+  if (!existing) { res.status(404).json({ error: "Partner not found" }); return; }
+
+  await db.delete(investPartnersTable).where(eq(investPartnersTable.id, id));
+
+  await logAudit(
+    req.user!.userId, "INVEST_PARTNER_DELETE", "invest_partner", id,
+    req.ip || "unknown", req.headers["user-agent"],
+    { name: existing.name }, null,
+  );
+
+  res.json({ success: true });
+});
+
+
+
+// ============================================================================
+// Transfers — admin queue, detail, quote/start/complete/reject/refund
+// ============================================================================
+
+router.get("/transfers", async (req, res) => {
+  const status = req.query["status"] as string | undefined;
+  const destinationType = req.query["destinationType"] as string | undefined;
+
+  const conditions = [];
+  if (status && status !== "ALL") {
+    conditions.push(eq(transferRequestsTable.status, status as "NEW" | "REVIEWING" | "QUOTED" | "PAID_HOLDING" | "PROCESSING" | "COMPLETED" | "REJECTED" | "CANCELLED"));
+  }
+  if (destinationType && destinationType !== "ALL") {
+    conditions.push(eq(transferRequestsTable.destinationType, destinationType as "CRYPTO_WALLET" | "BANK_WIRE" | "ACH" | "SEPA_INTERNATIONAL" | "ONLINE_PAYMENT"));
+  }
+
+  const rows = await db
+    .select({
+      transfer: transferRequestsTable,
+  cardApplicationsTable,
+      user: {
+        id: usersTable.id,
+        email: usersTable.email,
+        firstName: usersTable.firstName,
+        lastName: usersTable.lastName,
+        kycStatus: usersTable.kycStatus,
+      },
+    })
+    .from(transferRequestsTable)
+    .innerJoin(usersTable, eq(usersTable.id, transferRequestsTable.userId))
+    .where(conditions.length > 0 ? and(...conditions) : undefined)
+    .orderBy(desc(transferRequestsTable.createdAt));
+
+  res.json(rows.map((r) => ({
+    ...mapTransfer(r.transfer),
+    userEmail: r.user.email,
+    userName: `${r.user.firstName} ${r.user.lastName}`.trim(),
+    userKycStatus: r.user.kycStatus,
+  })));
+});
+
+router.get("/transfers/:id", async (req, res) => {
+  const id = req.params["id"] as string;
+  const [row] = await db
+    .select({
+      transfer: transferRequestsTable,
+  cardApplicationsTable,
+      user: {
+        id: usersTable.id,
+        email: usersTable.email,
+        firstName: usersTable.firstName,
+        lastName: usersTable.lastName,
+        kycStatus: usersTable.kycStatus,
+      },
+    })
+    .from(transferRequestsTable)
+    .innerJoin(usersTable, eq(usersTable.id, transferRequestsTable.userId))
+    .where(eq(transferRequestsTable.id, id))
+    .limit(1);
+  if (!row) { res.status(404).json({ error: "Not found" }); return; }
+  res.json({
+    ...mapTransfer(row.transfer),
+    userEmail: row.user.email,
+    userName: `${row.user.firstName} ${row.user.lastName}`.trim(),
+    userKycStatus: row.user.kycStatus,
+  });
+});
+
+// Admin marks under review (NEW → REVIEWING)
+router.post("/transfers/:id/start-review", async (req, res) => {
+  const id = req.params["id"] as string;
+  const [t] = await db.select().from(transferRequestsTable).where(eq(transferRequestsTable.id, id)).limit(1);
+  if (!t) { res.status(404).json({ error: "Not found" }); return; }
+  if (t.status !== "NEW") { res.status(409).json({ error: `Cannot start review from ${t.status}` }); return; }
+  await db.update(transferRequestsTable).set({
+    status: "REVIEWING",
+    assignedAdminId: req.user!.userId,
+  }).where(eq(transferRequestsTable.id, id));
+  res.json({ success: true });
+});
+
+// Admin sends quote — sets fee, total, notes
+router.post("/transfers/:id/quote", async (req, res) => {
+  const id = req.params["id"] as string;
+  const { fee, notes } = req.body as { fee?: string; notes?: string };
+  if (!fee || !/^[0-9]+(\.[0-9]+)?$/.test(fee) || parseFloat(fee) < 0) {
+    res.status(400).json({ error: "Valid non-negative fee required" }); return;
+  }
+  const [t] = await db.select().from(transferRequestsTable).where(eq(transferRequestsTable.id, id)).limit(1);
+  if (!t) { res.status(404).json({ error: "Not found" }); return; }
+  if (["COMPLETED", "CANCELLED", "REJECTED", "PROCESSING", "PAID_HOLDING"].includes(t.status)) {
+    res.status(409).json({ error: `Cannot quote a ${t.status.toLowerCase()} request` }); return;
+  }
+
+  const total = (parseFloat(t.sourceAmount) + parseFloat(fee)).toFixed(8);
+
+  await db.update(transferRequestsTable).set({
+    status: "QUOTED",
+    quotedFee: fee,
+    quotedTotal: total,
+    quotedAt: new Date(),
+    quoteNotes: notes?.trim() || null,
+    assignedAdminId: req.user!.userId,
+  }).where(eq(transferRequestsTable.id, id));
+
+  await logAudit(
+    req.user!.userId, "TRANSFER_QUOTE", "transfer_request", id,
+    req.ip || "unknown", req.headers["user-agent"],
+    { prevStatus: t.status }, { fee, total, notes: notes?.trim() ?? null },
+  );
+
+  res.json({ success: true });
+});
+
+// Admin starts processing (after user accepted quote and funds are held)
+router.post("/transfers/:id/start-processing", async (req, res) => {
+  const id = req.params["id"] as string;
+  const [t] = await db.select().from(transferRequestsTable).where(eq(transferRequestsTable.id, id)).limit(1);
+  if (!t) { res.status(404).json({ error: "Not found" }); return; }
+  if (t.status !== "PAID_HOLDING") { res.status(409).json({ error: `Cannot start processing from ${t.status}` }); return; }
+  await db.update(transferRequestsTable).set({
+    status: "PROCESSING",
+    processingStartedAt: new Date(),
+  }).where(eq(transferRequestsTable.id, id));
+  res.json({ success: true });
+});
+
+// Admin marks completed with fulfillment reference (tx hash, wire ref, etc.)
+router.post("/transfers/:id/complete", async (req, res) => {
+  const id = req.params["id"] as string;
+  const { reference, notes } = req.body as { reference?: string; notes?: string };
+  if (!reference || !reference.trim()) {
+    res.status(400).json({ error: "Fulfillment reference is required (tx hash, wire ref, etc.)" }); return;
+  }
+  const [t] = await db.select().from(transferRequestsTable).where(eq(transferRequestsTable.id, id)).limit(1);
+  if (!t) { res.status(404).json({ error: "Not found" }); return; }
+  if (t.status !== "PROCESSING" && t.status !== "PAID_HOLDING") {
+    res.status(409).json({ error: `Cannot complete from ${t.status}` }); return;
+  }
+  await db.update(transferRequestsTable).set({
+    status: "COMPLETED",
+    completedAt: new Date(),
+    fulfillmentReference: reference.trim(),
+    fulfillmentNotes: notes?.trim() || null,
+  }).where(eq(transferRequestsTable.id, id));
+
+  await logAudit(
+    req.user!.userId, "TRANSFER_COMPLETE", "transfer_request", id,
+    req.ip || "unknown", req.headers["user-agent"],
+    { prevStatus: t.status, heldAmount: t.heldAmount }, { reference: reference.trim() },
+  );
+
+  res.json({ success: true });
+});
+
+// Admin rejects — refunds held funds if any
+router.post("/transfers/:id/reject", async (req, res) => {
+  const id = req.params["id"] as string;
+  const { reason } = req.body as { reason?: string };
+  if (!reason || reason.trim().length === 0) {
+    res.status(400).json({ error: "Rejection reason is required" }); return;
+  }
+  const [t] = await db.select().from(transferRequestsTable).where(eq(transferRequestsTable.id, id)).limit(1);
+  if (!t) { res.status(404).json({ error: "Not found" }); return; }
+  if (["COMPLETED", "REJECTED", "CANCELLED"].includes(t.status)) {
+    res.status(409).json({ error: `Already ${t.status.toLowerCase()}` }); return;
+  }
+
+  try {
+    await db.transaction(async (txn) => {
+      if (t.heldAmount) {
+        const [wallet] = await txn
+          .select()
+          .from(walletsTable)
+          .where(and(eq(walletsTable.userId, t.userId), eq(walletsTable.currency, t.sourceCurrency as "USDT" | "EUR" | "USD" | "GBP")))
+          .for("update")
+          .limit(1);
+        if (!wallet) throw new Error("WALLET_MISSING");
+        const balanceAfter = (parseFloat(wallet.balance) + parseFloat(t.heldAmount)).toFixed(8);
+        await txn.update(walletsTable).set({ balance: balanceAfter }).where(eq(walletsTable.id, wallet.id));
+      }
+      await txn.update(transferRequestsTable).set({
+        status: "REJECTED",
+        rejectedAt: new Date(),
+        rejectionReason: reason.trim(),
+      }).where(eq(transferRequestsTable.id, id));
+    });
+  } catch (err) {
+    req.log.error({ err, requestId: id }, "Failed to reject+refund transfer");
+    res.status(500).json({ error: "Failed to reject" }); return;
+  }
+
+  await logAudit(
+    req.user!.userId, "TRANSFER_REJECT", "transfer_request", id,
+    req.ip || "unknown", req.headers["user-agent"],
+    { prevStatus: t.status, heldAmount: t.heldAmount }, { reason: reason.trim() },
+  );
+
+  res.json({ success: true });
+});
+
+
+
+// ============================================================================
+// Cards — admin queue + approve / decline / update lifecycle
+// ============================================================================
+
+router.get("/cards", async (req, res) => {
+  const status = req.query["status"] as string | undefined;
+  const conditions = [];
+  if (status && status !== "ALL") {
+    conditions.push(eq(cardApplicationsTable.status, status as "PENDING" | "APPROVED" | "SHIPPED" | "ACTIVE" | "SUSPENDED" | "CLOSED" | "DECLINED" | "EXPIRED"));
+  }
+  const rows = await db
+    .select({
+      card: cardApplicationsTable,
+      user: {
+        id: usersTable.id,
+        email: usersTable.email,
+        firstName: usersTable.firstName,
+        lastName: usersTable.lastName,
+        kycStatus: usersTable.kycStatus,
+      },
+    })
+    .from(cardApplicationsTable)
+    .innerJoin(usersTable, eq(usersTable.id, cardApplicationsTable.userId))
+    .where(conditions.length > 0 ? and(...conditions) : undefined)
+    .orderBy(desc(cardApplicationsTable.createdAt));
+
+  res.json(rows.map((r) => ({
+    ...mapCard(r.card),
+    userEmail: r.user.email,
+    userName: `${r.user.firstName} ${r.user.lastName}`.trim(),
+    userKycStatus: r.user.kycStatus,
+  })));
+});
+
+router.get("/cards/:id", async (req, res) => {
+  const id = req.params["id"] as string;
+  const [row] = await db
+    .select({
+      card: cardApplicationsTable,
+      user: {
+        id: usersTable.id,
+        email: usersTable.email,
+        firstName: usersTable.firstName,
+        lastName: usersTable.lastName,
+        kycStatus: usersTable.kycStatus,
+      },
+    })
+    .from(cardApplicationsTable)
+    .innerJoin(usersTable, eq(usersTable.id, cardApplicationsTable.userId))
+    .where(eq(cardApplicationsTable.id, id))
+    .limit(1);
+  if (!row) { res.status(404).json({ error: "Not found" }); return; }
+  res.json({
+    ...mapCard(row.card),
+    userEmail: row.user.email,
+    userName: `${row.user.firstName} ${row.user.lastName}`.trim(),
+    userKycStatus: row.user.kycStatus,
+    partnerCardId: row.card.partnerCardId, // admin sees this
+    reviewerNotes: row.card.reviewerNotes,
+  });
+});
+
+// Approve — admin fills in card display data (last4, expiry, brand, partnerCardId)
+router.post("/cards/:id/approve", async (req, res) => {
+  const id = req.params["id"] as string;
+  const { cardBrand, cardLast4, cardExpiry, partnerCardId, reviewerNotes } = req.body as {
+    cardBrand?: string; cardLast4?: string; cardExpiry?: string;
+    partnerCardId?: string; reviewerNotes?: string;
+  };
+  if (!cardBrand || !["VISA", "MASTERCARD"].includes(cardBrand)) {
+    res.status(400).json({ error: "cardBrand must be VISA or MASTERCARD" }); return;
+  }
+  if (!cardLast4 || !/^\d{4}$/.test(cardLast4)) {
+    res.status(400).json({ error: "cardLast4 must be exactly 4 digits" }); return;
+  }
+  if (!cardExpiry || !/^(0[1-9]|1[0-2])\/\d{2}$/.test(cardExpiry)) {
+    res.status(400).json({ error: "cardExpiry must be MM/YY" }); return;
+  }
+  if (!partnerCardId || !partnerCardId.trim()) {
+    res.status(400).json({ error: "partnerCardId is required (from your BIN partner)" }); return;
+  }
+
+  const [card] = await db.select().from(cardApplicationsTable).where(eq(cardApplicationsTable.id, id)).limit(1);
+  if (!card) { res.status(404).json({ error: "Not found" }); return; }
+  if (card.status !== "PENDING") { res.status(409).json({ error: `Cannot approve from ${card.status}` }); return; }
+
+  await db.update(cardApplicationsTable).set({
+    status: "APPROVED",
+    cardBrand,
+    cardLast4,
+    cardExpiry,
+    partnerCardId: partnerCardId.trim(),
+    reviewerNotes: reviewerNotes?.trim() || null,
+    reviewedBy: req.user!.userId,
+    reviewedAt: new Date(),
+  }).where(eq(cardApplicationsTable.id, id));
+
+  await logAudit(
+    req.user!.userId, "CARD_APPROVE", "card_application", id,
+    req.ip || "unknown", req.headers["user-agent"],
+    null, { last4: cardLast4, brand: cardBrand },
+  );
+  res.json({ success: true });
+});
+
+// Decline
+router.post("/cards/:id/decline", async (req, res) => {
+  const id = req.params["id"] as string;
+  const { reason, reviewerNotes } = req.body as { reason?: string; reviewerNotes?: string };
+  if (!reason || !reason.trim()) {
+    res.status(400).json({ error: "Decline reason is required" }); return;
+  }
+  const [card] = await db.select().from(cardApplicationsTable).where(eq(cardApplicationsTable.id, id)).limit(1);
+  if (!card) { res.status(404).json({ error: "Not found" }); return; }
+  if (card.status !== "PENDING") { res.status(409).json({ error: `Cannot decline from ${card.status}` }); return; }
+
+  await db.update(cardApplicationsTable).set({
+    status: "DECLINED",
+    declineReason: reason.trim(),
+    reviewerNotes: reviewerNotes?.trim() || null,
+    reviewedBy: req.user!.userId,
+    reviewedAt: new Date(),
+  }).where(eq(cardApplicationsTable.id, id));
+
+  await logAudit(
+    req.user!.userId, "CARD_DECLINE", "card_application", id,
+    req.ip || "unknown", req.headers["user-agent"],
+    null, { reason: reason.trim() },
+  );
+  res.json({ success: true });
+});
+
+// Mark shipped
+router.post("/cards/:id/mark-shipped", async (req, res) => {
+  const id = req.params["id"] as string;
+  const [card] = await db.select().from(cardApplicationsTable).where(eq(cardApplicationsTable.id, id)).limit(1);
+  if (!card) { res.status(404).json({ error: "Not found" }); return; }
+  if (card.status !== "APPROVED") { res.status(409).json({ error: `Cannot ship from ${card.status}` }); return; }
+  await db.update(cardApplicationsTable).set({
+    status: "SHIPPED",
+    shippedAt: new Date(),
+  }).where(eq(cardApplicationsTable.id, id));
+  res.json({ success: true });
+});
+
+// Activate (user or admin action — for MVP admin does this manually after confirming card delivery)
+router.post("/cards/:id/activate", async (req, res) => {
+  const id = req.params["id"] as string;
+  const [card] = await db.select().from(cardApplicationsTable).where(eq(cardApplicationsTable.id, id)).limit(1);
+  if (!card) { res.status(404).json({ error: "Not found" }); return; }
+  if (!["APPROVED", "SHIPPED"].includes(card.status)) { res.status(409).json({ error: `Cannot activate from ${card.status}` }); return; }
+  await db.update(cardApplicationsTable).set({
+    status: "ACTIVE",
+    activatedAt: new Date(),
+  }).where(eq(cardApplicationsTable.id, id));
+  res.json({ success: true });
+});
+
+// Close permanently
+router.post("/cards/:id/close", async (req, res) => {
+  const id = req.params["id"] as string;
+  const { reason } = req.body as { reason?: string };
+  if (!reason || !reason.trim()) {
+    res.status(400).json({ error: "Closure reason is required" }); return;
+  }
+  const [card] = await db.select().from(cardApplicationsTable).where(eq(cardApplicationsTable.id, id)).limit(1);
+  if (!card) { res.status(404).json({ error: "Not found" }); return; }
+  if (["CLOSED", "DECLINED", "EXPIRED"].includes(card.status)) { res.status(409).json({ error: `Already ${card.status.toLowerCase()}` }); return; }
+
+  await db.update(cardApplicationsTable).set({
+    status: "CLOSED",
+    closedAt: new Date(),
+    closureReason: reason.trim(),
+  }).where(eq(cardApplicationsTable.id, id));
+
+  await logAudit(
+    req.user!.userId, "CARD_CLOSE", "card_application", id,
+    req.ip || "unknown", req.headers["user-agent"],
+    { prevStatus: card.status }, { reason: reason.trim() },
+  );
+  res.json({ success: true });
 });
 
 export default router;

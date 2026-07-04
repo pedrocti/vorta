@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
+import { sendEmail } from "@workspace/email";
 import {
   usersTable,
   walletsTable,
@@ -15,14 +16,15 @@ import {
   validatePassword,
   signToken,
   verifyToken,
-  checkRateLimit,
+  isRateLimited,
+  recordFailedLoginAttempt,
   resetRateLimit,
 } from "../lib/auth";
 import { requireAuth } from "../middlewares/requireAuth";
 
 const router = Router();
 
-const CURRENCIES = ["USDT", "NGN", "USD", "GBP"] as const;
+const CURRENCIES = ["USDT", "EUR", "USD", "GBP"] as const;
 
 async function createUserWallets(userId: string) {
   for (const currency of CURRENCIES) {
@@ -112,8 +114,8 @@ router.post("/register", async (req, res) => {
 router.post("/login", async (req, res) => {
   const ip = req.ip || "unknown";
 
-  if (!checkRateLimit(ip)) {
-    res.status(429).json({ error: "Too many login attempts. Try again in 15 minutes." });
+  if (isRateLimited(ip)) {
+    res.status(429).json({ error: "Too many failed login attempts. Try again in 15 minutes." });
     return;
   }
 
@@ -127,6 +129,7 @@ router.post("/login", async (req, res) => {
   const [user] = await db.select().from(usersTable).where(eq(usersTable.email, email.toLowerCase())).limit(1);
 
   if (!user || !(await verifyPassword(password, user.passwordHash))) {
+    recordFailedLoginAttempt(ip);
     res.status(401).json({ error: "Invalid email or password" });
     return;
   }
@@ -187,7 +190,20 @@ router.post("/forgot-password", async (req, res) => {
         expiresAt,
         used: false,
       });
-      console.log(`[PASSWORD RESET] Token for ${email}: ${tokenId}`);
+      const resetUrl = `${process.env["APP_BASE_URL"] ?? ""}/reset-password?token=${tokenId}`;
+      // Fire-and-forget; never block the response on email delivery
+      void (async () => {
+        try {
+          await sendEmail(
+            "passwordResetUser",
+            user.email,
+            { userName: user.firstName, resetUrl },
+            req.log,
+          );
+        } catch (err) {
+          req.log.error({ err, userId: user.id }, "Failed to send password reset email");
+        }
+      })();
     }
   }
   res.json({ success: true, message: "If that email exists, a reset link has been sent." });

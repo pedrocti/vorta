@@ -252,7 +252,7 @@ export const UpdateProfileResponse = zod.object({
 export const GetWalletsResponseItem = zod.object({
   "id": zod.string(),
   "userId": zod.string(),
-  "currency": zod.enum(['USDT', 'NGN', 'USD', 'GBP']),
+  "currency": zod.enum(['USDT', 'EUR', 'USD', 'GBP']),
   "balance": zod.string(),
   "lockedBalance": zod.string(),
   "createdAt": zod.string(),
@@ -271,7 +271,7 @@ export const GetWalletParams = zod.object({
 export const GetWalletResponse = zod.object({
   "id": zod.string(),
   "userId": zod.string(),
-  "currency": zod.enum(['USDT', 'NGN', 'USD', 'GBP']),
+  "currency": zod.enum(['USDT', 'EUR', 'USD', 'GBP']),
   "balance": zod.string(),
   "lockedBalance": zod.string(),
   "createdAt": zod.string(),
@@ -298,7 +298,7 @@ export const GetTransactionsResponse = zod.object({
   "type": zod.enum(['DEPOSIT', 'WITHDRAWAL', 'TRANSFER_IN', 'TRANSFER_OUT', 'INVESTMENT', 'ROI_CREDIT', 'GIFT_SENT', 'GIFT_RECEIVED', 'FLIGHT_PURCHASE', 'TICKET_PURCHASE', 'FEE']),
   "status": zod.enum(['PENDING', 'PROCESSING', 'COMPLETED', 'FAILED', 'CANCELLED']),
   "amount": zod.string(),
-  "currency": zod.enum(['USDT', 'NGN', 'USD', 'GBP']),
+  "currency": zod.enum(['USDT', 'EUR', 'USD', 'GBP']),
   "balanceBefore": zod.string(),
   "balanceAfter": zod.string(),
   "reference": zod.string(),
@@ -326,7 +326,7 @@ export const GetTransactionResponse = zod.object({
   "type": zod.enum(['DEPOSIT', 'WITHDRAWAL', 'TRANSFER_IN', 'TRANSFER_OUT', 'INVESTMENT', 'ROI_CREDIT', 'GIFT_SENT', 'GIFT_RECEIVED', 'FLIGHT_PURCHASE', 'TICKET_PURCHASE', 'FEE']),
   "status": zod.enum(['PENDING', 'PROCESSING', 'COMPLETED', 'FAILED', 'CANCELLED']),
   "amount": zod.string(),
-  "currency": zod.enum(['USDT', 'NGN', 'USD', 'GBP']),
+  "currency": zod.enum(['USDT', 'EUR', 'USD', 'GBP']),
   "balanceBefore": zod.string(),
   "balanceAfter": zod.string(),
   "reference": zod.string(),
@@ -343,7 +343,7 @@ export const GetDashboardSummaryResponse = zod.object({
   "wallets": zod.array(zod.object({
   "id": zod.string(),
   "userId": zod.string(),
-  "currency": zod.enum(['USDT', 'NGN', 'USD', 'GBP']),
+  "currency": zod.enum(['USDT', 'EUR', 'USD', 'GBP']),
   "balance": zod.string(),
   "lockedBalance": zod.string(),
   "createdAt": zod.string(),
@@ -356,7 +356,7 @@ export const GetDashboardSummaryResponse = zod.object({
   "type": zod.enum(['DEPOSIT', 'WITHDRAWAL', 'TRANSFER_IN', 'TRANSFER_OUT', 'INVESTMENT', 'ROI_CREDIT', 'GIFT_SENT', 'GIFT_RECEIVED', 'FLIGHT_PURCHASE', 'TICKET_PURCHASE', 'FEE']),
   "status": zod.enum(['PENDING', 'PROCESSING', 'COMPLETED', 'FAILED', 'CANCELLED']),
   "amount": zod.string(),
-  "currency": zod.enum(['USDT', 'NGN', 'USD', 'GBP']),
+  "currency": zod.enum(['USDT', 'EUR', 'USD', 'GBP']),
   "balanceBefore": zod.string(),
   "balanceAfter": zod.string(),
   "reference": zod.string(),
@@ -380,18 +380,21 @@ export const GetKycDocumentsResponseItem = zod.object({
   "reviewedBy": zod.string().nullish(),
   "reviewNotes": zod.string().nullish(),
   "createdAt": zod.string(),
-  "reviewedAt": zod.string().nullish()
+  "reviewedAt": zod.string().nullish(),
+  "originalFilename": zod.string(),
+  "contentType": zod.string(),
+  "fileSize": zod.number()
 })
 export const GetKycDocumentsResponse = zod.array(GetKycDocumentsResponseItem)
 
 
 /**
- * @summary Submit a KYC document
+ * Upload a KYC document. **Real request format is multipart/form-data** with 'documentType' and 'file' fields. This spec declares JSON only to prevent Orval from generating browser-typed body schemas the frontend doesn't use.
+ * @summary Upload a KYC document (multipart/form-data)
  */
 export const SubmitKycDocumentBody = zod.object({
-  "documentType": zod.enum(['ID_FRONT', 'ID_BACK', 'PROOF_OF_ADDRESS', 'SELFIE']),
-  "fileUrl": zod.string()
-})
+  "documentType": zod.enum(['ID_FRONT', 'ID_BACK', 'PROOF_OF_ADDRESS', 'SELFIE'])
+}).describe('NOTE: real endpoint accepts multipart\/form-data with \'documentType\' and \'file\' fields. The frontend uses a custom upload client, not the orval-generated hook.')
 
 
 /**
@@ -477,7 +480,7 @@ export const GetAdminUserResponse = zod.object({
   "wallets": zod.array(zod.object({
   "id": zod.string(),
   "userId": zod.string(),
-  "currency": zod.enum(['USDT', 'NGN', 'USD', 'GBP']),
+  "currency": zod.enum(['USDT', 'EUR', 'USD', 'GBP']),
   "balance": zod.string(),
   "lockedBalance": zod.string(),
   "createdAt": zod.string(),
@@ -490,7 +493,7 @@ export const GetAdminUserResponse = zod.object({
   "type": zod.enum(['DEPOSIT', 'WITHDRAWAL', 'TRANSFER_IN', 'TRANSFER_OUT', 'INVESTMENT', 'ROI_CREDIT', 'GIFT_SENT', 'GIFT_RECEIVED', 'FLIGHT_PURCHASE', 'TICKET_PURCHASE', 'FEE']),
   "status": zod.enum(['PENDING', 'PROCESSING', 'COMPLETED', 'FAILED', 'CANCELLED']),
   "amount": zod.string(),
-  "currency": zod.enum(['USDT', 'NGN', 'USD', 'GBP']),
+  "currency": zod.enum(['USDT', 'EUR', 'USD', 'GBP']),
   "balanceBefore": zod.string(),
   "balanceAfter": zod.string(),
   "reference": zod.string(),
@@ -538,7 +541,10 @@ export const GetAdminKycQueueResponse = zod.object({
   "reviewedBy": zod.string().nullish(),
   "reviewNotes": zod.string().nullish(),
   "createdAt": zod.string(),
-  "reviewedAt": zod.string().nullish()
+  "reviewedAt": zod.string().nullish(),
+  "originalFilename": zod.string(),
+  "contentType": zod.string(),
+  "fileSize": zod.number()
 })),
   "total": zod.number(),
   "page": zod.number(),
@@ -567,7 +573,10 @@ export const ReviewKycDocumentResponse = zod.object({
   "reviewedBy": zod.string().nullish(),
   "reviewNotes": zod.string().nullish(),
   "createdAt": zod.string(),
-  "reviewedAt": zod.string().nullish()
+  "reviewedAt": zod.string().nullish(),
+  "originalFilename": zod.string(),
+  "contentType": zod.string(),
+  "fileSize": zod.number()
 })
 
 
@@ -590,7 +599,7 @@ export const GetAdminTransactionsResponse = zod.object({
   "type": zod.enum(['DEPOSIT', 'WITHDRAWAL', 'TRANSFER_IN', 'TRANSFER_OUT', 'INVESTMENT', 'ROI_CREDIT', 'GIFT_SENT', 'GIFT_RECEIVED', 'FLIGHT_PURCHASE', 'TICKET_PURCHASE', 'FEE']),
   "status": zod.enum(['PENDING', 'PROCESSING', 'COMPLETED', 'FAILED', 'CANCELLED']),
   "amount": zod.string(),
-  "currency": zod.enum(['USDT', 'NGN', 'USD', 'GBP']),
+  "currency": zod.enum(['USDT', 'EUR', 'USD', 'GBP']),
   "balanceBefore": zod.string(),
   "balanceAfter": zod.string(),
   "reference": zod.string(),
@@ -644,5 +653,1770 @@ export const GetAdminRecentActivityResponseItem = zod.object({
   "createdAt": zod.string()
 })
 export const GetAdminRecentActivityResponse = zod.array(GetAdminRecentActivityResponseItem)
+
+
+/**
+ * @summary List active deposit assets and networks
+ */
+export const ListDepositAssetsResponseItem = zod.object({
+  "asset": zod.string(),
+  "network": zod.string(),
+  "label": zod.string().nullish(),
+  "minDeposit": zod.string()
+})
+export const ListDepositAssetsResponse = zod.array(ListDepositAssetsResponseItem)
+
+
+/**
+ * @summary List current user's recent deposit sessions
+ */
+export const ListDepositSessionsResponseItem = zod.object({
+  "id": zod.string(),
+  "asset": zod.string(),
+  "network": zod.string(),
+  "address": zod.string(),
+  "status": zod.enum(['ACTIVE', 'EXPIRED', 'CONFIRMED', 'CANCELLED']),
+  "transactionId": zod.string().nullish(),
+  "userConfirmedAt": zod.coerce.date().nullish(),
+  "expiresAt": zod.coerce.date(),
+  "createdAt": zod.coerce.date(),
+  "qrData": zod.string().optional(),
+  "minDeposit": zod.string().optional(),
+  "confirmationsRequired": zod.number().optional()
+})
+export const ListDepositSessionsResponse = zod.array(ListDepositSessionsResponseItem)
+
+
+/**
+ * @summary Start a 60-min deposit session
+ */
+export const CreateDepositSessionBody = zod.object({
+  "asset": zod.string(),
+  "network": zod.string()
+})
+
+
+/**
+ * @summary Get a deposit session
+ */
+export const GetDepositSessionParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const GetDepositSessionResponse = zod.object({
+  "id": zod.string(),
+  "asset": zod.string(),
+  "network": zod.string(),
+  "address": zod.string(),
+  "status": zod.enum(['ACTIVE', 'EXPIRED', 'CONFIRMED', 'CANCELLED']),
+  "transactionId": zod.string().nullish(),
+  "userConfirmedAt": zod.coerce.date().nullish(),
+  "expiresAt": zod.coerce.date(),
+  "createdAt": zod.coerce.date(),
+  "qrData": zod.string().optional(),
+  "minDeposit": zod.string().optional(),
+  "confirmationsRequired": zod.number().optional()
+})
+
+
+/**
+ * @summary Cancel an active deposit session
+ */
+export const CancelDepositSessionParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const CancelDepositSessionResponse = zod.object({
+  "success": zod.boolean(),
+  "message": zod.string().nullish()
+})
+
+
+/**
+ * @summary User signals deposit sent — creates PENDING transaction and notifies admin
+ */
+export const ConfirmDepositSentParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const ConfirmDepositSentBody = zod.object({
+  "txHash": zod.string().nullish(),
+  "note": zod.string().nullish()
+})
+
+export const ConfirmDepositSentResponse = zod.object({
+  "id": zod.string(),
+  "asset": zod.string(),
+  "network": zod.string(),
+  "address": zod.string(),
+  "status": zod.enum(['ACTIVE', 'EXPIRED', 'CONFIRMED', 'CANCELLED']),
+  "transactionId": zod.string().nullish(),
+  "userConfirmedAt": zod.coerce.date().nullish(),
+  "expiresAt": zod.coerce.date(),
+  "createdAt": zod.coerce.date(),
+  "qrData": zod.string().optional(),
+  "minDeposit": zod.string().optional(),
+  "confirmationsRequired": zod.number().optional()
+})
+
+
+/**
+ * @summary List all deposit wallets (admin)
+ */
+export const AdminListDepositWalletsResponseItem = zod.object({
+  "id": zod.string(),
+  "asset": zod.string(),
+  "network": zod.string(),
+  "address": zod.string(),
+  "label": zod.string().nullish(),
+  "isActive": zod.boolean(),
+  "minDeposit": zod.string(),
+  "confirmationsRequired": zod.number(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date(),
+  "withdrawEnabled": zod.boolean().optional(),
+  "maxWithdrawPerTxUnverified": zod.string().nullish(),
+  "maxWithdrawPerTxVerified": zod.string().nullish()
+})
+export const AdminListDepositWalletsResponse = zod.array(AdminListDepositWalletsResponseItem)
+
+
+/**
+ * @summary Create a deposit wallet entry
+ */
+
+
+
+export const adminCreateDepositWalletBodyConfirmationsRequiredMin = 0;
+
+
+
+export const AdminCreateDepositWalletBody = zod.object({
+  "asset": zod.string().min(1),
+  "network": zod.string().min(1),
+  "address": zod.string().min(1),
+  "label": zod.string().nullish(),
+  "minDeposit": zod.string().optional(),
+  "confirmationsRequired": zod.number().min(adminCreateDepositWalletBodyConfirmationsRequiredMin).optional(),
+  "isActive": zod.boolean().optional()
+})
+
+
+/**
+ * @summary Update a deposit wallet entry
+ */
+export const AdminUpdateDepositWalletParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const adminUpdateDepositWalletBodyConfirmationsRequiredMin = 0;
+
+
+
+export const AdminUpdateDepositWalletBody = zod.object({
+  "address": zod.string().optional(),
+  "label": zod.string().nullish(),
+  "minDeposit": zod.string().optional(),
+  "confirmationsRequired": zod.number().min(adminUpdateDepositWalletBodyConfirmationsRequiredMin).optional(),
+  "isActive": zod.boolean().optional()
+})
+
+export const AdminUpdateDepositWalletResponse = zod.object({
+  "id": zod.string(),
+  "asset": zod.string(),
+  "network": zod.string(),
+  "address": zod.string(),
+  "label": zod.string().nullish(),
+  "isActive": zod.boolean(),
+  "minDeposit": zod.string(),
+  "confirmationsRequired": zod.number(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date(),
+  "withdrawEnabled": zod.boolean().optional(),
+  "maxWithdrawPerTxUnverified": zod.string().nullish(),
+  "maxWithdrawPerTxVerified": zod.string().nullish()
+})
+
+
+/**
+ * @summary Delete a deposit wallet entry
+ */
+export const AdminDeleteDepositWalletParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AdminDeleteDepositWalletResponse = zod.object({
+  "success": zod.boolean(),
+  "message": zod.string().nullish()
+})
+
+
+/**
+ * @summary List deposits awaiting admin review
+ */
+export const AdminListPendingDepositsResponseItem = zod.object({
+  "transactionId": zod.string(),
+  "userId": zod.string(),
+  "userEmail": zod.string(),
+  "userName": zod.string().nullish(),
+  "asset": zod.string(),
+  "network": zod.string(),
+  "address": zod.string(),
+  "sessionId": zod.string(),
+  "userConfirmedAt": zod.coerce.date(),
+  "txHash": zod.string().nullish(),
+  "userNote": zod.string().nullish()
+})
+export const AdminListPendingDepositsResponse = zod.array(AdminListPendingDepositsResponseItem)
+
+
+/**
+ * @summary Approve a pending deposit — credits wallet, emails user
+ */
+export const AdminApproveDepositParams = zod.object({
+  "transactionId": zod.coerce.string()
+})
+
+export const AdminApproveDepositBody = zod.object({
+  "amount": zod.string(),
+  "note": zod.string().nullish()
+})
+
+export const AdminApproveDepositResponse = zod.object({
+  "success": zod.boolean(),
+  "message": zod.string().nullish()
+})
+
+
+/**
+ * @summary Reject a pending deposit — emails user with reason
+ */
+export const AdminRejectDepositParams = zod.object({
+  "transactionId": zod.coerce.string()
+})
+
+
+
+
+export const AdminRejectDepositBody = zod.object({
+  "reason": zod.string().min(1)
+})
+
+export const AdminRejectDepositResponse = zod.object({
+  "success": zod.boolean(),
+  "message": zod.string().nullish()
+})
+
+
+/**
+ * @summary Get current SMTP settings (password never returned)
+ */
+export const AdminGetSmtpSettingsResponse = zod.object({
+  "host": zod.string(),
+  "port": zod.number(),
+  "secure": zod.boolean(),
+  "username": zod.string(),
+  "fromAddress": zod.string().email(),
+  "fromName": zod.string(),
+  "enabled": zod.boolean(),
+  "lastTestedAt": zod.coerce.date().nullish(),
+  "lastTestStatus": zod.string().nullish()
+})
+
+
+/**
+ * @summary Create or update SMTP settings
+ */
+
+export const adminUpdateSmtpSettingsBodyPortMax = 65535;
+
+
+
+
+
+export const AdminUpdateSmtpSettingsBody = zod.object({
+  "host": zod.string().min(1),
+  "port": zod.number().min(1).max(adminUpdateSmtpSettingsBodyPortMax),
+  "secure": zod.boolean(),
+  "username": zod.string().min(1),
+  "password": zod.string().nullish().describe('Plaintext; encrypted server-side. Omit to keep existing.'),
+  "fromAddress": zod.string().email(),
+  "fromName": zod.string().min(1),
+  "enabled": zod.boolean().optional()
+})
+
+export const AdminUpdateSmtpSettingsResponse = zod.object({
+  "host": zod.string(),
+  "port": zod.number(),
+  "secure": zod.boolean(),
+  "username": zod.string(),
+  "fromAddress": zod.string().email(),
+  "fromName": zod.string(),
+  "enabled": zod.boolean(),
+  "lastTestedAt": zod.coerce.date().nullish(),
+  "lastTestStatus": zod.string().nullish()
+})
+
+
+/**
+ * @summary Send a test email using current SMTP settings
+ */
+export const AdminTestSmtpBody = zod.object({
+  "toAddress": zod.string().email()
+})
+
+export const AdminTestSmtpResponse = zod.object({
+  "success": zod.boolean(),
+  "message": zod.string().nullish()
+})
+
+
+/**
+ * @summary Check whether the assistant is configured and available
+ */
+export const GetAssistantStatusResponse = zod.object({
+  "available": zod.boolean(),
+  "reason": zod.string().nullish()
+})
+
+
+/**
+ * @summary List the current user's recent assistant sessions
+ */
+export const ListAssistantSessionsResponseItem = zod.object({
+  "id": zod.string(),
+  "title": zod.string().nullish(),
+  "topic": zod.string().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+export const ListAssistantSessionsResponse = zod.array(ListAssistantSessionsResponseItem)
+
+
+/**
+ * @summary Create a new assistant session, optionally with a topic opener
+ */
+export const CreateAssistantSessionBody = zod.object({
+  "topic": zod.string().nullish()
+})
+
+
+/**
+ * @summary Get one session with its message history
+ */
+export const GetAssistantSessionParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const GetAssistantSessionResponse = zod.object({
+  "id": zod.string(),
+  "title": zod.string().nullish(),
+  "topic": zod.string().nullish(),
+  "messages": zod.array(zod.object({
+  "id": zod.string(),
+  "sessionId": zod.string(),
+  "role": zod.enum(['user', 'assistant']),
+  "content": zod.string(),
+  "createdAt": zod.coerce.date()
+})),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Delete a session and all its messages
+ */
+export const DeleteAssistantSessionParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const DeleteAssistantSessionResponse = zod.object({
+  "success": zod.boolean(),
+  "message": zod.string().nullish()
+})
+
+
+/**
+ * @summary Send a user message; server streams back the assistant's reply as Server-Sent Events
+ */
+export const PostAssistantMessageParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+
+
+
+export const PostAssistantMessageBody = zod.object({
+  "content": zod.string().min(1)
+})
+
+
+/**
+ * @summary List assets the user can withdraw, with their per-tier limits
+ */
+export const ListWithdrawalAssetsResponseItem = zod.object({
+  "asset": zod.string(),
+  "network": zod.string(),
+  "label": zod.string().nullish(),
+  "withdrawEnabled": zod.boolean(),
+  "maxPerTx": zod.string().nullish().describe('Max withdrawal per transaction for the requesting user\'s KYC tier. Null means no cap.'),
+  "minWithdraw": zod.string().nullish()
+})
+export const ListWithdrawalAssetsResponse = zod.array(ListWithdrawalAssetsResponseItem)
+
+
+/**
+ * @summary List the current user's withdrawals
+ */
+export const ListMyWithdrawalsResponseItem = zod.object({
+  "id": zod.string(),
+  "status": zod.enum(['PENDING', 'APPROVED', 'REJECTED']),
+  "asset": zod.string(),
+  "network": zod.string(),
+  "destinationAddress": zod.string(),
+  "amount": zod.string(),
+  "reference": zod.string(),
+  "transactionId": zod.string().nullish(),
+  "adminNotes": zod.string().nullish(),
+  "rejectionReason": zod.string().nullish(),
+  "txHash": zod.string().nullish(),
+  "processedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+export const ListMyWithdrawalsResponse = zod.array(ListMyWithdrawalsResponseItem)
+
+
+/**
+ * @summary Submit a withdrawal request
+ */
+
+
+
+export const CreateWithdrawalBody = zod.object({
+  "asset": zod.string(),
+  "network": zod.string(),
+  "destinationAddress": zod.string().min(1),
+  "amount": zod.string().describe('Positive numeric string'),
+  "totpCode": zod.string().nullish().describe('Required if user has 2FA enabled')
+})
+
+
+/**
+ * @summary Get one of the user's withdrawal requests
+ */
+export const GetMyWithdrawalParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const GetMyWithdrawalResponse = zod.object({
+  "id": zod.string(),
+  "status": zod.enum(['PENDING', 'APPROVED', 'REJECTED']),
+  "asset": zod.string(),
+  "network": zod.string(),
+  "destinationAddress": zod.string(),
+  "amount": zod.string(),
+  "reference": zod.string(),
+  "transactionId": zod.string().nullish(),
+  "adminNotes": zod.string().nullish(),
+  "rejectionReason": zod.string().nullish(),
+  "txHash": zod.string().nullish(),
+  "processedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary List pending withdrawals for review
+ */
+export const AdminListPendingWithdrawalsResponseItem = zod.object({
+  "id": zod.string(),
+  "userId": zod.string(),
+  "userEmail": zod.string(),
+  "userName": zod.string(),
+  "kycStatus": zod.string(),
+  "status": zod.enum(['PENDING', 'APPROVED', 'REJECTED']),
+  "asset": zod.string(),
+  "network": zod.string(),
+  "destinationAddress": zod.string(),
+  "amount": zod.string(),
+  "reference": zod.string().optional(),
+  "adminNotes": zod.string().nullish(),
+  "rejectionReason": zod.string().nullish(),
+  "txHash": zod.string().nullish(),
+  "createdAt": zod.coerce.date()
+})
+export const AdminListPendingWithdrawalsResponse = zod.array(AdminListPendingWithdrawalsResponseItem)
+
+
+/**
+ * @summary Approve a pending withdrawal — provide on-chain tx hash
+ */
+export const AdminApproveWithdrawalParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+
+
+
+export const AdminApproveWithdrawalBody = zod.object({
+  "txHash": zod.string().min(1),
+  "adminNotes": zod.string().nullish()
+})
+
+export const AdminApproveWithdrawalResponse = zod.object({
+  "success": zod.boolean(),
+  "message": zod.string().nullish()
+})
+
+
+/**
+ * @summary Reject a pending withdrawal — refunds user balance
+ */
+export const AdminRejectWithdrawalParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+
+
+
+export const AdminRejectWithdrawalBody = zod.object({
+  "reason": zod.string().min(1)
+})
+
+export const AdminRejectWithdrawalResponse = zod.object({
+  "success": zod.boolean(),
+  "message": zod.string().nullish()
+})
+
+
+/**
+ * @summary Configure withdrawal settings (enabled, per-tier caps) for an asset/network
+ */
+export const AdminUpdateDepositWalletWithdrawConfigParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AdminUpdateDepositWalletWithdrawConfigBody = zod.object({
+  "withdrawEnabled": zod.boolean().optional(),
+  "maxWithdrawPerTxUnverified": zod.string().nullish(),
+  "maxWithdrawPerTxVerified": zod.string().nullish()
+})
+
+export const AdminUpdateDepositWalletWithdrawConfigResponse = zod.object({
+  "id": zod.string(),
+  "asset": zod.string(),
+  "network": zod.string(),
+  "address": zod.string(),
+  "label": zod.string().nullish(),
+  "isActive": zod.boolean(),
+  "minDeposit": zod.string(),
+  "confirmationsRequired": zod.number(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date(),
+  "withdrawEnabled": zod.boolean().optional(),
+  "maxWithdrawPerTxUnverified": zod.string().nullish(),
+  "maxWithdrawPerTxVerified": zod.string().nullish()
+})
+
+
+/**
+ * @summary Get metadata for one KYC document (owner or admin)
+ */
+export const GetKycDocumentParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const GetKycDocumentResponse = zod.object({
+  "id": zod.string(),
+  "userId": zod.string(),
+  "documentType": zod.enum(['ID_FRONT', 'ID_BACK', 'PROOF_OF_ADDRESS', 'SELFIE']),
+  "fileUrl": zod.string(),
+  "status": zod.enum(['PENDING', 'APPROVED', 'REJECTED']),
+  "reviewedBy": zod.string().nullish(),
+  "reviewNotes": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "reviewedAt": zod.string().nullish(),
+  "originalFilename": zod.string(),
+  "contentType": zod.string(),
+  "fileSize": zod.number()
+})
+
+
+/**
+ * @summary Delete one KYC document (owner only, pending only)
+ */
+export const DeleteKycDocumentParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const DeleteKycDocumentResponse = zod.object({
+  "success": zod.boolean(),
+  "message": zod.string().nullish()
+})
+
+
+/**
+ * @summary Stream the actual file bytes (owner or admin)
+ */
+export const GetKycDocumentFileParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+
+/**
+ * @summary Get my KYC profile (auto-creates DRAFT if none)
+ */
+export const GetMyKycProfileResponse = zod.object({
+  "id": zod.string(),
+  "userId": zod.string(),
+  "status": zod.enum(['DRAFT', 'SUBMITTED', 'APPROVED', 'REJECTED']),
+  "legalFirstName": zod.string().nullish(),
+  "legalMiddleName": zod.string().nullish(),
+  "legalLastName": zod.string().nullish(),
+  "dateOfBirth": zod.string().nullish(),
+  "nationality": zod.string().nullish(),
+  "countryOfResidence": zod.string().nullish(),
+  "addressLine1": zod.string().nullish(),
+  "addressLine2": zod.string().nullish(),
+  "addressCity": zod.string().nullish(),
+  "addressStateRegion": zod.string().nullish(),
+  "addressPostcode": zod.string().nullish(),
+  "addressCountry": zod.string().nullish(),
+  "phoneCountryCode": zod.string().nullish(),
+  "phoneNumber": zod.string().nullish(),
+  "occupation": zod.string().nullish(),
+  "employmentStatus": zod.enum(['EMPLOYED', 'SELF_EMPLOYED', 'STUDENT', 'RETIRED', 'UNEMPLOYED', 'OTHER']).nullish(),
+  "employerName": zod.string().nullish(),
+  "sourceOfFunds": zod.enum(['SALARY', 'BUSINESS_INCOME', 'INVESTMENTS', 'INHERITANCE', 'GIFT', 'SAVINGS', 'OTHER']).nullish(),
+  "sourceOfFundsOther": zod.string().nullish(),
+  "monthlyVolumeBand": zod.enum(['UNDER_1K', '1K_TO_10K', '10K_TO_50K', '50K_TO_250K', 'OVER_250K']).nullish(),
+  "accountPurpose": zod.enum(['PERSONAL_INVESTMENT', 'TRADING', 'SAVINGS', 'REMITTANCES', 'BUSINESS', 'OTHER']).nullish(),
+  "accountPurposeOther": zod.string().nullish(),
+  "primaryTaxResidency": zod.enum(['US', 'UK', 'OTHER']).nullish(),
+  "taxIdMasked": zod.string().nullish(),
+  "taxIdLast4": zod.string().nullish(),
+  "additionalTaxResidencies": zod.array(zod.object({
+
+}).passthrough()).nullish(),
+  "isPep": zod.boolean().nullish(),
+  "pepDetails": zod.string().nullish(),
+  "isSanctioned": zod.boolean().nullish(),
+  "sanctionedDetails": zod.string().nullish(),
+  "isBeneficialOwner": zod.boolean().nullish(),
+  "consentTermsAt": zod.coerce.date().nullish(),
+  "consentPrivacyAt": zod.coerce.date().nullish(),
+  "consentKycProcessingAt": zod.coerce.date().nullish(),
+  "consentRescreeningAt": zod.coerce.date().nullish(),
+  "truthAttestationAt": zod.coerce.date().nullish(),
+  "screeningResult": zod.string().nullish(),
+  "submittedAt": zod.coerce.date().nullish(),
+  "reviewNotes": zod.string().nullish(),
+  "rejectionReason": zod.string().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date(),
+  "screeningNotes": zod.string().nullish(),
+  "screeningPerformedAt": zod.coerce.date().nullish(),
+  "reviewedAt": zod.coerce.date().nullish()
+})
+
+
+/**
+ * @summary Partial update while DRAFT or REJECTED
+ */
+export const UpdateMyKycProfileBody = zod.object({
+  "legalFirstName": zod.string().nullish(),
+  "legalMiddleName": zod.string().nullish(),
+  "legalLastName": zod.string().nullish(),
+  "dateOfBirth": zod.string().nullish(),
+  "nationality": zod.string().nullish(),
+  "countryOfResidence": zod.string().nullish(),
+  "addressLine1": zod.string().nullish(),
+  "addressLine2": zod.string().nullish(),
+  "addressCity": zod.string().nullish(),
+  "addressStateRegion": zod.string().nullish(),
+  "addressPostcode": zod.string().nullish(),
+  "addressCountry": zod.string().nullish(),
+  "phoneCountryCode": zod.string().nullish(),
+  "phoneNumber": zod.string().nullish(),
+  "occupation": zod.string().nullish(),
+  "employmentStatus": zod.enum(['EMPLOYED', 'SELF_EMPLOYED', 'STUDENT', 'RETIRED', 'UNEMPLOYED', 'OTHER']).nullish(),
+  "employerName": zod.string().nullish(),
+  "sourceOfFunds": zod.enum(['SALARY', 'BUSINESS_INCOME', 'INVESTMENTS', 'INHERITANCE', 'GIFT', 'SAVINGS', 'OTHER']).nullish(),
+  "sourceOfFundsOther": zod.string().nullish(),
+  "monthlyVolumeBand": zod.enum(['UNDER_1K', '1K_TO_10K', '10K_TO_50K', '50K_TO_250K', 'OVER_250K']).nullish(),
+  "accountPurpose": zod.enum(['PERSONAL_INVESTMENT', 'TRADING', 'SAVINGS', 'REMITTANCES', 'BUSINESS', 'OTHER']).nullish(),
+  "accountPurposeOther": zod.string().nullish(),
+  "primaryTaxResidency": zod.enum(['US', 'UK', 'OTHER']).nullish(),
+  "taxId": zod.string().nullish().describe('Plaintext tax ID (SSN\/NIN\/TIN); encrypted server-side before persistence.'),
+  "additionalTaxResidencies": zod.array(zod.object({
+
+}).passthrough()).nullish(),
+  "isPep": zod.boolean().nullish(),
+  "pepDetails": zod.string().nullish(),
+  "isSanctioned": zod.boolean().nullish(),
+  "sanctionedDetails": zod.string().nullish(),
+  "isBeneficialOwner": zod.boolean().nullish(),
+  "consentTermsAt": zod.boolean().nullish(),
+  "consentPrivacyAt": zod.boolean().nullish(),
+  "consentKycProcessingAt": zod.boolean().nullish(),
+  "consentRescreeningAt": zod.boolean().nullish(),
+  "truthAttestationAt": zod.boolean().nullish()
+})
+
+export const UpdateMyKycProfileResponse = zod.object({
+  "id": zod.string(),
+  "userId": zod.string(),
+  "status": zod.enum(['DRAFT', 'SUBMITTED', 'APPROVED', 'REJECTED']),
+  "legalFirstName": zod.string().nullish(),
+  "legalMiddleName": zod.string().nullish(),
+  "legalLastName": zod.string().nullish(),
+  "dateOfBirth": zod.string().nullish(),
+  "nationality": zod.string().nullish(),
+  "countryOfResidence": zod.string().nullish(),
+  "addressLine1": zod.string().nullish(),
+  "addressLine2": zod.string().nullish(),
+  "addressCity": zod.string().nullish(),
+  "addressStateRegion": zod.string().nullish(),
+  "addressPostcode": zod.string().nullish(),
+  "addressCountry": zod.string().nullish(),
+  "phoneCountryCode": zod.string().nullish(),
+  "phoneNumber": zod.string().nullish(),
+  "occupation": zod.string().nullish(),
+  "employmentStatus": zod.enum(['EMPLOYED', 'SELF_EMPLOYED', 'STUDENT', 'RETIRED', 'UNEMPLOYED', 'OTHER']).nullish(),
+  "employerName": zod.string().nullish(),
+  "sourceOfFunds": zod.enum(['SALARY', 'BUSINESS_INCOME', 'INVESTMENTS', 'INHERITANCE', 'GIFT', 'SAVINGS', 'OTHER']).nullish(),
+  "sourceOfFundsOther": zod.string().nullish(),
+  "monthlyVolumeBand": zod.enum(['UNDER_1K', '1K_TO_10K', '10K_TO_50K', '50K_TO_250K', 'OVER_250K']).nullish(),
+  "accountPurpose": zod.enum(['PERSONAL_INVESTMENT', 'TRADING', 'SAVINGS', 'REMITTANCES', 'BUSINESS', 'OTHER']).nullish(),
+  "accountPurposeOther": zod.string().nullish(),
+  "primaryTaxResidency": zod.enum(['US', 'UK', 'OTHER']).nullish(),
+  "taxIdMasked": zod.string().nullish(),
+  "taxIdLast4": zod.string().nullish(),
+  "additionalTaxResidencies": zod.array(zod.object({
+
+}).passthrough()).nullish(),
+  "isPep": zod.boolean().nullish(),
+  "pepDetails": zod.string().nullish(),
+  "isSanctioned": zod.boolean().nullish(),
+  "sanctionedDetails": zod.string().nullish(),
+  "isBeneficialOwner": zod.boolean().nullish(),
+  "consentTermsAt": zod.coerce.date().nullish(),
+  "consentPrivacyAt": zod.coerce.date().nullish(),
+  "consentKycProcessingAt": zod.coerce.date().nullish(),
+  "consentRescreeningAt": zod.coerce.date().nullish(),
+  "truthAttestationAt": zod.coerce.date().nullish(),
+  "screeningResult": zod.string().nullish(),
+  "submittedAt": zod.coerce.date().nullish(),
+  "reviewNotes": zod.string().nullish(),
+  "rejectionReason": zod.string().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date(),
+  "screeningNotes": zod.string().nullish(),
+  "screeningPerformedAt": zod.coerce.date().nullish(),
+  "reviewedAt": zod.coerce.date().nullish()
+})
+
+
+/**
+ * @summary Submit profile for review
+ */
+export const SubmitMyKycProfileResponse = zod.object({
+  "success": zod.boolean(),
+  "message": zod.string().nullish()
+})
+
+
+/**
+ * @summary List KYC profiles by status (default SUBMITTED)
+ */
+export const AdminListKycProfileQueueQueryParams = zod.object({
+  "status": zod.enum(['DRAFT', 'SUBMITTED', 'APPROVED', 'REJECTED', 'ALL']).optional()
+})
+
+export const AdminListKycProfileQueueResponseItem = zod.object({
+  "profileId": zod.string(),
+  "userId": zod.string(),
+  "userEmail": zod.string(),
+  "userName": zod.string(),
+  "profileStatus": zod.enum(['DRAFT', 'SUBMITTED', 'APPROVED', 'REJECTED']),
+  "submittedAt": zod.coerce.date().nullish(),
+  "screeningResult": zod.string().nullish(),
+  "legalName": zod.string().nullish(),
+  "countryOfResidence": zod.string().nullish(),
+  "primaryTaxResidency": zod.enum(['US', 'UK', 'OTHER']).nullish(),
+  "documentCount": zod.number()
+})
+export const AdminListKycProfileQueueResponse = zod.array(AdminListKycProfileQueueResponseItem)
+
+
+/**
+ * @summary Full profile + documents for admin review
+ */
+export const AdminGetKycProfileDetailParams = zod.object({
+  "userId": zod.coerce.string()
+})
+
+export const AdminGetKycProfileDetailResponse = zod.object({
+  "profile": zod.object({
+  "id": zod.string(),
+  "userId": zod.string(),
+  "status": zod.enum(['DRAFT', 'SUBMITTED', 'APPROVED', 'REJECTED']),
+  "legalFirstName": zod.string().nullish(),
+  "legalMiddleName": zod.string().nullish(),
+  "legalLastName": zod.string().nullish(),
+  "dateOfBirth": zod.string().nullish(),
+  "nationality": zod.string().nullish(),
+  "countryOfResidence": zod.string().nullish(),
+  "addressLine1": zod.string().nullish(),
+  "addressLine2": zod.string().nullish(),
+  "addressCity": zod.string().nullish(),
+  "addressStateRegion": zod.string().nullish(),
+  "addressPostcode": zod.string().nullish(),
+  "addressCountry": zod.string().nullish(),
+  "phoneCountryCode": zod.string().nullish(),
+  "phoneNumber": zod.string().nullish(),
+  "occupation": zod.string().nullish(),
+  "employmentStatus": zod.enum(['EMPLOYED', 'SELF_EMPLOYED', 'STUDENT', 'RETIRED', 'UNEMPLOYED', 'OTHER']).nullish(),
+  "employerName": zod.string().nullish(),
+  "sourceOfFunds": zod.enum(['SALARY', 'BUSINESS_INCOME', 'INVESTMENTS', 'INHERITANCE', 'GIFT', 'SAVINGS', 'OTHER']).nullish(),
+  "sourceOfFundsOther": zod.string().nullish(),
+  "monthlyVolumeBand": zod.enum(['UNDER_1K', '1K_TO_10K', '10K_TO_50K', '50K_TO_250K', 'OVER_250K']).nullish(),
+  "accountPurpose": zod.enum(['PERSONAL_INVESTMENT', 'TRADING', 'SAVINGS', 'REMITTANCES', 'BUSINESS', 'OTHER']).nullish(),
+  "accountPurposeOther": zod.string().nullish(),
+  "primaryTaxResidency": zod.enum(['US', 'UK', 'OTHER']).nullish(),
+  "taxIdMasked": zod.string().nullish(),
+  "taxIdLast4": zod.string().nullish(),
+  "additionalTaxResidencies": zod.array(zod.object({
+
+}).passthrough()).nullish(),
+  "isPep": zod.boolean().nullish(),
+  "pepDetails": zod.string().nullish(),
+  "isSanctioned": zod.boolean().nullish(),
+  "sanctionedDetails": zod.string().nullish(),
+  "isBeneficialOwner": zod.boolean().nullish(),
+  "consentTermsAt": zod.coerce.date().nullish(),
+  "consentPrivacyAt": zod.coerce.date().nullish(),
+  "consentKycProcessingAt": zod.coerce.date().nullish(),
+  "consentRescreeningAt": zod.coerce.date().nullish(),
+  "truthAttestationAt": zod.coerce.date().nullish(),
+  "screeningResult": zod.string().nullish(),
+  "submittedAt": zod.coerce.date().nullish(),
+  "reviewNotes": zod.string().nullish(),
+  "rejectionReason": zod.string().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date(),
+  "screeningNotes": zod.string().nullish(),
+  "screeningPerformedAt": zod.coerce.date().nullish(),
+  "reviewedAt": zod.coerce.date().nullish()
+}),
+  "user": zod.object({
+  "email": zod.string(),
+  "firstName": zod.string(),
+  "lastName": zod.string(),
+  "kycStatus": zod.string()
+}),
+  "documents": zod.array(zod.object({
+  "id": zod.string(),
+  "userId": zod.string(),
+  "documentType": zod.enum(['ID_FRONT', 'ID_BACK', 'PROOF_OF_ADDRESS', 'SELFIE']),
+  "fileUrl": zod.string(),
+  "status": zod.enum(['PENDING', 'APPROVED', 'REJECTED']),
+  "reviewedBy": zod.string().nullish(),
+  "reviewNotes": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "reviewedAt": zod.string().nullish(),
+  "originalFilename": zod.string(),
+  "contentType": zod.string(),
+  "fileSize": zod.number()
+}))
+})
+
+
+/**
+ * @summary Approve or reject the entire submission
+ */
+export const AdminReviewKycProfileParams = zod.object({
+  "userId": zod.coerce.string()
+})
+
+export const AdminReviewKycProfileBody = zod.object({
+  "decision": zod.enum(['APPROVED', 'REJECTED']),
+  "notes": zod.string().nullish()
+})
+
+export const AdminReviewKycProfileResponse = zod.object({
+  "success": zod.boolean(),
+  "message": zod.string().nullish()
+})
+
+
+/**
+ * @summary Decrypt tax ID for one-time display (audit-logged)
+ */
+export const AdminRevealTaxIdParams = zod.object({
+  "userId": zod.coerce.string()
+})
+
+export const adminRevealTaxIdBodyReasonMin = 8;
+
+
+
+export const AdminRevealTaxIdBody = zod.object({
+  "reason": zod.string().min(adminRevealTaxIdBodyReasonMin)
+})
+
+export const AdminRevealTaxIdResponse = zod.object({
+  "plaintext": zod.string(),
+  "expiresAt": zod.coerce.date(),
+  "note": zod.string().optional()
+})
+
+
+/**
+ * @summary List my concierge requests
+ */
+export const ListMyConciergeRequestsResponseItem = zod.object({
+  "id": zod.string(),
+  "userId": zod.string(),
+  "category": zod.enum(['GIFT', 'FLIGHT', 'EVENT', 'BILL_PAYMENT']),
+  "status": zod.enum(['NEW', 'CLARIFYING', 'QUOTED', 'PAID_HOLDING', 'FULFILLING', 'COMPLETED', 'CANCELLED']),
+  "title": zod.string(),
+  "details": zod.record(zod.string(), zod.unknown()),
+  "estimatedBudget": zod.string().nullish(),
+  "quotedAmount": zod.string().nullish(),
+  "quotedAt": zod.coerce.date().nullish(),
+  "quoteNotes": zod.string().nullish(),
+  "heldAmount": zod.string().nullish(),
+  "heldAt": zod.coerce.date().nullish(),
+  "assignedAdminId": zod.string().nullish(),
+  "completedAt": zod.coerce.date().nullish(),
+  "cancelledAt": zod.coerce.date().nullish(),
+  "cancellationReason": zod.string().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+export const ListMyConciergeRequestsResponse = zod.array(ListMyConciergeRequestsResponseItem)
+
+
+/**
+ * @summary Submit a new concierge request
+ */
+export const CreateConciergeRequestBody = zod.object({
+  "category": zod.enum(['GIFT', 'FLIGHT', 'EVENT', 'BILL_PAYMENT']),
+  "title": zod.string(),
+  "details": zod.record(zod.string(), zod.unknown()),
+  "estimatedBudget": zod.string().nullish()
+})
+
+
+/**
+ * @summary Get a concierge request with messages
+ */
+export const GetConciergeRequestParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const GetConciergeRequestResponse = zod.object({
+  "request": zod.object({
+  "id": zod.string(),
+  "userId": zod.string(),
+  "category": zod.enum(['GIFT', 'FLIGHT', 'EVENT', 'BILL_PAYMENT']),
+  "status": zod.enum(['NEW', 'CLARIFYING', 'QUOTED', 'PAID_HOLDING', 'FULFILLING', 'COMPLETED', 'CANCELLED']),
+  "title": zod.string(),
+  "details": zod.record(zod.string(), zod.unknown()),
+  "estimatedBudget": zod.string().nullish(),
+  "quotedAmount": zod.string().nullish(),
+  "quotedAt": zod.coerce.date().nullish(),
+  "quoteNotes": zod.string().nullish(),
+  "heldAmount": zod.string().nullish(),
+  "heldAt": zod.coerce.date().nullish(),
+  "assignedAdminId": zod.string().nullish(),
+  "completedAt": zod.coerce.date().nullish(),
+  "cancelledAt": zod.coerce.date().nullish(),
+  "cancellationReason": zod.string().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}),
+  "messages": zod.array(zod.object({
+  "id": zod.string(),
+  "requestId": zod.string(),
+  "authorId": zod.string().nullish(),
+  "authorRole": zod.enum(['USER', 'ADMIN', 'SYSTEM']),
+  "body": zod.string(),
+  "attachments": zod.array(zod.string()).nullish(),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Post a message on a concierge request
+ */
+export const PostConciergeMessageParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const PostConciergeMessageBody = zod.object({
+  "body": zod.string(),
+  "attachments": zod.array(zod.string()).nullish()
+})
+
+
+/**
+ * @summary Accept the admin quote; funds are held from USDT balance
+ */
+export const AcceptConciergeQuoteParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AcceptConciergeQuoteResponse = zod.object({
+  "success": zod.boolean(),
+  "message": zod.string().nullish()
+})
+
+
+/**
+ * @summary User cancels before payment
+ */
+export const CancelMyConciergeRequestParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const CancelMyConciergeRequestBody = zod.object({
+  "reason": zod.string().nullish()
+})
+
+export const CancelMyConciergeRequestResponse = zod.object({
+  "success": zod.boolean(),
+  "message": zod.string().nullish()
+})
+
+
+/**
+ * @summary List all concierge requests, optionally filtered
+ */
+export const AdminListConciergeRequestsQueryParams = zod.object({
+  "status": zod.enum(['NEW', 'CLARIFYING', 'QUOTED', 'PAID_HOLDING', 'FULFILLING', 'COMPLETED', 'CANCELLED', 'ALL']).optional(),
+  "category": zod.enum(['GIFT', 'FLIGHT', 'EVENT', 'BILL_PAYMENT', 'ALL']).optional()
+})
+
+export const AdminListConciergeRequestsResponseItem = zod.object({
+  "id": zod.string(),
+  "userId": zod.string(),
+  "category": zod.enum(['GIFT', 'FLIGHT', 'EVENT', 'BILL_PAYMENT']),
+  "status": zod.enum(['NEW', 'CLARIFYING', 'QUOTED', 'PAID_HOLDING', 'FULFILLING', 'COMPLETED', 'CANCELLED']),
+  "title": zod.string(),
+  "details": zod.record(zod.string(), zod.unknown()),
+  "estimatedBudget": zod.string().nullish(),
+  "quotedAmount": zod.string().nullish(),
+  "quotedAt": zod.coerce.date().nullish(),
+  "quoteNotes": zod.string().nullish(),
+  "heldAmount": zod.string().nullish(),
+  "heldAt": zod.coerce.date().nullish(),
+  "assignedAdminId": zod.string().nullish(),
+  "completedAt": zod.coerce.date().nullish(),
+  "cancelledAt": zod.coerce.date().nullish(),
+  "cancellationReason": zod.string().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}).and(zod.object({
+  "userEmail": zod.string(),
+  "userName": zod.string(),
+  "userKycStatus": zod.string()
+}))
+export const AdminListConciergeRequestsResponse = zod.array(AdminListConciergeRequestsResponseItem)
+
+
+/**
+ * @summary Get concierge request detail with messages (admin view)
+ */
+export const AdminGetConciergeRequestParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AdminGetConciergeRequestResponse = zod.object({
+  "request": zod.object({
+  "id": zod.string(),
+  "userId": zod.string(),
+  "category": zod.enum(['GIFT', 'FLIGHT', 'EVENT', 'BILL_PAYMENT']),
+  "status": zod.enum(['NEW', 'CLARIFYING', 'QUOTED', 'PAID_HOLDING', 'FULFILLING', 'COMPLETED', 'CANCELLED']),
+  "title": zod.string(),
+  "details": zod.record(zod.string(), zod.unknown()),
+  "estimatedBudget": zod.string().nullish(),
+  "quotedAmount": zod.string().nullish(),
+  "quotedAt": zod.coerce.date().nullish(),
+  "quoteNotes": zod.string().nullish(),
+  "heldAmount": zod.string().nullish(),
+  "heldAt": zod.coerce.date().nullish(),
+  "assignedAdminId": zod.string().nullish(),
+  "completedAt": zod.coerce.date().nullish(),
+  "cancelledAt": zod.coerce.date().nullish(),
+  "cancellationReason": zod.string().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}).and(zod.object({
+  "userEmail": zod.string(),
+  "userName": zod.string(),
+  "userKycStatus": zod.string()
+})),
+  "messages": zod.array(zod.object({
+  "id": zod.string(),
+  "requestId": zod.string(),
+  "authorId": zod.string().nullish(),
+  "authorRole": zod.enum(['USER', 'ADMIN', 'SYSTEM']),
+  "body": zod.string(),
+  "attachments": zod.array(zod.string()).nullish(),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Admin posts a message; auto-transitions NEW → CLARIFYING
+ */
+export const AdminPostConciergeMessageParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AdminPostConciergeMessageBody = zod.object({
+  "body": zod.string(),
+  "attachments": zod.array(zod.string()).nullish()
+})
+
+
+/**
+ * @summary Issue a quote; sets status to QUOTED
+ */
+export const AdminQuoteConciergeRequestParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AdminQuoteConciergeRequestBody = zod.object({
+  "amount": zod.string(),
+  "notes": zod.string().nullish()
+})
+
+export const AdminQuoteConciergeRequestResponse = zod.object({
+  "success": zod.boolean(),
+  "message": zod.string().nullish()
+})
+
+
+/**
+ * @summary Mark as fulfilling
+ */
+export const AdminStartFulfillingConciergeRequestParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AdminStartFulfillingConciergeRequestResponse = zod.object({
+  "success": zod.boolean(),
+  "message": zod.string().nullish()
+})
+
+
+/**
+ * @summary Mark as completed
+ */
+export const AdminCompleteConciergeRequestParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AdminCompleteConciergeRequestBody = zod.object({
+  "note": zod.string().nullish()
+})
+
+export const AdminCompleteConciergeRequestResponse = zod.object({
+  "success": zod.boolean(),
+  "message": zod.string().nullish()
+})
+
+
+/**
+ * @summary Cancel and refund any held funds
+ */
+export const AdminCancelRefundConciergeRequestParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AdminCancelRefundConciergeRequestBody = zod.object({
+  "reason": zod.string()
+})
+
+export const AdminCancelRefundConciergeRequestResponse = zod.object({
+  "success": zod.boolean(),
+  "message": zod.string().nullish()
+})
+
+
+/**
+ * @summary List active investment partners (public directory)
+ */
+export const ListInvestPartnersResponseItem = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "logoUrl": zod.string().nullish(),
+  "category": zod.string(),
+  "description": zod.string(),
+  "ctaLabel": zod.string(),
+  "ctaUrl": zod.string(),
+  "displayOrder": zod.number(),
+  "isActive": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+export const ListInvestPartnersResponse = zod.array(ListInvestPartnersResponseItem)
+
+
+/**
+ * @summary List all invest partners (admin)
+ */
+export const AdminListInvestPartnersResponseItem = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "logoUrl": zod.string().nullish(),
+  "category": zod.string(),
+  "description": zod.string(),
+  "ctaLabel": zod.string(),
+  "ctaUrl": zod.string(),
+  "displayOrder": zod.number(),
+  "isActive": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+export const AdminListInvestPartnersResponse = zod.array(AdminListInvestPartnersResponseItem)
+
+
+/**
+ * @summary Create an invest partner
+ */
+export const AdminCreateInvestPartnerBody = zod.object({
+  "name": zod.string(),
+  "logoUrl": zod.string().nullish(),
+  "category": zod.string(),
+  "description": zod.string(),
+  "ctaLabel": zod.string().nullish(),
+  "ctaUrl": zod.string(),
+  "displayOrder": zod.number().nullish(),
+  "isActive": zod.boolean().nullish()
+})
+
+
+/**
+ * @summary Update an invest partner
+ */
+export const AdminUpdateInvestPartnerParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AdminUpdateInvestPartnerBody = zod.object({
+  "name": zod.string().nullish(),
+  "logoUrl": zod.string().nullish(),
+  "category": zod.string().nullish(),
+  "description": zod.string().nullish(),
+  "ctaLabel": zod.string().nullish(),
+  "ctaUrl": zod.string().nullish(),
+  "displayOrder": zod.number().nullish(),
+  "isActive": zod.boolean().nullish()
+})
+
+export const AdminUpdateInvestPartnerResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "logoUrl": zod.string().nullish(),
+  "category": zod.string(),
+  "description": zod.string(),
+  "ctaLabel": zod.string(),
+  "ctaUrl": zod.string(),
+  "displayOrder": zod.number(),
+  "isActive": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Delete an invest partner
+ */
+export const AdminDeleteInvestPartnerParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AdminDeleteInvestPartnerResponse = zod.object({
+  "success": zod.boolean(),
+  "message": zod.string().nullish()
+})
+
+
+/**
+ * @summary List my transfer requests
+ */
+export const ListMyTransfersResponseItem = zod.object({
+  "id": zod.string(),
+  "userId": zod.string(),
+  "sourceCurrency": zod.string(),
+  "sourceAmount": zod.string(),
+  "destinationType": zod.enum(['INTERNAL_USER', 'CRYPTO_WALLET', 'BANK_WIRE', 'ACH', 'SEPA_INTERNATIONAL', 'ONLINE_PAYMENT']),
+  "destinationDetails": zod.record(zod.string(), zod.unknown()),
+  "status": zod.enum(['NEW', 'REVIEWING', 'QUOTED', 'PAID_HOLDING', 'PROCESSING', 'COMPLETED', 'REJECTED', 'CANCELLED']),
+  "quotedFee": zod.string().nullish(),
+  "quotedTotal": zod.string().nullish(),
+  "quotedAt": zod.coerce.date().nullish(),
+  "quoteNotes": zod.string().nullish(),
+  "heldAmount": zod.string().nullish(),
+  "heldAt": zod.coerce.date().nullish(),
+  "assignedAdminId": zod.string().nullish(),
+  "processingStartedAt": zod.coerce.date().nullish(),
+  "completedAt": zod.coerce.date().nullish(),
+  "fulfillmentReference": zod.string().nullish(),
+  "fulfillmentNotes": zod.string().nullish(),
+  "rejectedAt": zod.coerce.date().nullish(),
+  "rejectionReason": zod.string().nullish(),
+  "cancelledAt": zod.coerce.date().nullish(),
+  "userMemo": zod.string().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+export const ListMyTransfersResponse = zod.array(ListMyTransfersResponseItem)
+
+
+/**
+ * @summary Submit a new transfer request
+ */
+export const CreateTransferBody = zod.object({
+  "sourceCurrency": zod.string(),
+  "sourceAmount": zod.string(),
+  "destinationType": zod.enum(['INTERNAL_USER', 'CRYPTO_WALLET', 'BANK_WIRE', 'ACH', 'SEPA_INTERNATIONAL', 'ONLINE_PAYMENT']),
+  "destinationDetails": zod.record(zod.string(), zod.unknown()),
+  "userMemo": zod.string().nullish()
+})
+
+
+/**
+ * @summary Get one of my transfer requests
+ */
+export const GetTransferParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const GetTransferResponse = zod.object({
+  "id": zod.string(),
+  "userId": zod.string(),
+  "sourceCurrency": zod.string(),
+  "sourceAmount": zod.string(),
+  "destinationType": zod.enum(['INTERNAL_USER', 'CRYPTO_WALLET', 'BANK_WIRE', 'ACH', 'SEPA_INTERNATIONAL', 'ONLINE_PAYMENT']),
+  "destinationDetails": zod.record(zod.string(), zod.unknown()),
+  "status": zod.enum(['NEW', 'REVIEWING', 'QUOTED', 'PAID_HOLDING', 'PROCESSING', 'COMPLETED', 'REJECTED', 'CANCELLED']),
+  "quotedFee": zod.string().nullish(),
+  "quotedTotal": zod.string().nullish(),
+  "quotedAt": zod.coerce.date().nullish(),
+  "quoteNotes": zod.string().nullish(),
+  "heldAmount": zod.string().nullish(),
+  "heldAt": zod.coerce.date().nullish(),
+  "assignedAdminId": zod.string().nullish(),
+  "processingStartedAt": zod.coerce.date().nullish(),
+  "completedAt": zod.coerce.date().nullish(),
+  "fulfillmentReference": zod.string().nullish(),
+  "fulfillmentNotes": zod.string().nullish(),
+  "rejectedAt": zod.coerce.date().nullish(),
+  "rejectionReason": zod.string().nullish(),
+  "cancelledAt": zod.coerce.date().nullish(),
+  "userMemo": zod.string().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Accept quote; funds are held from source wallet
+ */
+export const AcceptTransferQuoteParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AcceptTransferQuoteResponse = zod.object({
+  "success": zod.boolean(),
+  "message": zod.string().nullish()
+})
+
+
+/**
+ * @summary User cancels before payment
+ */
+export const CancelMyTransferParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const CancelMyTransferResponse = zod.object({
+  "success": zod.boolean(),
+  "message": zod.string().nullish()
+})
+
+
+/**
+ * @summary List all transfer requests
+ */
+export const AdminListTransfersQueryParams = zod.object({
+  "status": zod.enum(['NEW', 'REVIEWING', 'QUOTED', 'PAID_HOLDING', 'PROCESSING', 'COMPLETED', 'REJECTED', 'CANCELLED', 'ALL']).optional(),
+  "destinationType": zod.enum(['INTERNAL_USER', 'CRYPTO_WALLET', 'BANK_WIRE', 'ACH', 'SEPA_INTERNATIONAL', 'ONLINE_PAYMENT', 'ALL']).optional()
+})
+
+export const AdminListTransfersResponseItem = zod.object({
+  "id": zod.string(),
+  "userId": zod.string(),
+  "sourceCurrency": zod.string(),
+  "sourceAmount": zod.string(),
+  "destinationType": zod.enum(['INTERNAL_USER', 'CRYPTO_WALLET', 'BANK_WIRE', 'ACH', 'SEPA_INTERNATIONAL', 'ONLINE_PAYMENT']),
+  "destinationDetails": zod.record(zod.string(), zod.unknown()),
+  "status": zod.enum(['NEW', 'REVIEWING', 'QUOTED', 'PAID_HOLDING', 'PROCESSING', 'COMPLETED', 'REJECTED', 'CANCELLED']),
+  "quotedFee": zod.string().nullish(),
+  "quotedTotal": zod.string().nullish(),
+  "quotedAt": zod.coerce.date().nullish(),
+  "quoteNotes": zod.string().nullish(),
+  "heldAmount": zod.string().nullish(),
+  "heldAt": zod.coerce.date().nullish(),
+  "assignedAdminId": zod.string().nullish(),
+  "processingStartedAt": zod.coerce.date().nullish(),
+  "completedAt": zod.coerce.date().nullish(),
+  "fulfillmentReference": zod.string().nullish(),
+  "fulfillmentNotes": zod.string().nullish(),
+  "rejectedAt": zod.coerce.date().nullish(),
+  "rejectionReason": zod.string().nullish(),
+  "cancelledAt": zod.coerce.date().nullish(),
+  "userMemo": zod.string().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}).and(zod.object({
+  "userEmail": zod.string(),
+  "userName": zod.string(),
+  "userKycStatus": zod.string()
+}))
+export const AdminListTransfersResponse = zod.array(AdminListTransfersResponseItem)
+
+
+/**
+ * @summary Get transfer detail (admin view)
+ */
+export const AdminGetTransferParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AdminGetTransferResponse = zod.object({
+  "id": zod.string(),
+  "userId": zod.string(),
+  "sourceCurrency": zod.string(),
+  "sourceAmount": zod.string(),
+  "destinationType": zod.enum(['INTERNAL_USER', 'CRYPTO_WALLET', 'BANK_WIRE', 'ACH', 'SEPA_INTERNATIONAL', 'ONLINE_PAYMENT']),
+  "destinationDetails": zod.record(zod.string(), zod.unknown()),
+  "status": zod.enum(['NEW', 'REVIEWING', 'QUOTED', 'PAID_HOLDING', 'PROCESSING', 'COMPLETED', 'REJECTED', 'CANCELLED']),
+  "quotedFee": zod.string().nullish(),
+  "quotedTotal": zod.string().nullish(),
+  "quotedAt": zod.coerce.date().nullish(),
+  "quoteNotes": zod.string().nullish(),
+  "heldAmount": zod.string().nullish(),
+  "heldAt": zod.coerce.date().nullish(),
+  "assignedAdminId": zod.string().nullish(),
+  "processingStartedAt": zod.coerce.date().nullish(),
+  "completedAt": zod.coerce.date().nullish(),
+  "fulfillmentReference": zod.string().nullish(),
+  "fulfillmentNotes": zod.string().nullish(),
+  "rejectedAt": zod.coerce.date().nullish(),
+  "rejectionReason": zod.string().nullish(),
+  "cancelledAt": zod.coerce.date().nullish(),
+  "userMemo": zod.string().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}).and(zod.object({
+  "userEmail": zod.string(),
+  "userName": zod.string(),
+  "userKycStatus": zod.string()
+}))
+
+
+/**
+ * @summary Move NEW to REVIEWING
+ */
+export const AdminStartTransferReviewParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AdminStartTransferReviewResponse = zod.object({
+  "success": zod.boolean(),
+  "message": zod.string().nullish()
+})
+
+
+/**
+ * @summary Set fee & total, move to QUOTED
+ */
+export const AdminQuoteTransferParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AdminQuoteTransferBody = zod.object({
+  "fee": zod.string(),
+  "notes": zod.string().nullish()
+})
+
+export const AdminQuoteTransferResponse = zod.object({
+  "success": zod.boolean(),
+  "message": zod.string().nullish()
+})
+
+
+/**
+ * @summary PAID_HOLDING → PROCESSING
+ */
+export const AdminStartTransferProcessingParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AdminStartTransferProcessingResponse = zod.object({
+  "success": zod.boolean(),
+  "message": zod.string().nullish()
+})
+
+
+/**
+ * @summary Mark completed with fulfillment reference
+ */
+export const AdminCompleteTransferParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AdminCompleteTransferBody = zod.object({
+  "reference": zod.string(),
+  "notes": zod.string().nullish()
+})
+
+export const AdminCompleteTransferResponse = zod.object({
+  "success": zod.boolean(),
+  "message": zod.string().nullish()
+})
+
+
+/**
+ * @summary Reject and refund held funds
+ */
+export const AdminRejectTransferParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AdminRejectTransferBody = zod.object({
+  "reason": zod.string()
+})
+
+export const AdminRejectTransferResponse = zod.object({
+  "success": zod.boolean(),
+  "message": zod.string().nullish()
+})
+
+
+/**
+ * @summary List my card applications
+ */
+export const ListMyCardsResponseItem = zod.object({
+  "id": zod.string(),
+  "userId": zod.string(),
+  "cardholderName": zod.string(),
+  "shippingAddress": zod.record(zod.string(), zod.unknown()),
+  "pinPreference": zod.string().nullish(),
+  "status": zod.enum(['PENDING', 'APPROVED', 'SHIPPED', 'ACTIVE', 'SUSPENDED', 'CLOSED', 'DECLINED', 'EXPIRED']),
+  "cardBrand": zod.string().nullish(),
+  "cardLast4": zod.string().nullish(),
+  "cardExpiry": zod.string().nullish(),
+  "reviewedAt": zod.coerce.date().nullish(),
+  "declineReason": zod.string().nullish(),
+  "shippedAt": zod.coerce.date().nullish(),
+  "activatedAt": zod.coerce.date().nullish(),
+  "suspendedAt": zod.coerce.date().nullish(),
+  "suspensionReason": zod.string().nullish(),
+  "closedAt": zod.coerce.date().nullish(),
+  "closureReason": zod.string().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+export const ListMyCardsResponse = zod.array(ListMyCardsResponseItem)
+
+
+/**
+ * @summary Apply for a new Vorta card
+ */
+export const CreateCardBody = zod.object({
+  "cardholderName": zod.string(),
+  "shippingAddress": zod.record(zod.string(), zod.unknown()),
+  "pinPreference": zod.string().nullish()
+})
+
+
+/**
+ * @summary Report card lost or stolen; card is suspended
+ */
+export const ReportCardLostParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const ReportCardLostResponse = zod.object({
+  "success": zod.boolean(),
+  "message": zod.string().nullish()
+})
+
+
+/**
+ * @summary List all card applications
+ */
+export const AdminListCardsQueryParams = zod.object({
+  "status": zod.enum(['PENDING', 'APPROVED', 'SHIPPED', 'ACTIVE', 'SUSPENDED', 'CLOSED', 'DECLINED', 'EXPIRED', 'ALL']).optional()
+})
+
+export const AdminListCardsResponseItem = zod.object({
+  "id": zod.string(),
+  "userId": zod.string(),
+  "cardholderName": zod.string(),
+  "shippingAddress": zod.record(zod.string(), zod.unknown()),
+  "pinPreference": zod.string().nullish(),
+  "status": zod.enum(['PENDING', 'APPROVED', 'SHIPPED', 'ACTIVE', 'SUSPENDED', 'CLOSED', 'DECLINED', 'EXPIRED']),
+  "cardBrand": zod.string().nullish(),
+  "cardLast4": zod.string().nullish(),
+  "cardExpiry": zod.string().nullish(),
+  "reviewedAt": zod.coerce.date().nullish(),
+  "declineReason": zod.string().nullish(),
+  "shippedAt": zod.coerce.date().nullish(),
+  "activatedAt": zod.coerce.date().nullish(),
+  "suspendedAt": zod.coerce.date().nullish(),
+  "suspensionReason": zod.string().nullish(),
+  "closedAt": zod.coerce.date().nullish(),
+  "closureReason": zod.string().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}).and(zod.object({
+  "userEmail": zod.string(),
+  "userName": zod.string(),
+  "userKycStatus": zod.string(),
+  "partnerCardId": zod.string().nullish(),
+  "reviewerNotes": zod.string().nullish()
+}))
+export const AdminListCardsResponse = zod.array(AdminListCardsResponseItem)
+
+
+/**
+ * @summary Get card application detail
+ */
+export const AdminGetCardParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AdminGetCardResponse = zod.object({
+  "id": zod.string(),
+  "userId": zod.string(),
+  "cardholderName": zod.string(),
+  "shippingAddress": zod.record(zod.string(), zod.unknown()),
+  "pinPreference": zod.string().nullish(),
+  "status": zod.enum(['PENDING', 'APPROVED', 'SHIPPED', 'ACTIVE', 'SUSPENDED', 'CLOSED', 'DECLINED', 'EXPIRED']),
+  "cardBrand": zod.string().nullish(),
+  "cardLast4": zod.string().nullish(),
+  "cardExpiry": zod.string().nullish(),
+  "reviewedAt": zod.coerce.date().nullish(),
+  "declineReason": zod.string().nullish(),
+  "shippedAt": zod.coerce.date().nullish(),
+  "activatedAt": zod.coerce.date().nullish(),
+  "suspendedAt": zod.coerce.date().nullish(),
+  "suspensionReason": zod.string().nullish(),
+  "closedAt": zod.coerce.date().nullish(),
+  "closureReason": zod.string().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}).and(zod.object({
+  "userEmail": zod.string(),
+  "userName": zod.string(),
+  "userKycStatus": zod.string(),
+  "partnerCardId": zod.string().nullish(),
+  "reviewerNotes": zod.string().nullish()
+}))
+
+
+/**
+ * @summary Approve card application with partner card details
+ */
+export const AdminApproveCardParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AdminApproveCardBody = zod.object({
+  "cardBrand": zod.enum(['VISA', 'MASTERCARD']),
+  "cardLast4": zod.string(),
+  "cardExpiry": zod.string(),
+  "partnerCardId": zod.string(),
+  "reviewerNotes": zod.string().nullish()
+})
+
+export const AdminApproveCardResponse = zod.object({
+  "success": zod.boolean(),
+  "message": zod.string().nullish()
+})
+
+
+/**
+ * @summary Decline card application with reason
+ */
+export const AdminDeclineCardParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AdminDeclineCardBody = zod.object({
+  "reason": zod.string(),
+  "reviewerNotes": zod.string().nullish()
+})
+
+export const AdminDeclineCardResponse = zod.object({
+  "success": zod.boolean(),
+  "message": zod.string().nullish()
+})
+
+
+/**
+ * @summary Mark approved card as shipped
+ */
+export const AdminMarkCardShippedParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AdminMarkCardShippedResponse = zod.object({
+  "success": zod.boolean(),
+  "message": zod.string().nullish()
+})
+
+
+/**
+ * @summary Activate card after confirming delivery
+ */
+export const AdminActivateCardParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AdminActivateCardResponse = zod.object({
+  "success": zod.boolean(),
+  "message": zod.string().nullish()
+})
+
+
+/**
+ * @summary Permanently close card with reason
+ */
+export const AdminCloseCardParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AdminCloseCardBody = zod.object({
+  "reason": zod.string()
+})
+
+export const AdminCloseCardResponse = zod.object({
+  "success": zod.boolean(),
+  "message": zod.string().nullish()
+})
 
 

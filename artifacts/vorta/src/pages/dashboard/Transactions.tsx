@@ -46,7 +46,7 @@ export default function Transactions() {
             <SelectItem value="USDT">USDT</SelectItem>
             <SelectItem value="USD">USD</SelectItem>
             <SelectItem value="GBP">GBP</SelectItem>
-            <SelectItem value="NGN">NGN</SelectItem>
+            <SelectItem value="EUR">EUR</SelectItem>
           </SelectContent>
         </Select>
 

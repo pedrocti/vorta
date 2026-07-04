@@ -1,14 +1,13 @@
 import { Link, useLocation } from "wouter";
-import { Home, ArrowRightLeft, TrendingUp, UserCircle } from "lucide-react";
+import { Home, ArrowUpRight, CreditCard, MessageCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-// Keep this to FOUR primary destinations only.
-// Everything else lives in the FloatingActionMenu.
+// Four primary destinations. Everything else lives in the FloatingActionMenu.
 const navItems = [
-  { title: "Home",     url: "/dashboard",    icon: Home },
-  { title: "Activity", url: "/transactions", icon: ArrowRightLeft },
-  { title: "Invest",   url: "/coming-soon",  icon: TrendingUp },
-  { title: "Profile",  url: "/profile",      icon: UserCircle },
+  { title: "Home",      url: "/dashboard",   icon: Home },
+  { title: "Transfer",  url: "/transfers",   icon: ArrowUpRight },
+  { title: "Card",      url: "/card",        icon: CreditCard },
+  { title: "Concierge", url: "/concierge",   icon: MessageCircle },
 ];
 
 export function MobileNav() {
@@ -24,28 +23,21 @@ export function MobileNav() {
           const isActive =
             location === item.url ||
             (item.url !== "/dashboard" && location.startsWith(item.url));
+          const Icon = item.icon;
           return (
             <Link
               key={item.title}
               href={item.url}
               className={cn(
-                "flex flex-col items-center justify-center gap-1 transition-colors",
-                isActive
-                  ? "text-foreground"
-                  : "text-muted-foreground hover:text-foreground",
+                "flex flex-col items-center justify-center gap-1 relative transition-colors",
+                isActive ? "text-primary" : "text-muted-foreground hover:text-foreground",
               )}
             >
-              <div
-                className={cn(
-                  "flex items-center justify-center w-9 h-7 rounded-md transition-colors",
-                  isActive && "bg-muted/60",
-                )}
-              >
-                <item.icon className="w-[18px] h-[18px]" strokeWidth={isActive ? 2 : 1.6} />
-              </div>
-              <span className={cn("text-[10px]", isActive ? "font-semibold" : "font-medium")}>
-                {item.title}
-              </span>
+              {isActive && (
+                <span className="absolute top-1.5 w-1 h-1 rounded-full bg-primary" />
+              )}
+              <Icon className="w-[19px] h-[19px] mt-1" strokeWidth={1.75} />
+              <span className="text-[9px] uppercase tracking-[0.05em] font-medium">{item.title}</span>
             </Link>
           );
         })}

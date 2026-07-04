@@ -21,4 +21,7 @@ export interface KycDocument {
   createdAt: string;
   /** @nullable */
   reviewedAt?: string | null;
+  originalFilename: string;
+  contentType: string;
+  fileSize: number;
 }

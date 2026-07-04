@@ -54,7 +54,7 @@ router.get("/:currency", requireAuth, async (req, res) => {
     .where(
       and(
         eq(walletsTable.userId, req.user!.userId),
-        eq(walletsTable.currency, req.params.currency as "USDT" | "NGN" | "USD" | "GBP")
+        eq(walletsTable.currency, req.params.currency as "USDT" | "EUR" | "USD" | "GBP")
       )
     )
     .limit(1);

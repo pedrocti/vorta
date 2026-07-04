@@ -8,7 +8,7 @@ interface CurrencyBadgeProps {
 
 const dotColors: Record<string, string> = {
   USDT: "bg-[#26A17B]",
-  NGN:  "bg-[#10B981]",
+  EUR:  "bg-[#10B981]",
   USD:  "bg-[#3B82F6]",
   GBP:  "bg-[#A855F7]",
 };

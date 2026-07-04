@@ -382,7 +382,7 @@
 
   /* Per-currency tinted accent — VERY subtle, only on currency cards */
   [data-currency="USDT"] { --tint: 160 84% 42%; }
-  [data-currency="NGN"]  { --tint: 142 70% 45%; }
+  [data-currency="EUR"]  { --tint: 217 91% 60%; }
   [data-currency="USD"]  { --tint: 199 89% 55%; }
   [data-currency="GBP"]  { --tint: 270 60% 60%; }
 

@@ -8,7 +8,7 @@ import { transactionsTable } from "./transactions";
 export const depositSessionStatusEnum = pgEnum("deposit_session_status", [
   "ACTIVE",
   "EXPIRED",
-  "MATCHED",
+  "CONFIRMED",
   "CANCELLED",
 ]);
 
@@ -22,7 +22,8 @@ export const depositSessionsTable = pgTable(
     network: text("network").notNull(),
     address: text("address").notNull(),
     status: depositSessionStatusEnum("status").notNull().default("ACTIVE"),
-    matchedTxId: text("matched_tx_id").references(() => transactionsTable.id, { onDelete: "set null" }),
+    transactionId: text("transaction_id").references(() => transactionsTable.id, { onDelete: "set null" }),
+    userConfirmedAt: timestamp("user_confirmed_at", { withTimezone: true }),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },

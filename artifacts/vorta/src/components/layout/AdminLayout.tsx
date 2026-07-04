@@ -1,6 +1,7 @@
 import { ReactNode, useEffect } from "react";
 import { useLocation } from "wouter";
 import { AdminSidebar } from "./AdminSidebar";
+import { AppFooter } from "./AppFooter";
 import { MobileHeader } from "./MobileHeader";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { isAuthenticated } from "@/lib/auth";
@@ -38,6 +39,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
           <div className="flex-1 overflow-y-auto p-4 md:p-8 lg:p-12">
             <div className="max-w-7xl mx-auto w-full">
               {children}
+              <AppFooter />
             </div>
           </div>
         </main>

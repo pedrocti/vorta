@@ -11,7 +11,7 @@ export type WalletCurrency = typeof WalletCurrency[keyof typeof WalletCurrency];
 
 export const WalletCurrency = {
   USDT: 'USDT',
-  NGN: 'NGN',
+  EUR: 'EUR',
   USD: 'USD',
   GBP: 'GBP',
 } as const;

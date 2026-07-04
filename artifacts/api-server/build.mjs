@@ -50,6 +50,8 @@ async function buildAll() {
       "oracledb",
       "mongodb-client-encryption",
       "nodemailer",
+      "multer",
+      "@anthropic-ai/sdk",
       "handlebars",
       "knex",
       "typeorm",

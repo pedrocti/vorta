@@ -3,7 +3,7 @@ import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 import { usersTable } from "./users";
 
-export const currencyEnum = pgEnum("currency", ["USDT", "NGN", "USD", "GBP"]);
+export const currencyEnum = pgEnum("currency", ["USDT", "EUR", "USD", "GBP"]);
 
 export const walletsTable = pgTable(
   "wallets",

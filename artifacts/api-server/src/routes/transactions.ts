@@ -15,7 +15,7 @@ router.get("/", requireAuth, async (req, res) => {
   const { currency, type, status } = req.query;
 
   const conditions: SQL[] = [eq(transactionsTable.userId, req.user!.userId)];
-  if (currency) conditions.push(eq(transactionsTable.currency, currency as "USDT" | "NGN" | "USD" | "GBP"));
+  if (currency) conditions.push(eq(transactionsTable.currency, currency as "USDT" | "EUR" | "USD" | "GBP"));
   if (type) conditions.push(eq(transactionsTable.type, type as typeof transactionsTable.$inferSelect["type"]));
   if (status) conditions.push(eq(transactionsTable.status, status as typeof transactionsTable.$inferSelect["status"]));
 

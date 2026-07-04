@@ -1,6 +1,7 @@
 import { Link, useLocation } from "wouter";
+import { VortaLogo } from "@/components/shared/VortaLogo";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
-import { Home, ArrowRightLeft, UserCircle, FileCheck, LogOut, Loader2 } from "lucide-react";
+import {   Home, ArrowRightLeft, UserCircle, FileCheck, LogOut, Loader2, Sparkles, ArrowUpRight , MessageCircle, TrendingUp, Send, CreditCard} from "lucide-react";
 import { useGetMe, useLogout } from "@workspace/api-client-react";
 import { clearToken } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,12 @@ import {
 
 const mainNavItems = [
   { title: "Dashboard",    url: "/dashboard",    icon: Home },
+  { title: "Assistant", url: "/assistant", icon: Sparkles },
+  { title: "Withdraw", url: "/withdraw", icon: ArrowUpRight },
+  { title: "Transfers", url: "/transfers", icon: Send },
+  { title: "Card", url: "/card", icon: CreditCard },
+  { title: "Concierge", url: "/concierge", icon: MessageCircle },
+  { title: "Invest", url: "/invest", icon: TrendingUp },
   { title: "Transactions", url: "/transactions", icon: ArrowRightLeft },
 ];
 
@@ -38,13 +45,8 @@ export function AppSidebar() {
   return (
     <Sidebar className="border-r border-sidebar-border bg-sidebar" collapsible="icon">
       <SidebarHeader className="py-5 px-4">
-        <Link href="/dashboard" className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center shadow-sm">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M12 2L2 22H22L12 2Z" fill="hsl(var(--primary-foreground))" />
-            </svg>
-          </div>
-          <span className="font-semibold text-[15px] tracking-tight">Vorta</span>
+        <Link href="/dashboard">
+          <VortaLogo size="md" />
         </Link>
       </SidebarHeader>
 

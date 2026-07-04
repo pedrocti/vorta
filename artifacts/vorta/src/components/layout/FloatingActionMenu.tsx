@@ -2,27 +2,51 @@ import { useState, useEffect } from "react";
 import { Link } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Plus, X, Send, Gift, Plane, Ticket, TrendingUp, Repeat,
-  ArrowDownLeft, ArrowUpRight,
+  Plus, X, Gift, Plane, Ticket, TrendingUp, Sparkles,
+  ArrowDownLeft, ArrowUpRight, ArrowRightLeft,
+  UserCircle, FileCheck, History, LogOut, Loader2,
 } from "lucide-react";
+import { useLogout } from "@workspace/api-client-react";
+import { clearToken } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
-// Add or rearrange actions here — they will animate in automatically.
-const actions = [
-  { title: "Deposit",  icon: ArrowDownLeft, href: "/coming-soon" },
-  { title: "Send",     icon: ArrowUpRight,  href: "/coming-soon" },
-  { title: "Withdraw", icon: ArrowUpRight,  href: "/coming-soon" },
-  { title: "Convert",  icon: Repeat,        href: "/coming-soon" },
-  { title: "Invest",   icon: TrendingUp,    href: "/coming-soon" },
-  { title: "Gift",     icon: Gift,          href: "/coming-soon" },
-  { title: "Flight",   icon: Plane,         href: "/coming-soon" },
-  { title: "Tickets",  icon: Ticket,        href: "/coming-soon" },
+type Item = { title: string; icon: React.ComponentType<{ className?: string; strokeWidth?: number }>; href: string };
+
+const QUICK_ACTIONS: Item[] = [
+  { title: "Deposit",  icon: ArrowDownLeft, href: "/deposit" },
+  { title: "Transfer", icon: ArrowUpRight,  href: "/transfers/new" },
+  { title: "Withdraw", icon: ArrowUpRight,  href: "/withdraw" },
+];
+
+const SERVICES: Item[] = [
+  { title: "Invest",    icon: TrendingUp, href: "/invest" },
+  { title: "Assistant", icon: Sparkles,   href: "/assistant" },
+  { title: "Gift",      icon: Gift,       href: "/gift" },
+  { title: "Flight",    icon: Plane,      href: "/flight" },
+  { title: "Tickets",   icon: Ticket,     href: "/tickets" },
+];
+
+const ACCOUNT: Item[] = [
+  { title: "Transactions",    icon: ArrowRightLeft, href: "/transactions" },
+  { title: "Withdraw history", icon: History,        href: "/withdraw/history" },
+  { title: "KYC & Limits",    icon: FileCheck,      href: "/kyc" },
+  { title: "Profile",         icon: UserCircle,     href: "/profile" },
 ];
 
 export function FloatingActionMenu() {
   const [open, setOpen] = useState(false);
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const logoutMut = useLogout();
 
-  // Close on Escape and lock body scroll while open
+  const handleLogout = () => {
+    logoutMut.mutate(undefined, {
+      onSuccess: () => {
+        clearToken();
+        window.location.href = "/login";
+      },
+    });
+  };
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
@@ -52,7 +76,7 @@ export function FloatingActionMenu() {
         )}
       </AnimatePresence>
 
-      {/* Action sheet — slides up from above the tab bar */}
+      {/* Sheet */}
       <AnimatePresence>
         {open && (
           <motion.div
@@ -60,44 +84,79 @@ export function FloatingActionMenu() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 20 }}
             transition={{ duration: 0.22, ease: "easeOut" }}
-            className="md:hidden fixed left-0 right-0 bottom-[88px] z-50 px-4"
+            className="md:hidden fixed left-0 right-0 bottom-[88px] z-50 px-4 max-h-[80vh]"
           >
-            <div className="bg-popover border border-popover-border rounded-2xl shadow-xl p-3">
-              <div className="px-2 pt-1 pb-2 flex items-center justify-between">
-                <span className="text-[11px] font-medium uppercase tracking-[0.1em] text-muted-foreground">
-                  Actions
-                </span>
-                <span className="text-[10px] text-muted-foreground/70">
-                  Tap to open
-                </span>
-              </div>
-              <div className="grid grid-cols-4 gap-2">
-                {actions.map((action, i) => (
-                  <motion.div
-                    key={action.title}
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.03 + i * 0.025, duration: 0.18 }}
-                  >
-                    <Link href={action.href} onClick={() => setOpen(false)}>
-                      <button className="w-full flex flex-col items-center justify-center gap-1.5 py-3 px-1.5 rounded-xl bg-muted/40 hover:bg-muted/70 active:bg-muted border border-border/40 transition-colors">
-                        <div className="w-9 h-9 rounded-full bg-foreground text-background flex items-center justify-center">
-                          <action.icon className="w-4 h-4" strokeWidth={2} />
-                        </div>
-                        <span className="text-[10px] font-medium text-foreground leading-tight">
-                          {action.title}
-                        </span>
-                      </button>
-                    </Link>
-                  </motion.div>
-                ))}
+            <div className="bg-popover border border-popover-border rounded-2xl shadow-xl p-3 overflow-y-auto max-h-[calc(80vh-1rem)]">
+              <MenuSection label="Quick actions" items={QUICK_ACTIONS} cols={3} onClose={() => setOpen(false)} startDelay={0.03} />
+              <MenuSection label="Services" items={SERVICES} cols={4} onClose={() => setOpen(false)} startDelay={0.09} />
+              <MenuSection label="Account" items={ACCOUNT} cols={4} onClose={() => setOpen(false)} startDelay={0.15} />
+
+              {/* Logout — styled distinctly, requires confirm */}
+              <div className="mt-3 pt-3 border-t border-border/40">
+                <button
+                  type="button"
+                  onClick={() => setShowLogoutConfirm(true)}
+                  className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-danger/5 hover:bg-danger/10 active:bg-danger/15 border border-danger/25 transition-colors text-danger"
+                >
+                  <LogOut className="w-4 h-4" strokeWidth={1.75} />
+                  <span className="text-[12px] font-medium">Sign out</span>
+                </button>
               </div>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* FAB itself */}
+      {/* Logout confirm dialog */}
+      <AnimatePresence>
+        {showLogoutConfirm && (
+          <>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.15 }}
+              onClick={() => !logoutMut.isPending && setShowLogoutConfirm(false)}
+              className="md:hidden fixed inset-0 z-[60] bg-background/80 backdrop-blur-md"
+            />
+            <motion.div
+              initial={{ opacity: 0, y: 20, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 20, scale: 0.96 }}
+              transition={{ duration: 0.2, ease: "easeOut" }}
+              className="md:hidden fixed left-4 right-4 top-1/2 -translate-y-1/2 z-[70]"
+            >
+              <div className="bg-popover border border-popover-border rounded-2xl shadow-xl p-5 space-y-4">
+                <div>
+                  <div className="text-base font-semibold text-foreground mb-1">Sign out?</div>
+                  <div className="text-xs text-muted-foreground leading-relaxed">
+                    You'll need to sign in again to access your account.
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    onClick={() => setShowLogoutConfirm(false)}
+                    disabled={logoutMut.isPending}
+                    className="py-2.5 rounded-xl bg-muted/40 hover:bg-muted/60 border border-border/40 text-sm font-medium text-foreground transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleLogout}
+                    disabled={logoutMut.isPending}
+                    className="py-2.5 rounded-xl bg-danger hover:bg-danger/90 text-sm font-medium text-danger-foreground transition-colors flex items-center justify-center gap-1.5"
+                  >
+                    {logoutMut.isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                    Sign out
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+
+      {/* FAB */}
       <button
         type="button"
         onClick={() => setOpen(v => !v)}
@@ -119,5 +178,45 @@ export function FloatingActionMenu() {
         </motion.div>
       </button>
     </>
+  );
+}
+
+function MenuSection({ label, items, cols, onClose, startDelay, last }: {
+  label: string;
+  items: Item[];
+  cols: 3 | 4;
+  onClose: () => void;
+  startDelay: number;
+  last?: boolean;
+}) {
+  return (
+    <div className={cn(!last && "mb-3")}>
+      <div className="px-2 pt-1 pb-2">
+        <span className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground/80">
+          {label}
+        </span>
+      </div>
+      <div className={cn("grid gap-2", cols === 3 ? "grid-cols-3" : "grid-cols-4")}>
+        {items.map((item, i) => (
+          <motion.div
+            key={item.title}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: startDelay + i * 0.02, duration: 0.16 }}
+          >
+            <Link href={item.href} onClick={onClose}>
+              <button className="w-full flex flex-col items-center justify-center gap-1.5 py-2.5 px-1.5 rounded-xl bg-muted/40 hover:bg-muted/70 active:bg-muted border border-border/40 transition-colors">
+                <div className="w-8 h-8 rounded-full bg-foreground text-background flex items-center justify-center">
+                  <item.icon className="w-[15px] h-[15px]" strokeWidth={2} />
+                </div>
+                <span className="text-[10px] font-medium text-foreground leading-tight text-center">
+                  {item.title}
+                </span>
+              </button>
+            </Link>
+          </motion.div>
+        ))}
+      </div>
+    </div>
   );
 }

@@ -22,6 +22,18 @@ tags:
     description: KYC document management
   - name: admin
     description: Admin operations
+  - name: deposits
+    description: User-facing crypto deposit flow
+  - name: admin-deposits
+    description: Admin deposit wallet catalog + approval queue
+  - name: admin-smtp
+    description: Admin SMTP configuration
+  - name: assistant
+    description: Vorta AI Assistant
+  - name: withdrawals
+    description: User withdrawal requests
+  - name: admin-withdrawals
+    description: Admin withdrawal review
 paths:
   /healthz:
     get:
@@ -405,13 +417,24 @@ paths:
     post:
       operationId: submitKycDocument
       tags: [kyc]
-      summary: Submit a KYC document
+      summary: Upload a KYC document (multipart/form-data)
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/KycDocumentInput"
+              type: object
+              required:
+                - documentType
+              properties:
+                documentType:
+                  type: string
+                  enum:
+                    - ID_FRONT
+                    - ID_BACK
+                    - PROOF_OF_ADDRESS
+                    - SELFIE
+              description: "NOTE: real endpoint accepts multipart/form-data with 'documentType' and 'file' fields. The frontend uses a custom upload client, not the orval-generated hook."
       responses:
         "201":
           description: Document submitted
@@ -421,6 +444,7 @@ paths:
                 $ref: "#/components/schemas/KycDocument"
 
   # Admin
+      description: Upload a KYC document. **Real request format is multipart/form-data** with 'documentType' and 'file' fields. This spec declares JSON only to prevent Orval from generating browser-typed body schemas the frontend doesn't use.
   /admin/stats:
     get:
       operationId: getAdminStats
@@ -646,6 +670,2465 @@ paths:
                 items:
                   $ref: "#/components/schemas/ActivityItem"
 
+  /deposits/wallets:
+    get:
+      operationId: listDepositAssets
+      tags:
+        - deposits
+      summary: List active deposit assets and networks
+      responses:
+        '200':
+          description: Active assets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Asset'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /deposits/sessions:
+    get:
+      operationId: listDepositSessions
+      tags:
+        - deposits
+      summary: List current user's recent deposit sessions
+      responses:
+        '200':
+          description: Sessions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DepositSession'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      operationId: createDepositSession
+      tags:
+        - deposits
+      summary: Start a 60-min deposit session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateDepositSessionInput'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DepositSession'
+        '400':
+          description: Invalid asset/network
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /deposits/sessions/{id}:
+    get:
+      operationId: getDepositSession
+      tags:
+        - deposits
+      summary: Get a deposit session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DepositSession'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /deposits/sessions/{id}/cancel:
+    post:
+      operationId: cancelDepositSession
+      tags:
+        - deposits
+      summary: Cancel an active deposit session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Session not cancellable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /deposits/sessions/{id}/confirm-sent:
+    post:
+      operationId: confirmDepositSent
+      tags:
+        - deposits
+      summary: User signals deposit sent — creates PENDING transaction and notifies admin
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmSentInput'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DepositSession'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Already confirmed or expired
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/deposit-wallets:
+    get:
+      operationId: adminListDepositWallets
+      tags:
+        - admin-deposits
+      summary: List all deposit wallets (admin)
+      responses:
+        '200':
+          description: Wallets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DepositWallet'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      operationId: adminCreateDepositWallet
+      tags:
+        - admin-deposits
+      summary: Create a deposit wallet entry
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateDepositWalletInput'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DepositWallet'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Asset/network combo already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/deposit-wallets/{id}:
+    patch:
+      operationId: adminUpdateDepositWallet
+      tags:
+        - admin-deposits
+      summary: Update a deposit wallet entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateDepositWalletInput'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DepositWallet'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      operationId: adminDeleteDepositWallet
+      tags:
+        - admin-deposits
+      summary: Delete a deposit wallet entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Wallet in use by active sessions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/deposits/pending:
+    get:
+      operationId: adminListPendingDeposits
+      tags:
+        - admin-deposits
+      summary: List deposits awaiting admin review
+      responses:
+        '200':
+          description: Pending deposits
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PendingDeposit'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/deposits/{transactionId}/approve:
+    post:
+      operationId: adminApproveDeposit
+      tags:
+        - admin-deposits
+      summary: Approve a pending deposit — credits wallet, emails user
+      parameters:
+        - name: transactionId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApproveDepositInput'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          description: Invalid amount
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Already approved/rejected
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/deposits/{transactionId}/reject:
+    post:
+      operationId: adminRejectDeposit
+      tags:
+        - admin-deposits
+      summary: Reject a pending deposit — emails user with reason
+      parameters:
+        - name: transactionId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RejectDepositInput'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Already approved/rejected
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/smtp:
+    get:
+      operationId: adminGetSmtpSettings
+      tags:
+        - admin-smtp
+      summary: Get current SMTP settings (password never returned)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SmtpSettings'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not configured
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    put:
+      operationId: adminUpdateSmtpSettings
+      tags:
+        - admin-smtp
+      summary: Create or update SMTP settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SmtpSettingsInput'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SmtpSettings'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/smtp/test:
+    post:
+      operationId: adminTestSmtp
+      tags:
+        - admin-smtp
+      summary: Send a test email using current SMTP settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TestSmtpInput'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TestSmtpResult'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not configured
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /assistant/status:
+    get:
+      operationId: getAssistantStatus
+      tags:
+        - assistant
+      summary: Check whether the assistant is configured and available
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantStatus'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /assistant/sessions:
+    get:
+      operationId: listAssistantSessions
+      tags:
+        - assistant
+      summary: List the current user's recent assistant sessions
+      responses:
+        '200':
+          description: Sessions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AssistantSession'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      operationId: createAssistantSession
+      tags:
+        - assistant
+      summary: Create a new assistant session, optionally with a topic opener
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAssistantSessionInput'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantSessionWithMessages'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /assistant/sessions/{id}:
+    get:
+      operationId: getAssistantSession
+      tags:
+        - assistant
+      summary: Get one session with its message history
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantSessionWithMessages'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      operationId: deleteAssistantSession
+      tags:
+        - assistant
+      summary: Delete a session and all its messages
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /assistant/sessions/{id}/messages:
+    post:
+      operationId: postAssistantMessage
+      tags:
+        - assistant
+      summary: Send a user message; server streams back the assistant's reply as Server-Sent Events
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostAssistantMessageInput'
+      responses:
+        '200':
+          description: SSE stream of assistant message deltas
+          content:
+            text/event-stream:
+              schema:
+                type: string
+                description: 'data: {type, delta|stopReason|message}\n\n'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Assistant not available
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /withdrawals/assets:
+    get:
+      operationId: listWithdrawalAssets
+      tags:
+        - withdrawals
+      summary: List assets the user can withdraw, with their per-tier limits
+      responses:
+        '200':
+          description: Asset info
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WithdrawalAssetInfo'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /withdrawals:
+    get:
+      operationId: listMyWithdrawals
+      tags:
+        - withdrawals
+      summary: List the current user's withdrawals
+      responses:
+        '200':
+          description: Withdrawals
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Withdrawal'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      operationId: createWithdrawal
+      tags:
+        - withdrawals
+      summary: Submit a withdrawal request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateWithdrawalInput'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateWithdrawalResponse'
+        '400':
+          description: Bad request (missing fields, invalid amount, exceeds cap, etc.)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized or invalid 2FA code
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '402':
+          description: Insufficient balance
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: KYC required or withdrawals not allowed for your tier
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /withdrawals/{id}:
+    get:
+      operationId: getMyWithdrawal
+      tags:
+        - withdrawals
+      summary: Get one of the user's withdrawal requests
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Withdrawal'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/withdrawals/pending:
+    get:
+      operationId: adminListPendingWithdrawals
+      tags:
+        - admin-withdrawals
+      summary: List pending withdrawals for review
+      responses:
+        '200':
+          description: Pending withdrawals
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminWithdrawalView'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/withdrawals/{id}/approve:
+    post:
+      operationId: adminApproveWithdrawal
+      tags:
+        - admin-withdrawals
+      summary: Approve a pending withdrawal — provide on-chain tx hash
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApproveWithdrawalInput'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Already processed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/withdrawals/{id}/reject:
+    post:
+      operationId: adminRejectWithdrawal
+      tags:
+        - admin-withdrawals
+      summary: Reject a pending withdrawal — refunds user balance
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RejectWithdrawalInput'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Already processed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/deposit-wallets/{id}/withdraw-config:
+    patch:
+      operationId: adminUpdateDepositWalletWithdrawConfig
+      tags:
+        - admin-deposits
+      summary: Configure withdrawal settings (enabled, per-tier caps) for an asset/network
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateDepositWalletWithdrawConfigInput'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DepositWallet'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /kyc/documents/{id}:
+    get:
+      operationId: getKycDocument
+      tags:
+        - kyc
+      summary: Get metadata for one KYC document (owner or admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KycDocument'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      operationId: deleteKycDocument
+      tags:
+        - kyc
+      summary: Delete one KYC document (owner only, pending only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Cannot delete approved/rejected
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /kyc/documents/{id}/file:
+    get:
+      operationId: getKycDocumentFile
+      tags:
+        - kyc
+      summary: Stream the actual file bytes (owner or admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: File contents
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /kyc/profile:
+    get:
+      operationId: getMyKycProfile
+      tags:
+        - kyc
+      summary: Get my KYC profile (auto-creates DRAFT if none)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KycProfile'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    patch:
+      operationId: updateMyKycProfile
+      tags:
+        - kyc
+      summary: Partial update while DRAFT or REJECTED
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KycProfileUpdate'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KycProfile'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Not editable in current status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /kyc/profile/submit:
+    post:
+      operationId: submitMyKycProfile
+      tags:
+        - kyc
+      summary: Submit profile for review
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          description: Missing fields or documents
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/kyc/profiles/queue:
+    get:
+      operationId: adminListKycProfileQueue
+      tags:
+        - admin
+      summary: List KYC profiles by status (default SUBMITTED)
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - DRAFT
+              - SUBMITTED
+              - APPROVED
+              - REJECTED
+              - ALL
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/KycProfileQueueEntry'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/kyc/profiles/{userId}:
+    get:
+      operationId: adminGetKycProfileDetail
+      tags:
+        - admin
+      summary: Full profile + documents for admin review
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KycProfileDetail'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/kyc/profiles/{userId}/review:
+    post:
+      operationId: adminReviewKycProfile
+      tags:
+        - admin
+      summary: Approve or reject the entire submission
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KycProfileReviewRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          description: Missing reason
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Not in reviewable state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/kyc/profiles/{userId}/reveal-tax-id:
+    post:
+      operationId: adminRevealTaxId
+      tags:
+        - admin
+      summary: Decrypt tax ID for one-time display (audit-logged)
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KycRevealTaxIdRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KycRevealTaxIdResponse'
+        '400':
+          description: Reason too short
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: No tax ID on file
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /concierge/requests:
+    get:
+      operationId: listMyConciergeRequests
+      tags:
+        - concierge
+      summary: List my concierge requests
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ConciergeRequest'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      operationId: createConciergeRequest
+      tags:
+        - concierge
+      summary: Submit a new concierge request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConciergeCreateRequest'
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConciergeRequest'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /concierge/requests/{id}:
+    get:
+      operationId: getConciergeRequest
+      tags:
+        - concierge
+      summary: Get a concierge request with messages
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConciergeDetail'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /concierge/requests/{id}/messages:
+    post:
+      operationId: postConciergeMessage
+      tags:
+        - concierge
+      summary: Post a message on a concierge request
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConciergePostMessage'
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConciergeMessage'
+        '409':
+          description: Request closed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /concierge/requests/{id}/accept-quote:
+    post:
+      operationId: acceptConciergeQuote
+      tags:
+        - concierge
+      summary: Accept the admin quote; funds are held from USDT balance
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          description: Insufficient funds
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Not in QUOTED state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /concierge/requests/{id}/cancel:
+    post:
+      operationId: cancelMyConciergeRequest
+      tags:
+        - concierge
+      summary: User cancels before payment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConciergeCancelRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '409':
+          description: Cannot self-cancel
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/concierge/requests:
+    get:
+      operationId: adminListConciergeRequests
+      tags:
+        - admin
+      summary: List all concierge requests, optionally filtered
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - NEW
+              - CLARIFYING
+              - QUOTED
+              - PAID_HOLDING
+              - FULFILLING
+              - COMPLETED
+              - CANCELLED
+              - ALL
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - GIFT
+              - FLIGHT
+              - EVENT
+              - BILL_PAYMENT
+              - ALL
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ConciergeAdminRequest'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/concierge/requests/{id}:
+    get:
+      operationId: adminGetConciergeRequest
+      tags:
+        - admin
+      summary: Get concierge request detail with messages (admin view)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConciergeAdminDetail'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/concierge/requests/{id}/messages:
+    post:
+      operationId: adminPostConciergeMessage
+      tags:
+        - admin
+      summary: Admin posts a message; auto-transitions NEW → CLARIFYING
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConciergePostMessage'
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConciergeMessage'
+  /admin/concierge/requests/{id}/quote:
+    post:
+      operationId: adminQuoteConciergeRequest
+      tags:
+        - admin
+      summary: Issue a quote; sets status to QUOTED
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConciergeQuoteRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          description: Invalid amount
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/concierge/requests/{id}/start-fulfilling:
+    post:
+      operationId: adminStartFulfillingConciergeRequest
+      tags:
+        - admin
+      summary: Mark as fulfilling
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '409':
+          description: Not in PAID_HOLDING
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/concierge/requests/{id}/complete:
+    post:
+      operationId: adminCompleteConciergeRequest
+      tags:
+        - admin
+      summary: Mark as completed
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConciergeCompleteRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '409':
+          description: Wrong state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/concierge/requests/{id}/cancel-refund:
+    post:
+      operationId: adminCancelRefundConciergeRequest
+      tags:
+        - admin
+      summary: Cancel and refund any held funds
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConciergeAdminCancelRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          description: Reason required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /invest/partners:
+    get:
+      operationId: listInvestPartners
+      tags:
+        - invest
+      summary: List active investment partners (public directory)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/InvestPartner'
+  /admin/invest/partners:
+    get:
+      operationId: adminListInvestPartners
+      tags:
+        - admin
+      summary: List all invest partners (admin)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/InvestPartner'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      operationId: adminCreateInvestPartner
+      tags:
+        - admin
+      summary: Create an invest partner
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvestPartnerCreate'
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestPartner'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/invest/partners/{id}:
+    patch:
+      operationId: adminUpdateInvestPartner
+      tags:
+        - admin
+      summary: Update an invest partner
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvestPartnerUpdate'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestPartner'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      operationId: adminDeleteInvestPartner
+      tags:
+        - admin
+      summary: Delete an invest partner
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /transfers:
+    get:
+      operationId: listMyTransfers
+      tags:
+        - transfers
+      summary: List my transfer requests
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TransferRequest'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      operationId: createTransfer
+      tags:
+        - transfers
+      summary: Submit a new transfer request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransferCreateRequest'
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransferRequest'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /transfers/{id}:
+    get:
+      operationId: getTransfer
+      tags:
+        - transfers
+      summary: Get one of my transfer requests
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransferRequest'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /transfers/{id}/accept-quote:
+    post:
+      operationId: acceptTransferQuote
+      tags:
+        - transfers
+      summary: Accept quote; funds are held from source wallet
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          description: Insufficient funds
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Not in QUOTED state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /transfers/{id}/cancel:
+    post:
+      operationId: cancelMyTransfer
+      tags:
+        - transfers
+      summary: User cancels before payment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '409':
+          description: Cannot self-cancel
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/transfers:
+    get:
+      operationId: adminListTransfers
+      tags:
+        - admin
+      summary: List all transfer requests
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - NEW
+              - REVIEWING
+              - QUOTED
+              - PAID_HOLDING
+              - PROCESSING
+              - COMPLETED
+              - REJECTED
+              - CANCELLED
+              - ALL
+        - name: destinationType
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - INTERNAL_USER
+              - CRYPTO_WALLET
+              - BANK_WIRE
+              - ACH
+              - SEPA_INTERNATIONAL
+              - ONLINE_PAYMENT
+              - ALL
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TransferAdminRequest'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/transfers/{id}:
+    get:
+      operationId: adminGetTransfer
+      tags:
+        - admin
+      summary: Get transfer detail (admin view)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransferAdminRequest'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/transfers/{id}/start-review:
+    post:
+      operationId: adminStartTransferReview
+      tags:
+        - admin
+      summary: Move NEW to REVIEWING
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '409':
+          description: Wrong state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/transfers/{id}/quote:
+    post:
+      operationId: adminQuoteTransfer
+      tags:
+        - admin
+      summary: Set fee & total, move to QUOTED
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransferQuoteRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          description: Invalid fee
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/transfers/{id}/start-processing:
+    post:
+      operationId: adminStartTransferProcessing
+      tags:
+        - admin
+      summary: PAID_HOLDING → PROCESSING
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '409':
+          description: Wrong state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/transfers/{id}/complete:
+    post:
+      operationId: adminCompleteTransfer
+      tags:
+        - admin
+      summary: Mark completed with fulfillment reference
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransferCompleteRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          description: Reference required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/transfers/{id}/reject:
+    post:
+      operationId: adminRejectTransfer
+      tags:
+        - admin
+      summary: Reject and refund held funds
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransferRejectRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          description: Reason required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /cards:
+    get:
+      operationId: listMyCards
+      tags:
+        - cards
+      summary: List my card applications
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CardApplication'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      operationId: createCard
+      tags:
+        - cards
+      summary: Apply for a new Vorta card
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CardCreateRequest'
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardApplication'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Existing application
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /cards/{id}/report-lost:
+    post:
+      operationId: reportCardLost
+      tags:
+        - cards
+      summary: Report card lost or stolen; card is suspended
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '409':
+          description: Cannot suspend from current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/cards:
+    get:
+      operationId: adminListCards
+      tags:
+        - admin
+      summary: List all card applications
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - PENDING
+              - APPROVED
+              - SHIPPED
+              - ACTIVE
+              - SUSPENDED
+              - CLOSED
+              - DECLINED
+              - EXPIRED
+              - ALL
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CardAdminApplication'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/cards/{id}:
+    get:
+      operationId: adminGetCard
+      tags:
+        - admin
+      summary: Get card application detail
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardAdminApplication'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/cards/{id}/approve:
+    post:
+      operationId: adminApproveCard
+      tags:
+        - admin
+      summary: Approve card application with partner card details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CardApproveRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Cannot approve from current state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/cards/{id}/decline:
+    post:
+      operationId: adminDeclineCard
+      tags:
+        - admin
+      summary: Decline card application with reason
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CardDeclineRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          description: Reason required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/cards/{id}/mark-shipped:
+    post:
+      operationId: adminMarkCardShipped
+      tags:
+        - admin
+      summary: Mark approved card as shipped
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '409':
+          description: Wrong state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/cards/{id}/activate:
+    post:
+      operationId: adminActivateCard
+      tags:
+        - admin
+      summary: Activate card after confirming delivery
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '409':
+          description: Wrong state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/cards/{id}/close:
+    post:
+      operationId: adminCloseCard
+      tags:
+        - admin
+      summary: Permanently close card with reason
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CardCloseRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          description: Reason required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 components:
   schemas:
     HealthStatus:
@@ -840,7 +3323,11 @@ components:
           type: string
         currency:
           type: string
-          enum: [USDT, NGN, USD, GBP]
+          enum:
+            - USDT
+            - EUR
+            - USD
+            - GBP
         balance:
           type: string
         lockedBalance:
@@ -886,7 +3373,11 @@ components:
           type: string
         currency:
           type: string
-          enum: [USDT, NGN, USD, GBP]
+          enum:
+            - USDT
+            - EUR
+            - USD
+            - GBP
         balanceBefore:
           type: string
         balanceAfter:
@@ -918,7 +3409,7 @@ components:
     # KYC
     KycDocument:
       type: object
-      required: [id, userId, documentType, fileUrl, status, createdAt]
+      required: [id, userId, documentType, fileUrl, status, createdAt, originalFilename, contentType, fileSize]
       properties:
         id:
           type: string
@@ -940,6 +3431,12 @@ components:
           type: string
         reviewedAt:
           type: ["string", "null"]
+        originalFilename:
+          type: string
+        contentType:
+          type: string
+        fileSize:
+          type: integer
 
     KycDocumentInput:
       type: object
@@ -1101,4 +3598,1670 @@ components:
         userEmail:
           type: ["string", "null"]
         createdAt:
+          type: string
+    DepositSessionStatus:
+      type: string
+      enum:
+        - ACTIVE
+        - EXPIRED
+        - CONFIRMED
+        - CANCELLED
+    Asset:
+      type: object
+      required:
+        - asset
+        - network
+        - minDeposit
+      properties:
+        asset:
+          type: string
+        network:
+          type: string
+        label:
+          type:
+            - string
+            - 'null'
+        minDeposit:
+          type: string
+    DepositWallet:
+      type: object
+      required:
+        - id
+        - asset
+        - network
+        - address
+        - isActive
+        - minDeposit
+        - confirmationsRequired
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+        asset:
+          type: string
+        network:
+          type: string
+        address:
+          type: string
+        label:
+          type:
+            - string
+            - 'null'
+        isActive:
+          type: boolean
+        minDeposit:
+          type: string
+        confirmationsRequired:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        withdrawEnabled:
+          type: boolean
+        maxWithdrawPerTxUnverified:
+          type:
+            - string
+            - 'null'
+        maxWithdrawPerTxVerified:
+          type:
+            - string
+            - 'null'
+    CreateDepositWalletInput:
+      type: object
+      required:
+        - asset
+        - network
+        - address
+      properties:
+        asset:
+          type: string
+          minLength: 1
+        network:
+          type: string
+          minLength: 1
+        address:
+          type: string
+          minLength: 1
+        label:
+          type:
+            - string
+            - 'null'
+        minDeposit:
+          type: string
+        confirmationsRequired:
+          type: integer
+          minimum: 0
+        isActive:
+          type: boolean
+    UpdateDepositWalletInput:
+      type: object
+      properties:
+        address:
+          type: string
+        label:
+          type:
+            - string
+            - 'null'
+        minDeposit:
+          type: string
+        confirmationsRequired:
+          type: integer
+          minimum: 0
+        isActive:
+          type: boolean
+    DepositSession:
+      type: object
+      required:
+        - id
+        - asset
+        - network
+        - address
+        - status
+        - expiresAt
+        - createdAt
+      properties:
+        id:
+          type: string
+        asset:
+          type: string
+        network:
+          type: string
+        address:
+          type: string
+        status:
+          $ref: '#/components/schemas/DepositSessionStatus'
+        transactionId:
+          type:
+            - string
+            - 'null'
+        userConfirmedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        qrData:
+          type: string
+        minDeposit:
+          type: string
+        confirmationsRequired:
+          type: integer
+    CreateDepositSessionInput:
+      type: object
+      required:
+        - asset
+        - network
+      properties:
+        asset:
+          type: string
+        network:
+          type: string
+    ConfirmSentInput:
+      type: object
+      properties:
+        txHash:
+          type:
+            - string
+            - 'null'
+        note:
+          type:
+            - string
+            - 'null'
+    ApproveDepositInput:
+      type: object
+      required:
+        - amount
+      properties:
+        amount:
+          type: string
+        note:
+          type:
+            - string
+            - 'null'
+    RejectDepositInput:
+      type: object
+      required:
+        - reason
+      properties:
+        reason:
+          type: string
+          minLength: 1
+    PendingDeposit:
+      type: object
+      required:
+        - transactionId
+        - userId
+        - userEmail
+        - asset
+        - network
+        - address
+        - userConfirmedAt
+        - sessionId
+      properties:
+        transactionId:
+          type: string
+        userId:
+          type: string
+        userEmail:
+          type: string
+        userName:
+          type:
+            - string
+            - 'null'
+        asset:
+          type: string
+        network:
+          type: string
+        address:
+          type: string
+        sessionId:
+          type: string
+        userConfirmedAt:
+          type: string
+          format: date-time
+        txHash:
+          type:
+            - string
+            - 'null'
+        userNote:
+          type:
+            - string
+            - 'null'
+    SmtpSettings:
+      type: object
+      required:
+        - host
+        - port
+        - secure
+        - username
+        - fromAddress
+        - fromName
+        - enabled
+      properties:
+        host:
+          type: string
+        port:
+          type: integer
+        secure:
+          type: boolean
+        username:
+          type: string
+        fromAddress:
+          type: string
+          format: email
+        fromName:
+          type: string
+        enabled:
+          type: boolean
+        lastTestedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        lastTestStatus:
+          type:
+            - string
+            - 'null'
+    SmtpSettingsInput:
+      type: object
+      required:
+        - host
+        - port
+        - secure
+        - username
+        - fromAddress
+        - fromName
+      properties:
+        host:
+          type: string
+          minLength: 1
+        port:
+          type: integer
+          minimum: 1
+          maximum: 65535
+        secure:
+          type: boolean
+        username:
+          type: string
+          minLength: 1
+        password:
+          type:
+            - string
+            - 'null'
+          description: Plaintext; encrypted server-side. Omit to keep existing.
+        fromAddress:
+          type: string
+          format: email
+        fromName:
+          type: string
+          minLength: 1
+        enabled:
+          type: boolean
+    TestSmtpInput:
+      type: object
+      required:
+        - toAddress
+      properties:
+        toAddress:
+          type: string
+          format: email
+    TestSmtpResult:
+      type: object
+      required:
+        - success
+      properties:
+        success:
+          type: boolean
+        message:
+          type:
+            - string
+            - 'null'
+    AssistantMessageRole:
+      type: string
+      enum:
+        - user
+        - assistant
+    AssistantMessage:
+      type: object
+      required:
+        - id
+        - sessionId
+        - role
+        - content
+        - createdAt
+      properties:
+        id:
+          type: string
+        sessionId:
+          type: string
+        role:
+          $ref: '#/components/schemas/AssistantMessageRole'
+        content:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    AssistantSession:
+      type: object
+      required:
+        - id
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+        title:
+          type:
+            - string
+            - 'null'
+        topic:
+          type:
+            - string
+            - 'null'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    AssistantSessionWithMessages:
+      type: object
+      required:
+        - id
+        - messages
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+        title:
+          type:
+            - string
+            - 'null'
+        topic:
+          type:
+            - string
+            - 'null'
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/AssistantMessage'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    CreateAssistantSessionInput:
+      type: object
+      properties:
+        topic:
+          type:
+            - string
+            - 'null'
+    PostAssistantMessageInput:
+      type: object
+      required:
+        - content
+      properties:
+        content:
+          type: string
+          minLength: 1
+    AssistantStatus:
+      type: object
+      required:
+        - available
+      properties:
+        available:
+          type: boolean
+        reason:
+          type:
+            - string
+            - 'null'
+    WithdrawalStatus:
+      type: string
+      enum:
+        - PENDING
+        - APPROVED
+        - REJECTED
+    Withdrawal:
+      type: object
+      required:
+        - id
+        - status
+        - asset
+        - network
+        - destinationAddress
+        - amount
+        - reference
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+        status:
+          $ref: '#/components/schemas/WithdrawalStatus'
+        asset:
+          type: string
+        network:
+          type: string
+        destinationAddress:
+          type: string
+        amount:
+          type: string
+        reference:
+          type: string
+        transactionId:
+          type:
+            - string
+            - 'null'
+        adminNotes:
+          type:
+            - string
+            - 'null'
+        rejectionReason:
+          type:
+            - string
+            - 'null'
+        txHash:
+          type:
+            - string
+            - 'null'
+        processedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    WithdrawalAssetInfo:
+      type: object
+      required:
+        - asset
+        - network
+        - withdrawEnabled
+      properties:
+        asset:
+          type: string
+        network:
+          type: string
+        label:
+          type:
+            - string
+            - 'null'
+        withdrawEnabled:
+          type: boolean
+        maxPerTx:
+          type:
+            - string
+            - 'null'
+          description: Max withdrawal per transaction for the requesting user's KYC tier. Null means no cap.
+        minWithdraw:
+          type:
+            - string
+            - 'null'
+    CreateWithdrawalInput:
+      type: object
+      required:
+        - asset
+        - network
+        - destinationAddress
+        - amount
+      properties:
+        asset:
+          type: string
+        network:
+          type: string
+        destinationAddress:
+          type: string
+          minLength: 1
+        amount:
+          type: string
+          description: Positive numeric string
+        totpCode:
+          type:
+            - string
+            - 'null'
+          description: Required if user has 2FA enabled
+    CreateWithdrawalResponse:
+      type: object
+      required:
+        - withdrawal
+      properties:
+        withdrawal:
+          $ref: '#/components/schemas/Withdrawal'
+        warningNoTwoFactor:
+          type: boolean
+          description: True if user has no 2FA enabled
+    AdminWithdrawalView:
+      type: object
+      required:
+        - id
+        - userId
+        - userEmail
+        - userName
+        - kycStatus
+        - status
+        - asset
+        - network
+        - destinationAddress
+        - amount
+        - createdAt
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        userEmail:
+          type: string
+        userName:
+          type: string
+        kycStatus:
+          type: string
+        status:
+          $ref: '#/components/schemas/WithdrawalStatus'
+        asset:
+          type: string
+        network:
+          type: string
+        destinationAddress:
+          type: string
+        amount:
+          type: string
+        reference:
+          type: string
+        adminNotes:
+          type:
+            - string
+            - 'null'
+        rejectionReason:
+          type:
+            - string
+            - 'null'
+        txHash:
+          type:
+            - string
+            - 'null'
+        createdAt:
+          type: string
+          format: date-time
+    ApproveWithdrawalInput:
+      type: object
+      required:
+        - txHash
+      properties:
+        txHash:
+          type: string
+          minLength: 1
+        adminNotes:
+          type:
+            - string
+            - 'null'
+    RejectWithdrawalInput:
+      type: object
+      required:
+        - reason
+      properties:
+        reason:
+          type: string
+          minLength: 1
+    UpdateDepositWalletWithdrawConfigInput:
+      type: object
+      properties:
+        withdrawEnabled:
+          type: boolean
+        maxWithdrawPerTxUnverified:
+          type:
+            - string
+            - 'null'
+        maxWithdrawPerTxVerified:
+          type:
+            - string
+            - 'null'
+    KycProfile:
+      type: object
+      required:
+        - id
+        - userId
+        - status
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        status:
+          type: string
+          enum: &id006
+            - DRAFT
+            - SUBMITTED
+            - APPROVED
+            - REJECTED
+        legalFirstName:
+          type: string
+          nullable: true
+        legalMiddleName:
+          type: string
+          nullable: true
+        legalLastName:
+          type: string
+          nullable: true
+        dateOfBirth:
+          type: string
+          nullable: true
+        nationality:
+          type: string
+          nullable: true
+        countryOfResidence:
+          type: string
+          nullable: true
+        addressLine1:
+          type: string
+          nullable: true
+        addressLine2:
+          type: string
+          nullable: true
+        addressCity:
+          type: string
+          nullable: true
+        addressStateRegion:
+          type: string
+          nullable: true
+        addressPostcode:
+          type: string
+          nullable: true
+        addressCountry:
+          type: string
+          nullable: true
+        phoneCountryCode:
+          type: string
+          nullable: true
+        phoneNumber:
+          type: string
+          nullable: true
+        occupation:
+          type: string
+          nullable: true
+        employmentStatus:
+          type: string
+          enum: &id001
+            - EMPLOYED
+            - SELF_EMPLOYED
+            - STUDENT
+            - RETIRED
+            - UNEMPLOYED
+            - OTHER
+          nullable: true
+        employerName:
+          type: string
+          nullable: true
+        sourceOfFunds:
+          type: string
+          enum: &id002
+            - SALARY
+            - BUSINESS_INCOME
+            - INVESTMENTS
+            - INHERITANCE
+            - GIFT
+            - SAVINGS
+            - OTHER
+          nullable: true
+        sourceOfFundsOther:
+          type: string
+          nullable: true
+        monthlyVolumeBand:
+          type: string
+          enum: &id003
+            - UNDER_1K
+            - 1K_TO_10K
+            - 10K_TO_50K
+            - 50K_TO_250K
+            - OVER_250K
+          nullable: true
+        accountPurpose:
+          type: string
+          enum: &id004
+            - PERSONAL_INVESTMENT
+            - TRADING
+            - SAVINGS
+            - REMITTANCES
+            - BUSINESS
+            - OTHER
+          nullable: true
+        accountPurposeOther:
+          type: string
+          nullable: true
+        primaryTaxResidency:
+          type: string
+          enum: &id005
+            - US
+            - UK
+            - OTHER
+          nullable: true
+        taxIdMasked:
+          type: string
+          nullable: true
+        taxIdLast4:
+          type: string
+          nullable: true
+        additionalTaxResidencies:
+          type: array
+          items:
+            type: object
+          nullable: true
+        isPep:
+          type: boolean
+          nullable: true
+        pepDetails:
+          type: string
+          nullable: true
+        isSanctioned:
+          type: boolean
+          nullable: true
+        sanctionedDetails:
+          type: string
+          nullable: true
+        isBeneficialOwner:
+          type: boolean
+          nullable: true
+        consentTermsAt:
+          type: string
+          format: date-time
+          nullable: true
+        consentPrivacyAt:
+          type: string
+          format: date-time
+          nullable: true
+        consentKycProcessingAt:
+          type: string
+          format: date-time
+          nullable: true
+        consentRescreeningAt:
+          type: string
+          format: date-time
+          nullable: true
+        truthAttestationAt:
+          type: string
+          format: date-time
+          nullable: true
+        screeningResult:
+          type: string
+          nullable: true
+        submittedAt:
+          type: string
+          format: date-time
+          nullable: true
+        reviewNotes:
+          type: string
+          nullable: true
+        rejectionReason:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        screeningNotes:
+          type: string
+          nullable: true
+        screeningPerformedAt:
+          type: string
+          format: date-time
+          nullable: true
+        reviewedAt:
+          type: string
+          format: date-time
+          nullable: true
+    KycProfileUpdate:
+      type: object
+      properties:
+        legalFirstName:
+          type: string
+          nullable: true
+        legalMiddleName:
+          type: string
+          nullable: true
+        legalLastName:
+          type: string
+          nullable: true
+        dateOfBirth:
+          type: string
+          nullable: true
+        nationality:
+          type: string
+          nullable: true
+        countryOfResidence:
+          type: string
+          nullable: true
+        addressLine1:
+          type: string
+          nullable: true
+        addressLine2:
+          type: string
+          nullable: true
+        addressCity:
+          type: string
+          nullable: true
+        addressStateRegion:
+          type: string
+          nullable: true
+        addressPostcode:
+          type: string
+          nullable: true
+        addressCountry:
+          type: string
+          nullable: true
+        phoneCountryCode:
+          type: string
+          nullable: true
+        phoneNumber:
+          type: string
+          nullable: true
+        occupation:
+          type: string
+          nullable: true
+        employmentStatus:
+          type: string
+          enum: *id001
+          nullable: true
+        employerName:
+          type: string
+          nullable: true
+        sourceOfFunds:
+          type: string
+          enum: *id002
+          nullable: true
+        sourceOfFundsOther:
+          type: string
+          nullable: true
+        monthlyVolumeBand:
+          type: string
+          enum: *id003
+          nullable: true
+        accountPurpose:
+          type: string
+          enum: *id004
+          nullable: true
+        accountPurposeOther:
+          type: string
+          nullable: true
+        primaryTaxResidency:
+          type: string
+          enum: *id005
+          nullable: true
+        taxId:
+          type: string
+          description: Plaintext tax ID (SSN/NIN/TIN); encrypted server-side before persistence.
+          nullable: true
+        additionalTaxResidencies:
+          type: array
+          items:
+            type: object
+          nullable: true
+        isPep:
+          type: boolean
+          nullable: true
+        pepDetails:
+          type: string
+          nullable: true
+        isSanctioned:
+          type: boolean
+          nullable: true
+        sanctionedDetails:
+          type: string
+          nullable: true
+        isBeneficialOwner:
+          type: boolean
+          nullable: true
+        consentTermsAt:
+          type: boolean
+          nullable: true
+        consentPrivacyAt:
+          type: boolean
+          nullable: true
+        consentKycProcessingAt:
+          type: boolean
+          nullable: true
+        consentRescreeningAt:
+          type: boolean
+          nullable: true
+        truthAttestationAt:
+          type: boolean
+          nullable: true
+    KycProfileQueueEntry:
+      type: object
+      required:
+        - profileId
+        - userId
+        - userEmail
+        - userName
+        - profileStatus
+        - documentCount
+      properties:
+        profileId:
+          type: string
+        userId:
+          type: string
+        userEmail:
+          type: string
+        userName:
+          type: string
+        profileStatus:
+          type: string
+          enum: *id006
+        submittedAt:
+          type: string
+          format: date-time
+          nullable: true
+        screeningResult:
+          type: string
+          nullable: true
+        legalName:
+          type: string
+          nullable: true
+        countryOfResidence:
+          type: string
+          nullable: true
+        primaryTaxResidency:
+          type: string
+          enum: *id005
+          nullable: true
+        documentCount:
+          type: integer
+    KycProfileDetail:
+      type: object
+      required:
+        - profile
+        - user
+        - documents
+      properties:
+        profile:
+          $ref: '#/components/schemas/KycProfile'
+        user:
+          type: object
+          required:
+            - email
+            - firstName
+            - lastName
+            - kycStatus
+          properties:
+            email:
+              type: string
+            firstName:
+              type: string
+            lastName:
+              type: string
+            kycStatus:
+              type: string
+        documents:
+          type: array
+          items:
+            $ref: '#/components/schemas/KycDocument'
+    KycProfileReviewRequest:
+      type: object
+      required:
+        - decision
+      properties:
+        decision:
+          type: string
+          enum:
+            - APPROVED
+            - REJECTED
+        notes:
+          type: string
+          nullable: true
+    KycRevealTaxIdRequest:
+      type: object
+      required:
+        - reason
+      properties:
+        reason:
+          type: string
+          minLength: 8
+    KycRevealTaxIdResponse:
+      type: object
+      required:
+        - plaintext
+        - expiresAt
+      properties:
+        plaintext:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+        note:
+          type: string
+    ConciergeRequest:
+      type: object
+      required:
+        - id
+        - userId
+        - category
+        - status
+        - title
+        - details
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        category:
+          type: string
+          enum: &id007
+            - GIFT
+            - FLIGHT
+            - EVENT
+            - BILL_PAYMENT
+        status:
+          type: string
+          enum:
+            - NEW
+            - CLARIFYING
+            - QUOTED
+            - PAID_HOLDING
+            - FULFILLING
+            - COMPLETED
+            - CANCELLED
+        title:
+          type: string
+        details:
+          type: object
+          additionalProperties: true
+        estimatedBudget:
+          type: string
+          nullable: true
+        quotedAmount:
+          type: string
+          nullable: true
+        quotedAt:
+          type: string
+          format: date-time
+          nullable: true
+        quoteNotes:
+          type: string
+          nullable: true
+        heldAmount:
+          type: string
+          nullable: true
+        heldAt:
+          type: string
+          format: date-time
+          nullable: true
+        assignedAdminId:
+          type: string
+          nullable: true
+        completedAt:
+          type: string
+          format: date-time
+          nullable: true
+        cancelledAt:
+          type: string
+          format: date-time
+          nullable: true
+        cancellationReason:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    ConciergeAdminRequest:
+      allOf:
+        - $ref: '#/components/schemas/ConciergeRequest'
+        - type: object
+          required:
+            - userEmail
+            - userName
+            - userKycStatus
+          properties:
+            userEmail:
+              type: string
+            userName:
+              type: string
+            userKycStatus:
+              type: string
+    ConciergeMessage:
+      type: object
+      required:
+        - id
+        - requestId
+        - authorRole
+        - body
+        - createdAt
+      properties:
+        id:
+          type: string
+        requestId:
+          type: string
+        authorId:
+          type: string
+          nullable: true
+        authorRole:
+          type: string
+          enum:
+            - USER
+            - ADMIN
+            - SYSTEM
+        body:
+          type: string
+        attachments:
+          type: array
+          nullable: true
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+    ConciergeDetail:
+      type: object
+      required:
+        - request
+        - messages
+      properties:
+        request:
+          $ref: '#/components/schemas/ConciergeRequest'
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConciergeMessage'
+    ConciergeAdminDetail:
+      type: object
+      required:
+        - request
+        - messages
+      properties:
+        request:
+          $ref: '#/components/schemas/ConciergeAdminRequest'
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConciergeMessage'
+    ConciergeCreateRequest:
+      type: object
+      required:
+        - category
+        - title
+        - details
+      properties:
+        category:
+          type: string
+          enum: *id007
+        title:
+          type: string
+        details:
+          type: object
+          additionalProperties: true
+        estimatedBudget:
+          type: string
+          nullable: true
+    ConciergePostMessage:
+      type: object
+      required:
+        - body
+      properties:
+        body:
+          type: string
+        attachments:
+          type: array
+          nullable: true
+          items:
+            type: string
+    ConciergeQuoteRequest:
+      type: object
+      required:
+        - amount
+      properties:
+        amount:
+          type: string
+        notes:
+          type: string
+          nullable: true
+    ConciergeCancelRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          nullable: true
+    ConciergeAdminCancelRequest:
+      type: object
+      required:
+        - reason
+      properties:
+        reason:
+          type: string
+    ConciergeCompleteRequest:
+      type: object
+      properties:
+        note:
+          type: string
+          nullable: true
+    InvestPartner:
+      type: object
+      required:
+        - id
+        - name
+        - category
+        - description
+        - ctaLabel
+        - ctaUrl
+        - displayOrder
+        - isActive
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        logoUrl:
+          type: string
+          nullable: true
+        category:
+          type: string
+        description:
+          type: string
+        ctaLabel:
+          type: string
+        ctaUrl:
+          type: string
+        displayOrder:
+          type: integer
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    InvestPartnerCreate:
+      type: object
+      required:
+        - name
+        - category
+        - description
+        - ctaUrl
+      properties:
+        name:
+          type: string
+        logoUrl:
+          type: string
+          nullable: true
+        category:
+          type: string
+        description:
+          type: string
+        ctaLabel:
+          type: string
+          nullable: true
+        ctaUrl:
+          type: string
+        displayOrder:
+          type: integer
+          nullable: true
+        isActive:
+          type: boolean
+          nullable: true
+    InvestPartnerUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          nullable: true
+        logoUrl:
+          type: string
+          nullable: true
+        category:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        ctaLabel:
+          type: string
+          nullable: true
+        ctaUrl:
+          type: string
+          nullable: true
+        displayOrder:
+          type: integer
+          nullable: true
+        isActive:
+          type: boolean
+          nullable: true
+    TransferRequest:
+      type: object
+      required:
+        - id
+        - userId
+        - sourceCurrency
+        - sourceAmount
+        - destinationType
+        - destinationDetails
+        - status
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        sourceCurrency:
+          type: string
+        sourceAmount:
+          type: string
+        destinationType:
+          type: string
+          enum: &id008
+            - INTERNAL_USER
+            - CRYPTO_WALLET
+            - BANK_WIRE
+            - ACH
+            - SEPA_INTERNATIONAL
+            - ONLINE_PAYMENT
+        destinationDetails:
+          type: object
+          additionalProperties: true
+        status:
+          type: string
+          enum:
+            - NEW
+            - REVIEWING
+            - QUOTED
+            - PAID_HOLDING
+            - PROCESSING
+            - COMPLETED
+            - REJECTED
+            - CANCELLED
+        quotedFee:
+          type: string
+          nullable: true
+        quotedTotal:
+          type: string
+          nullable: true
+        quotedAt:
+          type: string
+          format: date-time
+          nullable: true
+        quoteNotes:
+          type: string
+          nullable: true
+        heldAmount:
+          type: string
+          nullable: true
+        heldAt:
+          type: string
+          format: date-time
+          nullable: true
+        assignedAdminId:
+          type: string
+          nullable: true
+        processingStartedAt:
+          type: string
+          format: date-time
+          nullable: true
+        completedAt:
+          type: string
+          format: date-time
+          nullable: true
+        fulfillmentReference:
+          type: string
+          nullable: true
+        fulfillmentNotes:
+          type: string
+          nullable: true
+        rejectedAt:
+          type: string
+          format: date-time
+          nullable: true
+        rejectionReason:
+          type: string
+          nullable: true
+        cancelledAt:
+          type: string
+          format: date-time
+          nullable: true
+        userMemo:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    TransferAdminRequest:
+      allOf:
+        - $ref: '#/components/schemas/TransferRequest'
+        - type: object
+          required:
+            - userEmail
+            - userName
+            - userKycStatus
+          properties:
+            userEmail:
+              type: string
+            userName:
+              type: string
+            userKycStatus:
+              type: string
+    TransferCreateRequest:
+      type: object
+      required:
+        - sourceCurrency
+        - sourceAmount
+        - destinationType
+        - destinationDetails
+      properties:
+        sourceCurrency:
+          type: string
+        sourceAmount:
+          type: string
+        destinationType:
+          type: string
+          enum: *id008
+        destinationDetails:
+          type: object
+          additionalProperties: true
+        userMemo:
+          type: string
+          nullable: true
+    TransferQuoteRequest:
+      type: object
+      required:
+        - fee
+      properties:
+        fee:
+          type: string
+        notes:
+          type: string
+          nullable: true
+    TransferCompleteRequest:
+      type: object
+      required:
+        - reference
+      properties:
+        reference:
+          type: string
+        notes:
+          type: string
+          nullable: true
+    TransferRejectRequest:
+      type: object
+      required:
+        - reason
+      properties:
+        reason:
+          type: string
+    CardApplication:
+      type: object
+      required:
+        - id
+        - userId
+        - cardholderName
+        - shippingAddress
+        - status
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        cardholderName:
+          type: string
+        shippingAddress:
+          type: object
+          additionalProperties: true
+        pinPreference:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum:
+            - PENDING
+            - APPROVED
+            - SHIPPED
+            - ACTIVE
+            - SUSPENDED
+            - CLOSED
+            - DECLINED
+            - EXPIRED
+        cardBrand:
+          type: string
+          nullable: true
+        cardLast4:
+          type: string
+          nullable: true
+        cardExpiry:
+          type: string
+          nullable: true
+        reviewedAt:
+          type: string
+          format: date-time
+          nullable: true
+        declineReason:
+          type: string
+          nullable: true
+        shippedAt:
+          type: string
+          format: date-time
+          nullable: true
+        activatedAt:
+          type: string
+          format: date-time
+          nullable: true
+        suspendedAt:
+          type: string
+          format: date-time
+          nullable: true
+        suspensionReason:
+          type: string
+          nullable: true
+        closedAt:
+          type: string
+          format: date-time
+          nullable: true
+        closureReason:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    CardAdminApplication:
+      allOf:
+        - $ref: '#/components/schemas/CardApplication'
+        - type: object
+          required:
+            - userEmail
+            - userName
+            - userKycStatus
+          properties:
+            userEmail:
+              type: string
+            userName:
+              type: string
+            userKycStatus:
+              type: string
+            partnerCardId:
+              type: string
+              nullable: true
+            reviewerNotes:
+              type: string
+              nullable: true
+    CardCreateRequest:
+      type: object
+      required:
+        - cardholderName
+        - shippingAddress
+      properties:
+        cardholderName:
+          type: string
+        shippingAddress:
+          type: object
+          additionalProperties: true
+        pinPreference:
+          type: string
+          nullable: true
+    CardApproveRequest:
+      type: object
+      required:
+        - cardBrand
+        - cardLast4
+        - cardExpiry
+        - partnerCardId
+      properties:
+        cardBrand:
+          type: string
+          enum:
+            - VISA
+            - MASTERCARD
+        cardLast4:
+          type: string
+        cardExpiry:
+          type: string
+        partnerCardId:
+          type: string
+        reviewerNotes:
+          type: string
+          nullable: true
+    CardDeclineRequest:
+      type: object
+      required:
+        - reason
+      properties:
+        reason:
+          type: string
+        reviewerNotes:
+          type: string
+          nullable: true
+    CardCloseRequest:
+      type: object
+      required:
+        - reason
+      properties:
+        reason:
           type: string

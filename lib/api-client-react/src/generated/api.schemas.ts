@@ -140,7 +140,7 @@ export type WalletCurrency = typeof WalletCurrency[keyof typeof WalletCurrency];
 
 export const WalletCurrency = {
   USDT: 'USDT',
-  NGN: 'NGN',
+  EUR: 'EUR',
   USD: 'USD',
   GBP: 'GBP',
 } as const;
@@ -188,7 +188,7 @@ export type TransactionCurrency = typeof TransactionCurrency[keyof typeof Transa
 
 export const TransactionCurrency = {
   USDT: 'USDT',
-  NGN: 'NGN',
+  EUR: 'EUR',
   USD: 'USD',
   GBP: 'GBP',
 } as const;
@@ -256,6 +256,9 @@ export interface KycDocument {
   createdAt: string;
   /** @nullable */
   reviewedAt?: string | null;
+  originalFilename: string;
+  contentType: string;
+  fileSize: number;
 }
 
 export type KycDocumentInputDocumentType = typeof KycDocumentInputDocumentType[keyof typeof KycDocumentInputDocumentType];
@@ -360,12 +363,976 @@ export interface ActivityItem {
   createdAt: string;
 }
 
+export type DepositSessionStatus = typeof DepositSessionStatus[keyof typeof DepositSessionStatus];
+
+
+export const DepositSessionStatus = {
+  ACTIVE: 'ACTIVE',
+  EXPIRED: 'EXPIRED',
+  CONFIRMED: 'CONFIRMED',
+  CANCELLED: 'CANCELLED',
+} as const;
+
+export interface Asset {
+  asset: string;
+  network: string;
+  /** @nullable */
+  label?: string | null;
+  minDeposit: string;
+}
+
+export interface DepositWallet {
+  id: string;
+  asset: string;
+  network: string;
+  address: string;
+  /** @nullable */
+  label?: string | null;
+  isActive: boolean;
+  minDeposit: string;
+  confirmationsRequired: number;
+  createdAt: string;
+  updatedAt: string;
+  withdrawEnabled?: boolean;
+  /** @nullable */
+  maxWithdrawPerTxUnverified?: string | null;
+  /** @nullable */
+  maxWithdrawPerTxVerified?: string | null;
+}
+
+export interface CreateDepositWalletInput {
+  /** @minLength 1 */
+  asset: string;
+  /** @minLength 1 */
+  network: string;
+  /** @minLength 1 */
+  address: string;
+  /** @nullable */
+  label?: string | null;
+  minDeposit?: string;
+  /** @minimum 0 */
+  confirmationsRequired?: number;
+  isActive?: boolean;
+}
+
+export interface UpdateDepositWalletInput {
+  address?: string;
+  /** @nullable */
+  label?: string | null;
+  minDeposit?: string;
+  /** @minimum 0 */
+  confirmationsRequired?: number;
+  isActive?: boolean;
+}
+
+export interface DepositSession {
+  id: string;
+  asset: string;
+  network: string;
+  address: string;
+  status: DepositSessionStatus;
+  /** @nullable */
+  transactionId?: string | null;
+  /** @nullable */
+  userConfirmedAt?: string | null;
+  expiresAt: string;
+  createdAt: string;
+  qrData?: string;
+  minDeposit?: string;
+  confirmationsRequired?: number;
+}
+
+export interface CreateDepositSessionInput {
+  asset: string;
+  network: string;
+}
+
+export interface ConfirmSentInput {
+  /** @nullable */
+  txHash?: string | null;
+  /** @nullable */
+  note?: string | null;
+}
+
+export interface ApproveDepositInput {
+  amount: string;
+  /** @nullable */
+  note?: string | null;
+}
+
+export interface RejectDepositInput {
+  /** @minLength 1 */
+  reason: string;
+}
+
+export interface PendingDeposit {
+  transactionId: string;
+  userId: string;
+  userEmail: string;
+  /** @nullable */
+  userName?: string | null;
+  asset: string;
+  network: string;
+  address: string;
+  sessionId: string;
+  userConfirmedAt: string;
+  /** @nullable */
+  txHash?: string | null;
+  /** @nullable */
+  userNote?: string | null;
+}
+
+export interface SmtpSettings {
+  host: string;
+  port: number;
+  secure: boolean;
+  username: string;
+  fromAddress: string;
+  fromName: string;
+  enabled: boolean;
+  /** @nullable */
+  lastTestedAt?: string | null;
+  /** @nullable */
+  lastTestStatus?: string | null;
+}
+
+export interface SmtpSettingsInput {
+  /** @minLength 1 */
+  host: string;
+  /**
+     * @minimum 1
+     * @maximum 65535
+     */
+  port: number;
+  secure: boolean;
+  /** @minLength 1 */
+  username: string;
+  /**
+     * Plaintext; encrypted server-side. Omit to keep existing.
+     * @nullable
+     */
+  password?: string | null;
+  fromAddress: string;
+  /** @minLength 1 */
+  fromName: string;
+  enabled?: boolean;
+}
+
+export interface TestSmtpInput {
+  toAddress: string;
+}
+
+export interface TestSmtpResult {
+  success: boolean;
+  /** @nullable */
+  message?: string | null;
+}
+
+export type AssistantMessageRole = typeof AssistantMessageRole[keyof typeof AssistantMessageRole];
+
+
+export const AssistantMessageRole = {
+  user: 'user',
+  assistant: 'assistant',
+} as const;
+
+export interface AssistantMessage {
+  id: string;
+  sessionId: string;
+  role: AssistantMessageRole;
+  content: string;
+  createdAt: string;
+}
+
+export interface AssistantSession {
+  id: string;
+  /** @nullable */
+  title?: string | null;
+  /** @nullable */
+  topic?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AssistantSessionWithMessages {
+  id: string;
+  /** @nullable */
+  title?: string | null;
+  /** @nullable */
+  topic?: string | null;
+  messages: AssistantMessage[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateAssistantSessionInput {
+  /** @nullable */
+  topic?: string | null;
+}
+
+export interface PostAssistantMessageInput {
+  /** @minLength 1 */
+  content: string;
+}
+
+export interface AssistantStatus {
+  available: boolean;
+  /** @nullable */
+  reason?: string | null;
+}
+
+export type WithdrawalStatus = typeof WithdrawalStatus[keyof typeof WithdrawalStatus];
+
+
+export const WithdrawalStatus = {
+  PENDING: 'PENDING',
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED',
+} as const;
+
+export interface Withdrawal {
+  id: string;
+  status: WithdrawalStatus;
+  asset: string;
+  network: string;
+  destinationAddress: string;
+  amount: string;
+  reference: string;
+  /** @nullable */
+  transactionId?: string | null;
+  /** @nullable */
+  adminNotes?: string | null;
+  /** @nullable */
+  rejectionReason?: string | null;
+  /** @nullable */
+  txHash?: string | null;
+  /** @nullable */
+  processedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface WithdrawalAssetInfo {
+  asset: string;
+  network: string;
+  /** @nullable */
+  label?: string | null;
+  withdrawEnabled: boolean;
+  /**
+     * Max withdrawal per transaction for the requesting user's KYC tier. Null means no cap.
+     * @nullable
+     */
+  maxPerTx?: string | null;
+  /** @nullable */
+  minWithdraw?: string | null;
+}
+
+export interface CreateWithdrawalInput {
+  asset: string;
+  network: string;
+  /** @minLength 1 */
+  destinationAddress: string;
+  /** Positive numeric string */
+  amount: string;
+  /**
+     * Required if user has 2FA enabled
+     * @nullable
+     */
+  totpCode?: string | null;
+}
+
+export interface CreateWithdrawalResponse {
+  withdrawal: Withdrawal;
+  /** True if user has no 2FA enabled */
+  warningNoTwoFactor?: boolean;
+}
+
+export interface AdminWithdrawalView {
+  id: string;
+  userId: string;
+  userEmail: string;
+  userName: string;
+  kycStatus: string;
+  status: WithdrawalStatus;
+  asset: string;
+  network: string;
+  destinationAddress: string;
+  amount: string;
+  reference?: string;
+  /** @nullable */
+  adminNotes?: string | null;
+  /** @nullable */
+  rejectionReason?: string | null;
+  /** @nullable */
+  txHash?: string | null;
+  createdAt: string;
+}
+
+export interface ApproveWithdrawalInput {
+  /** @minLength 1 */
+  txHash: string;
+  /** @nullable */
+  adminNotes?: string | null;
+}
+
+export interface RejectWithdrawalInput {
+  /** @minLength 1 */
+  reason: string;
+}
+
+export interface UpdateDepositWalletWithdrawConfigInput {
+  withdrawEnabled?: boolean;
+  /** @nullable */
+  maxWithdrawPerTxUnverified?: string | null;
+  /** @nullable */
+  maxWithdrawPerTxVerified?: string | null;
+}
+
+export type KycProfileStatus = typeof KycProfileStatus[keyof typeof KycProfileStatus];
+
+
+export const KycProfileStatus = {
+  DRAFT: 'DRAFT',
+  SUBMITTED: 'SUBMITTED',
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED',
+} as const;
+
+export type KycProfileEmploymentStatus = typeof KycProfileEmploymentStatus[keyof typeof KycProfileEmploymentStatus] | null;
+
+
+export const KycProfileEmploymentStatus = {
+  EMPLOYED: 'EMPLOYED',
+  SELF_EMPLOYED: 'SELF_EMPLOYED',
+  STUDENT: 'STUDENT',
+  RETIRED: 'RETIRED',
+  UNEMPLOYED: 'UNEMPLOYED',
+  OTHER: 'OTHER',
+} as const;
+
+export type KycProfileSourceOfFunds = typeof KycProfileSourceOfFunds[keyof typeof KycProfileSourceOfFunds] | null;
+
+
+export const KycProfileSourceOfFunds = {
+  SALARY: 'SALARY',
+  BUSINESS_INCOME: 'BUSINESS_INCOME',
+  INVESTMENTS: 'INVESTMENTS',
+  INHERITANCE: 'INHERITANCE',
+  GIFT: 'GIFT',
+  SAVINGS: 'SAVINGS',
+  OTHER: 'OTHER',
+} as const;
+
+export type KycProfileMonthlyVolumeBand = typeof KycProfileMonthlyVolumeBand[keyof typeof KycProfileMonthlyVolumeBand] | null;
+
+
+export const KycProfileMonthlyVolumeBand = {
+  UNDER_1K: 'UNDER_1K',
+  '1K_TO_10K': '1K_TO_10K',
+  '10K_TO_50K': '10K_TO_50K',
+  '50K_TO_250K': '50K_TO_250K',
+  OVER_250K: 'OVER_250K',
+} as const;
+
+export type KycProfileAccountPurpose = typeof KycProfileAccountPurpose[keyof typeof KycProfileAccountPurpose] | null;
+
+
+export const KycProfileAccountPurpose = {
+  PERSONAL_INVESTMENT: 'PERSONAL_INVESTMENT',
+  TRADING: 'TRADING',
+  SAVINGS: 'SAVINGS',
+  REMITTANCES: 'REMITTANCES',
+  BUSINESS: 'BUSINESS',
+  OTHER: 'OTHER',
+} as const;
+
+export type KycProfilePrimaryTaxResidency = typeof KycProfilePrimaryTaxResidency[keyof typeof KycProfilePrimaryTaxResidency] | null;
+
+
+export const KycProfilePrimaryTaxResidency = {
+  US: 'US',
+  UK: 'UK',
+  OTHER: 'OTHER',
+} as const;
+
+export type KycProfileAdditionalTaxResidenciesItem = { [key: string]: unknown };
+
+export interface KycProfile {
+  id: string;
+  userId: string;
+  status: KycProfileStatus;
+  legalFirstName?: string | null;
+  legalMiddleName?: string | null;
+  legalLastName?: string | null;
+  dateOfBirth?: string | null;
+  nationality?: string | null;
+  countryOfResidence?: string | null;
+  addressLine1?: string | null;
+  addressLine2?: string | null;
+  addressCity?: string | null;
+  addressStateRegion?: string | null;
+  addressPostcode?: string | null;
+  addressCountry?: string | null;
+  phoneCountryCode?: string | null;
+  phoneNumber?: string | null;
+  occupation?: string | null;
+  employmentStatus?: KycProfileEmploymentStatus;
+  employerName?: string | null;
+  sourceOfFunds?: KycProfileSourceOfFunds;
+  sourceOfFundsOther?: string | null;
+  monthlyVolumeBand?: KycProfileMonthlyVolumeBand;
+  accountPurpose?: KycProfileAccountPurpose;
+  accountPurposeOther?: string | null;
+  primaryTaxResidency?: KycProfilePrimaryTaxResidency;
+  taxIdMasked?: string | null;
+  taxIdLast4?: string | null;
+  additionalTaxResidencies?: KycProfileAdditionalTaxResidenciesItem[] | null;
+  isPep?: boolean | null;
+  pepDetails?: string | null;
+  isSanctioned?: boolean | null;
+  sanctionedDetails?: string | null;
+  isBeneficialOwner?: boolean | null;
+  consentTermsAt?: string | null;
+  consentPrivacyAt?: string | null;
+  consentKycProcessingAt?: string | null;
+  consentRescreeningAt?: string | null;
+  truthAttestationAt?: string | null;
+  screeningResult?: string | null;
+  submittedAt?: string | null;
+  reviewNotes?: string | null;
+  rejectionReason?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  screeningNotes?: string | null;
+  screeningPerformedAt?: string | null;
+  reviewedAt?: string | null;
+}
+
+export type KycProfileUpdateEmploymentStatus = typeof KycProfileUpdateEmploymentStatus[keyof typeof KycProfileUpdateEmploymentStatus] | null;
+
+
+export const KycProfileUpdateEmploymentStatus = {
+  EMPLOYED: 'EMPLOYED',
+  SELF_EMPLOYED: 'SELF_EMPLOYED',
+  STUDENT: 'STUDENT',
+  RETIRED: 'RETIRED',
+  UNEMPLOYED: 'UNEMPLOYED',
+  OTHER: 'OTHER',
+} as const;
+
+export type KycProfileUpdateSourceOfFunds = typeof KycProfileUpdateSourceOfFunds[keyof typeof KycProfileUpdateSourceOfFunds] | null;
+
+
+export const KycProfileUpdateSourceOfFunds = {
+  SALARY: 'SALARY',
+  BUSINESS_INCOME: 'BUSINESS_INCOME',
+  INVESTMENTS: 'INVESTMENTS',
+  INHERITANCE: 'INHERITANCE',
+  GIFT: 'GIFT',
+  SAVINGS: 'SAVINGS',
+  OTHER: 'OTHER',
+} as const;
+
+export type KycProfileUpdateMonthlyVolumeBand = typeof KycProfileUpdateMonthlyVolumeBand[keyof typeof KycProfileUpdateMonthlyVolumeBand] | null;
+
+
+export const KycProfileUpdateMonthlyVolumeBand = {
+  UNDER_1K: 'UNDER_1K',
+  '1K_TO_10K': '1K_TO_10K',
+  '10K_TO_50K': '10K_TO_50K',
+  '50K_TO_250K': '50K_TO_250K',
+  OVER_250K: 'OVER_250K',
+} as const;
+
+export type KycProfileUpdateAccountPurpose = typeof KycProfileUpdateAccountPurpose[keyof typeof KycProfileUpdateAccountPurpose] | null;
+
+
+export const KycProfileUpdateAccountPurpose = {
+  PERSONAL_INVESTMENT: 'PERSONAL_INVESTMENT',
+  TRADING: 'TRADING',
+  SAVINGS: 'SAVINGS',
+  REMITTANCES: 'REMITTANCES',
+  BUSINESS: 'BUSINESS',
+  OTHER: 'OTHER',
+} as const;
+
+export type KycProfileUpdatePrimaryTaxResidency = typeof KycProfileUpdatePrimaryTaxResidency[keyof typeof KycProfileUpdatePrimaryTaxResidency] | null;
+
+
+export const KycProfileUpdatePrimaryTaxResidency = {
+  US: 'US',
+  UK: 'UK',
+  OTHER: 'OTHER',
+} as const;
+
+export type KycProfileUpdateAdditionalTaxResidenciesItem = { [key: string]: unknown };
+
+export interface KycProfileUpdate {
+  legalFirstName?: string | null;
+  legalMiddleName?: string | null;
+  legalLastName?: string | null;
+  dateOfBirth?: string | null;
+  nationality?: string | null;
+  countryOfResidence?: string | null;
+  addressLine1?: string | null;
+  addressLine2?: string | null;
+  addressCity?: string | null;
+  addressStateRegion?: string | null;
+  addressPostcode?: string | null;
+  addressCountry?: string | null;
+  phoneCountryCode?: string | null;
+  phoneNumber?: string | null;
+  occupation?: string | null;
+  employmentStatus?: KycProfileUpdateEmploymentStatus;
+  employerName?: string | null;
+  sourceOfFunds?: KycProfileUpdateSourceOfFunds;
+  sourceOfFundsOther?: string | null;
+  monthlyVolumeBand?: KycProfileUpdateMonthlyVolumeBand;
+  accountPurpose?: KycProfileUpdateAccountPurpose;
+  accountPurposeOther?: string | null;
+  primaryTaxResidency?: KycProfileUpdatePrimaryTaxResidency;
+  /** Plaintext tax ID (SSN/NIN/TIN); encrypted server-side before persistence. */
+  taxId?: string | null;
+  additionalTaxResidencies?: KycProfileUpdateAdditionalTaxResidenciesItem[] | null;
+  isPep?: boolean | null;
+  pepDetails?: string | null;
+  isSanctioned?: boolean | null;
+  sanctionedDetails?: string | null;
+  isBeneficialOwner?: boolean | null;
+  consentTermsAt?: boolean | null;
+  consentPrivacyAt?: boolean | null;
+  consentKycProcessingAt?: boolean | null;
+  consentRescreeningAt?: boolean | null;
+  truthAttestationAt?: boolean | null;
+}
+
+export type KycProfileQueueEntryProfileStatus = typeof KycProfileQueueEntryProfileStatus[keyof typeof KycProfileQueueEntryProfileStatus];
+
+
+export const KycProfileQueueEntryProfileStatus = {
+  DRAFT: 'DRAFT',
+  SUBMITTED: 'SUBMITTED',
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED',
+} as const;
+
+export type KycProfileQueueEntryPrimaryTaxResidency = typeof KycProfileQueueEntryPrimaryTaxResidency[keyof typeof KycProfileQueueEntryPrimaryTaxResidency] | null;
+
+
+export const KycProfileQueueEntryPrimaryTaxResidency = {
+  US: 'US',
+  UK: 'UK',
+  OTHER: 'OTHER',
+} as const;
+
+export interface KycProfileQueueEntry {
+  profileId: string;
+  userId: string;
+  userEmail: string;
+  userName: string;
+  profileStatus: KycProfileQueueEntryProfileStatus;
+  submittedAt?: string | null;
+  screeningResult?: string | null;
+  legalName?: string | null;
+  countryOfResidence?: string | null;
+  primaryTaxResidency?: KycProfileQueueEntryPrimaryTaxResidency;
+  documentCount: number;
+}
+
+export type KycProfileDetailUser = {
+  email: string;
+  firstName: string;
+  lastName: string;
+  kycStatus: string;
+};
+
+export interface KycProfileDetail {
+  profile: KycProfile;
+  user: KycProfileDetailUser;
+  documents: KycDocument[];
+}
+
+export type KycProfileReviewRequestDecision = typeof KycProfileReviewRequestDecision[keyof typeof KycProfileReviewRequestDecision];
+
+
+export const KycProfileReviewRequestDecision = {
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED',
+} as const;
+
+export interface KycProfileReviewRequest {
+  decision: KycProfileReviewRequestDecision;
+  notes?: string | null;
+}
+
+export interface KycRevealTaxIdRequest {
+  /** @minLength 8 */
+  reason: string;
+}
+
+export interface KycRevealTaxIdResponse {
+  plaintext: string;
+  expiresAt: string;
+  note?: string;
+}
+
+export type ConciergeRequestCategory = typeof ConciergeRequestCategory[keyof typeof ConciergeRequestCategory];
+
+
+export const ConciergeRequestCategory = {
+  GIFT: 'GIFT',
+  FLIGHT: 'FLIGHT',
+  EVENT: 'EVENT',
+  BILL_PAYMENT: 'BILL_PAYMENT',
+} as const;
+
+export type ConciergeRequestStatus = typeof ConciergeRequestStatus[keyof typeof ConciergeRequestStatus];
+
+
+export const ConciergeRequestStatus = {
+  NEW: 'NEW',
+  CLARIFYING: 'CLARIFYING',
+  QUOTED: 'QUOTED',
+  PAID_HOLDING: 'PAID_HOLDING',
+  FULFILLING: 'FULFILLING',
+  COMPLETED: 'COMPLETED',
+  CANCELLED: 'CANCELLED',
+} as const;
+
+export type ConciergeRequestDetails = { [key: string]: unknown };
+
+export interface ConciergeRequest {
+  id: string;
+  userId: string;
+  category: ConciergeRequestCategory;
+  status: ConciergeRequestStatus;
+  title: string;
+  details: ConciergeRequestDetails;
+  estimatedBudget?: string | null;
+  quotedAmount?: string | null;
+  quotedAt?: string | null;
+  quoteNotes?: string | null;
+  heldAmount?: string | null;
+  heldAt?: string | null;
+  assignedAdminId?: string | null;
+  completedAt?: string | null;
+  cancelledAt?: string | null;
+  cancellationReason?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type ConciergeAdminRequest = ConciergeRequest & {
+  userEmail: string;
+  userName: string;
+  userKycStatus: string;
+};
+
+export type ConciergeMessageAuthorRole = typeof ConciergeMessageAuthorRole[keyof typeof ConciergeMessageAuthorRole];
+
+
+export const ConciergeMessageAuthorRole = {
+  USER: 'USER',
+  ADMIN: 'ADMIN',
+  SYSTEM: 'SYSTEM',
+} as const;
+
+export interface ConciergeMessage {
+  id: string;
+  requestId: string;
+  authorId?: string | null;
+  authorRole: ConciergeMessageAuthorRole;
+  body: string;
+  attachments?: string[] | null;
+  createdAt: string;
+}
+
+export interface ConciergeDetail {
+  request: ConciergeRequest;
+  messages: ConciergeMessage[];
+}
+
+export interface ConciergeAdminDetail {
+  request: ConciergeAdminRequest;
+  messages: ConciergeMessage[];
+}
+
+export type ConciergeCreateRequestCategory = typeof ConciergeCreateRequestCategory[keyof typeof ConciergeCreateRequestCategory];
+
+
+export const ConciergeCreateRequestCategory = {
+  GIFT: 'GIFT',
+  FLIGHT: 'FLIGHT',
+  EVENT: 'EVENT',
+  BILL_PAYMENT: 'BILL_PAYMENT',
+} as const;
+
+export type ConciergeCreateRequestDetails = { [key: string]: unknown };
+
+export interface ConciergeCreateRequest {
+  category: ConciergeCreateRequestCategory;
+  title: string;
+  details: ConciergeCreateRequestDetails;
+  estimatedBudget?: string | null;
+}
+
+export interface ConciergePostMessage {
+  body: string;
+  attachments?: string[] | null;
+}
+
+export interface ConciergeQuoteRequest {
+  amount: string;
+  notes?: string | null;
+}
+
+export interface ConciergeCancelRequest {
+  reason?: string | null;
+}
+
+export interface ConciergeAdminCancelRequest {
+  reason: string;
+}
+
+export interface ConciergeCompleteRequest {
+  note?: string | null;
+}
+
+export interface InvestPartner {
+  id: string;
+  name: string;
+  logoUrl?: string | null;
+  category: string;
+  description: string;
+  ctaLabel: string;
+  ctaUrl: string;
+  displayOrder: number;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface InvestPartnerCreate {
+  name: string;
+  logoUrl?: string | null;
+  category: string;
+  description: string;
+  ctaLabel?: string | null;
+  ctaUrl: string;
+  displayOrder?: number | null;
+  isActive?: boolean | null;
+}
+
+export interface InvestPartnerUpdate {
+  name?: string | null;
+  logoUrl?: string | null;
+  category?: string | null;
+  description?: string | null;
+  ctaLabel?: string | null;
+  ctaUrl?: string | null;
+  displayOrder?: number | null;
+  isActive?: boolean | null;
+}
+
+export type TransferRequestDestinationType = typeof TransferRequestDestinationType[keyof typeof TransferRequestDestinationType];
+
+
+export const TransferRequestDestinationType = {
+  INTERNAL_USER: 'INTERNAL_USER',
+  CRYPTO_WALLET: 'CRYPTO_WALLET',
+  BANK_WIRE: 'BANK_WIRE',
+  ACH: 'ACH',
+  SEPA_INTERNATIONAL: 'SEPA_INTERNATIONAL',
+  ONLINE_PAYMENT: 'ONLINE_PAYMENT',
+} as const;
+
+export type TransferRequestDestinationDetails = { [key: string]: unknown };
+
+export type TransferRequestStatus = typeof TransferRequestStatus[keyof typeof TransferRequestStatus];
+
+
+export const TransferRequestStatus = {
+  NEW: 'NEW',
+  REVIEWING: 'REVIEWING',
+  QUOTED: 'QUOTED',
+  PAID_HOLDING: 'PAID_HOLDING',
+  PROCESSING: 'PROCESSING',
+  COMPLETED: 'COMPLETED',
+  REJECTED: 'REJECTED',
+  CANCELLED: 'CANCELLED',
+} as const;
+
+export interface TransferRequest {
+  id: string;
+  userId: string;
+  sourceCurrency: string;
+  sourceAmount: string;
+  destinationType: TransferRequestDestinationType;
+  destinationDetails: TransferRequestDestinationDetails;
+  status: TransferRequestStatus;
+  quotedFee?: string | null;
+  quotedTotal?: string | null;
+  quotedAt?: string | null;
+  quoteNotes?: string | null;
+  heldAmount?: string | null;
+  heldAt?: string | null;
+  assignedAdminId?: string | null;
+  processingStartedAt?: string | null;
+  completedAt?: string | null;
+  fulfillmentReference?: string | null;
+  fulfillmentNotes?: string | null;
+  rejectedAt?: string | null;
+  rejectionReason?: string | null;
+  cancelledAt?: string | null;
+  userMemo?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type TransferAdminRequest = TransferRequest & {
+  userEmail: string;
+  userName: string;
+  userKycStatus: string;
+};
+
+export type TransferCreateRequestDestinationType = typeof TransferCreateRequestDestinationType[keyof typeof TransferCreateRequestDestinationType];
+
+
+export const TransferCreateRequestDestinationType = {
+  INTERNAL_USER: 'INTERNAL_USER',
+  CRYPTO_WALLET: 'CRYPTO_WALLET',
+  BANK_WIRE: 'BANK_WIRE',
+  ACH: 'ACH',
+  SEPA_INTERNATIONAL: 'SEPA_INTERNATIONAL',
+  ONLINE_PAYMENT: 'ONLINE_PAYMENT',
+} as const;
+
+export type TransferCreateRequestDestinationDetails = { [key: string]: unknown };
+
+export interface TransferCreateRequest {
+  sourceCurrency: string;
+  sourceAmount: string;
+  destinationType: TransferCreateRequestDestinationType;
+  destinationDetails: TransferCreateRequestDestinationDetails;
+  userMemo?: string | null;
+}
+
+export interface TransferQuoteRequest {
+  fee: string;
+  notes?: string | null;
+}
+
+export interface TransferCompleteRequest {
+  reference: string;
+  notes?: string | null;
+}
+
+export interface TransferRejectRequest {
+  reason: string;
+}
+
+export type CardApplicationShippingAddress = { [key: string]: unknown };
+
+export type CardApplicationStatus = typeof CardApplicationStatus[keyof typeof CardApplicationStatus];
+
+
+export const CardApplicationStatus = {
+  PENDING: 'PENDING',
+  APPROVED: 'APPROVED',
+  SHIPPED: 'SHIPPED',
+  ACTIVE: 'ACTIVE',
+  SUSPENDED: 'SUSPENDED',
+  CLOSED: 'CLOSED',
+  DECLINED: 'DECLINED',
+  EXPIRED: 'EXPIRED',
+} as const;
+
+export interface CardApplication {
+  id: string;
+  userId: string;
+  cardholderName: string;
+  shippingAddress: CardApplicationShippingAddress;
+  pinPreference?: string | null;
+  status: CardApplicationStatus;
+  cardBrand?: string | null;
+  cardLast4?: string | null;
+  cardExpiry?: string | null;
+  reviewedAt?: string | null;
+  declineReason?: string | null;
+  shippedAt?: string | null;
+  activatedAt?: string | null;
+  suspendedAt?: string | null;
+  suspensionReason?: string | null;
+  closedAt?: string | null;
+  closureReason?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type CardAdminApplication = CardApplication & ({
+  userEmail: string;
+  userName: string;
+  userKycStatus: string;
+  partnerCardId?: string | null;
+  reviewerNotes?: string | null;
+});
+
+export type CardCreateRequestShippingAddress = { [key: string]: unknown };
+
+export interface CardCreateRequest {
+  cardholderName: string;
+  shippingAddress: CardCreateRequestShippingAddress;
+  pinPreference?: string | null;
+}
+
+export type CardApproveRequestCardBrand = typeof CardApproveRequestCardBrand[keyof typeof CardApproveRequestCardBrand];
+
+
+export const CardApproveRequestCardBrand = {
+  VISA: 'VISA',
+  MASTERCARD: 'MASTERCARD',
+} as const;
+
+export interface CardApproveRequest {
+  cardBrand: CardApproveRequestCardBrand;
+  cardLast4: string;
+  cardExpiry: string;
+  partnerCardId: string;
+  reviewerNotes?: string | null;
+}
+
+export interface CardDeclineRequest {
+  reason: string;
+  reviewerNotes?: string | null;
+}
+
+export interface CardCloseRequest {
+  reason: string;
+}
+
 export type GetTransactionsParams = {
 page?: number;
 limit?: number;
 currency?: string;
 type?: string;
 status?: string;
+};
+
+export type SubmitKycDocumentBodyDocumentType = typeof SubmitKycDocumentBodyDocumentType[keyof typeof SubmitKycDocumentBodyDocumentType];
+
+
+export const SubmitKycDocumentBodyDocumentType = {
+  ID_FRONT: 'ID_FRONT',
+  ID_BACK: 'ID_BACK',
+  PROOF_OF_ADDRESS: 'PROOF_OF_ADDRESS',
+  SELFIE: 'SELFIE',
+} as const;
+
+/**
+ * NOTE: real endpoint accepts multipart/form-data with 'documentType' and 'file' fields. The frontend uses a custom upload client, not the orval-generated hook.
+ */
+export type SubmitKycDocumentBody = {
+  documentType: SubmitKycDocumentBodyDocumentType;
 };
 
 export type GetAdminUsersParams = {
@@ -397,4 +1364,101 @@ limit?: number;
 adminId?: string;
 action?: string;
 };
+
+export type AdminListKycProfileQueueParams = {
+status?: AdminListKycProfileQueueStatus;
+};
+
+export type AdminListKycProfileQueueStatus = typeof AdminListKycProfileQueueStatus[keyof typeof AdminListKycProfileQueueStatus];
+
+
+export const AdminListKycProfileQueueStatus = {
+  DRAFT: 'DRAFT',
+  SUBMITTED: 'SUBMITTED',
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED',
+  ALL: 'ALL',
+} as const;
+
+export type AdminListConciergeRequestsParams = {
+status?: AdminListConciergeRequestsStatus;
+category?: AdminListConciergeRequestsCategory;
+};
+
+export type AdminListConciergeRequestsStatus = typeof AdminListConciergeRequestsStatus[keyof typeof AdminListConciergeRequestsStatus];
+
+
+export const AdminListConciergeRequestsStatus = {
+  NEW: 'NEW',
+  CLARIFYING: 'CLARIFYING',
+  QUOTED: 'QUOTED',
+  PAID_HOLDING: 'PAID_HOLDING',
+  FULFILLING: 'FULFILLING',
+  COMPLETED: 'COMPLETED',
+  CANCELLED: 'CANCELLED',
+  ALL: 'ALL',
+} as const;
+
+export type AdminListConciergeRequestsCategory = typeof AdminListConciergeRequestsCategory[keyof typeof AdminListConciergeRequestsCategory];
+
+
+export const AdminListConciergeRequestsCategory = {
+  GIFT: 'GIFT',
+  FLIGHT: 'FLIGHT',
+  EVENT: 'EVENT',
+  BILL_PAYMENT: 'BILL_PAYMENT',
+  ALL: 'ALL',
+} as const;
+
+export type AdminListTransfersParams = {
+status?: AdminListTransfersStatus;
+destinationType?: AdminListTransfersDestinationType;
+};
+
+export type AdminListTransfersStatus = typeof AdminListTransfersStatus[keyof typeof AdminListTransfersStatus];
+
+
+export const AdminListTransfersStatus = {
+  NEW: 'NEW',
+  REVIEWING: 'REVIEWING',
+  QUOTED: 'QUOTED',
+  PAID_HOLDING: 'PAID_HOLDING',
+  PROCESSING: 'PROCESSING',
+  COMPLETED: 'COMPLETED',
+  REJECTED: 'REJECTED',
+  CANCELLED: 'CANCELLED',
+  ALL: 'ALL',
+} as const;
+
+export type AdminListTransfersDestinationType = typeof AdminListTransfersDestinationType[keyof typeof AdminListTransfersDestinationType];
+
+
+export const AdminListTransfersDestinationType = {
+  INTERNAL_USER: 'INTERNAL_USER',
+  CRYPTO_WALLET: 'CRYPTO_WALLET',
+  BANK_WIRE: 'BANK_WIRE',
+  ACH: 'ACH',
+  SEPA_INTERNATIONAL: 'SEPA_INTERNATIONAL',
+  ONLINE_PAYMENT: 'ONLINE_PAYMENT',
+  ALL: 'ALL',
+} as const;
+
+export type AdminListCardsParams = {
+status?: AdminListCardsStatus;
+};
+
+export type AdminListCardsStatus = typeof AdminListCardsStatus[keyof typeof AdminListCardsStatus];
+
+
+export const AdminListCardsStatus = {
+  PENDING: 'PENDING',
+  APPROVED: 'APPROVED',
+  SHIPPED: 'SHIPPED',
+  ACTIVE: 'ACTIVE',
+  SUSPENDED: 'SUSPENDED',
+  CLOSED: 'CLOSED',
+  DECLINED: 'DECLINED',
+  EXPIRED: 'EXPIRED',
+  ALL: 'ALL',
+} as const;
 

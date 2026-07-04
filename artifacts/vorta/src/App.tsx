@@ -1,4 +1,5 @@
 import { Switch, Route, Router as WouterRouter, Redirect } from "wouter";
+import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider } from "next-themes";
 import { Toaster } from "@/components/ui/toaster";
@@ -16,12 +17,39 @@ import Dashboard from "@/pages/dashboard/Dashboard";
 import Transactions from "@/pages/dashboard/Transactions";
 import Profile from "@/pages/dashboard/Profile";
 import Kyc from "@/pages/dashboard/Kyc";
+import Terms from "@/pages/legal/Terms";
+import Privacy from "@/pages/legal/Privacy";
 import ComingSoon from "@/pages/dashboard/ComingSoon";
+import Deposit from "@/pages/dashboard/Deposit";
+import Assistant from "@/pages/dashboard/Assistant";
+import Withdraw from "@/pages/dashboard/Withdraw";
+import WithdrawHistory from "@/pages/dashboard/WithdrawHistory";
+import DepositSession from "@/pages/dashboard/DepositSession";
+import DepositFiat from "@/pages/dashboard/DepositFiat";
 
 import AdminDashboard from "@/pages/admin/Dashboard";
 import AdminUsers from "@/pages/admin/Users";
 import AdminKyc from "@/pages/admin/Kyc";
+import AdminKycDetail from "@/pages/admin/KycDetail";
+import Gift from "@/pages/dashboard/Gift";
+import Flight from "@/pages/dashboard/Flight";
+import Tickets from "@/pages/dashboard/Tickets";
+import Invest from "@/pages/dashboard/Invest";
+import AdminInvest from "@/pages/admin/Invest";
+import Transfers from "@/pages/dashboard/Transfers";
+import TransferNew from "@/pages/dashboard/TransferNew";
+import CardPage from "@/pages/dashboard/CardPage";
+import AdminTransfers from "@/pages/admin/Transfers";
+import AdminTransferDetail from "@/pages/admin/TransferDetail";
+import Concierge from "@/pages/dashboard/Concierge";
+import ConciergeDetail from "@/pages/dashboard/ConciergeDetail";
+import AdminConcierge from "@/pages/admin/Concierge";
+import AdminConciergeDetail from "@/pages/admin/ConciergeDetail";
 import AdminAuditLog from "@/pages/admin/AuditLog";
+import AdminDepositWallets from "@/pages/admin/DepositWallets";
+import AdminDeposits from "@/pages/admin/Deposits";
+import AdminWithdrawals from "@/pages/admin/Withdrawals";
+import AdminSmtpSettings from "@/pages/admin/SmtpSettings";
 
 import NotFound from "@/pages/not-found";
 import { isAuthenticated } from "@/lib/auth";
@@ -30,7 +58,8 @@ const queryClient = new QueryClient();
 
 function Router() {
   return (
-    <Switch>
+    <ErrorBoundary>
+      <Switch>
       <Route path="/">
         {() => <Redirect to={isAuthenticated() ? "/dashboard" : "/login"} />}
       </Route>
@@ -49,8 +78,28 @@ function Router() {
       <Route path="/profile">
         <DashboardLayout><Profile /></DashboardLayout>
       </Route>
+      <Route path="/terms"><Terms /></Route>
+      <Route path="/privacy"><Privacy /></Route>
       <Route path="/kyc">
         <DashboardLayout><Kyc /></DashboardLayout>
+      </Route>
+      <Route path="/withdraw">
+        <DashboardLayout><Withdraw /></DashboardLayout>
+      </Route>
+      <Route path="/withdraw/history">
+        <DashboardLayout><WithdrawHistory /></DashboardLayout>
+      </Route>
+      <Route path="/assistant">
+        <DashboardLayout><Assistant /></DashboardLayout>
+      </Route>
+      <Route path="/deposit">
+        <DashboardLayout><Deposit /></DashboardLayout>
+      </Route>
+      <Route path="/deposit/sessions/:id">
+        <DashboardLayout><DepositSession /></DashboardLayout>
+      </Route>
+      <Route path="/deposit/fiat">
+        <DashboardLayout><DepositFiat /></DashboardLayout>
       </Route>
       <Route path="/coming-soon">
         <DashboardLayout><ComingSoon /></DashboardLayout>
@@ -62,11 +111,68 @@ function Router() {
       <Route path="/admin/users">
         <AdminLayout><AdminUsers /></AdminLayout>
       </Route>
+      <Route path="/card">
+        <DashboardLayout><CardPage /></DashboardLayout>
+      </Route>
+      <Route path="/transfers/new">
+        <DashboardLayout><TransferNew /></DashboardLayout>
+      </Route>
+      <Route path="/transfers">
+        <DashboardLayout><Transfers /></DashboardLayout>
+      </Route>
+      <Route path="/admin/transfers/:id">
+        <AdminLayout><AdminTransferDetail /></AdminLayout>
+      </Route>
+      <Route path="/admin/transfers">
+        <AdminLayout><AdminTransfers /></AdminLayout>
+      </Route>
+      <Route path="/invest">
+        <DashboardLayout><Invest /></DashboardLayout>
+      </Route>
+      <Route path="/admin/invest">
+        <AdminLayout><AdminInvest /></AdminLayout>
+      </Route>
+      <Route path="/tickets">
+        <DashboardLayout><Tickets /></DashboardLayout>
+      </Route>
+      <Route path="/flight">
+        <DashboardLayout><Flight /></DashboardLayout>
+      </Route>
+      <Route path="/gift">
+        <DashboardLayout><Gift /></DashboardLayout>
+      </Route>
+      <Route path="/concierge/:id">
+        <DashboardLayout><ConciergeDetail /></DashboardLayout>
+      </Route>
+      <Route path="/concierge">
+        <DashboardLayout><Concierge /></DashboardLayout>
+      </Route>
+      <Route path="/admin/concierge/:id">
+        <AdminLayout><AdminConciergeDetail /></AdminLayout>
+      </Route>
+      <Route path="/admin/concierge">
+        <AdminLayout><AdminConcierge /></AdminLayout>
+      </Route>
+      <Route path="/admin/kyc/:userId">
+        <AdminLayout><AdminKycDetail /></AdminLayout>
+      </Route>
       <Route path="/admin/kyc">
         <AdminLayout><AdminKyc /></AdminLayout>
       </Route>
       <Route path="/admin/audit-log">
         <AdminLayout><AdminAuditLog /></AdminLayout>
+      </Route>
+      <Route path="/admin/withdrawals">
+        <AdminLayout><AdminWithdrawals /></AdminLayout>
+      </Route>
+      <Route path="/admin/deposits">
+        <AdminLayout><AdminDeposits /></AdminLayout>
+      </Route>
+      <Route path="/admin/deposit-wallets">
+        <AdminLayout><AdminDepositWallets /></AdminLayout>
+      </Route>
+      <Route path="/admin/settings/smtp">
+        <AdminLayout><AdminSmtpSettings /></AdminLayout>
       </Route>
       <Route path="/admin/:rest*">
         <AdminLayout><ComingSoon /></AdminLayout>
@@ -74,6 +180,7 @@ function Router() {
 
       <Route component={NotFound} />
     </Switch>
+      </ErrorBoundary>
   );
 }
 

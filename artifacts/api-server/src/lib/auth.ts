@@ -43,24 +43,37 @@ export function validatePassword(password: string): string | null {
 }
 
 // Simple in-memory rate limiter — swap for Redis in production
+// Only failed login attempts count against the limit; successful logins never increment it.
 const loginAttempts = new Map<string, { count: number; resetAt: number }>();
+const MAX_FAILED_ATTEMPTS = 10;
+const WINDOW_MS = 15 * 60 * 1000;
 
-export function checkRateLimit(ip: string): boolean {
+export function isRateLimited(ip: string): boolean {
   const now = Date.now();
   const entry = loginAttempts.get(ip);
 
   if (!entry || entry.resetAt < now) {
-    loginAttempts.set(ip, { count: 1, resetAt: now + 15 * 60 * 1000 });
-    return true;
-  }
-
-  if (entry.count >= 5) {
-    logger.warn({ ip }, "Rate limit exceeded for login");
     return false;
   }
 
+  if (entry.count >= MAX_FAILED_ATTEMPTS) {
+    logger.warn({ ip }, "Rate limit exceeded for login");
+    return true;
+  }
+
+  return false;
+}
+
+export function recordFailedLoginAttempt(ip: string): void {
+  const now = Date.now();
+  const entry = loginAttempts.get(ip);
+
+  if (!entry || entry.resetAt < now) {
+    loginAttempts.set(ip, { count: 1, resetAt: now + WINDOW_MS });
+    return;
+  }
+
   entry.count++;
-  return true;
 }
 
 export function resetRateLimit(ip: string): void {

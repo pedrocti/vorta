@@ -21,14 +21,50 @@ import type {
 
 import type {
   ActivityItem,
+  AdminListCardsParams,
+  AdminListConciergeRequestsParams,
+  AdminListKycProfileQueueParams,
+  AdminListTransfersParams,
   AdminStats,
   AdminTransactionList,
   AdminUserDetail,
   AdminUserList,
+  AdminWithdrawalView,
+  ApproveDepositInput,
+  ApproveWithdrawalInput,
+  Asset,
+  AssistantSession,
+  AssistantSessionWithMessages,
+  AssistantStatus,
   AuditLogList,
   AuthResponse,
+  CardAdminApplication,
+  CardApplication,
+  CardApproveRequest,
+  CardCloseRequest,
+  CardCreateRequest,
+  CardDeclineRequest,
   ChangePasswordInput,
+  ConciergeAdminCancelRequest,
+  ConciergeAdminDetail,
+  ConciergeAdminRequest,
+  ConciergeCancelRequest,
+  ConciergeCompleteRequest,
+  ConciergeCreateRequest,
+  ConciergeDetail,
+  ConciergeMessage,
+  ConciergePostMessage,
+  ConciergeQuoteRequest,
+  ConciergeRequest,
+  ConfirmSentInput,
+  CreateAssistantSessionInput,
+  CreateDepositSessionInput,
+  CreateDepositWalletInput,
+  CreateWithdrawalInput,
+  CreateWithdrawalResponse,
   DashboardSummary,
+  DepositSession,
+  DepositWallet,
   ErrorResponse,
   ForgotPasswordInput,
   GetAdminKycQueueParams,
@@ -37,22 +73,50 @@ import type {
   GetAuditLogParams,
   GetTransactionsParams,
   HealthStatus,
+  InvestPartner,
+  InvestPartnerCreate,
+  InvestPartnerUpdate,
   KycDocument,
-  KycDocumentInput,
+  KycProfile,
+  KycProfileDetail,
+  KycProfileQueueEntry,
+  KycProfileReviewRequest,
+  KycProfileUpdate,
   KycQueueList,
+  KycRevealTaxIdRequest,
+  KycRevealTaxIdResponse,
   KycReviewInput,
   LoginInput,
+  PendingDeposit,
+  PostAssistantMessageInput,
   ProfileUpdate,
   RegisterInput,
+  RejectDepositInput,
+  RejectWithdrawalInput,
   ResetPasswordInput,
+  SmtpSettings,
+  SmtpSettingsInput,
+  SubmitKycDocumentBody,
   SuccessResponse,
   SuspendUserInput,
+  TestSmtpInput,
+  TestSmtpResult,
   Transaction,
   TransactionList,
+  TransferAdminRequest,
+  TransferCompleteRequest,
+  TransferCreateRequest,
+  TransferQuoteRequest,
+  TransferRejectRequest,
+  TransferRequest,
   TwoFactorInput,
   TwoFactorSetup,
+  UpdateDepositWalletInput,
+  UpdateDepositWalletWithdrawConfigInput,
   User,
-  Wallet
+  Wallet,
+  Withdrawal,
+  WithdrawalAssetInfo
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -1408,9 +1472,10 @@ export const getSubmitKycDocumentUrl = () => {
 }
 
 /**
- * @summary Submit a KYC document
+ * Upload a KYC document. **Real request format is multipart/form-data** with 'documentType' and 'file' fields. This spec declares JSON only to prevent Orval from generating browser-typed body schemas the frontend doesn't use.
+ * @summary Upload a KYC document (multipart/form-data)
  */
-export const submitKycDocument = async (kycDocumentInput: KycDocumentInput, options?: RequestInit): Promise<KycDocument> => {
+export const submitKycDocument = async (submitKycDocumentBody: SubmitKycDocumentBody, options?: RequestInit): Promise<KycDocument> => {
 
   return customFetch<KycDocument>(getSubmitKycDocumentUrl(),
   {
@@ -1418,7 +1483,7 @@ export const submitKycDocument = async (kycDocumentInput: KycDocumentInput, opti
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...options?.headers },
     body: JSON.stringify(
-      kycDocumentInput,)
+      submitKycDocumentBody,)
   }
 );}
 
@@ -1426,8 +1491,8 @@ export const submitKycDocument = async (kycDocumentInput: KycDocumentInput, opti
 
 
 export const getSubmitKycDocumentMutationOptions = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitKycDocument>>, TError,{data: BodyType<KycDocumentInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof submitKycDocument>>, TError,{data: BodyType<KycDocumentInput>}, TContext> => {
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitKycDocument>>, TError,{data: BodyType<SubmitKycDocumentBody>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof submitKycDocument>>, TError,{data: BodyType<SubmitKycDocumentBody>}, TContext> => {
 
 const mutationKey = ['submitKycDocument'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
@@ -1439,7 +1504,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof submitKycDocument>>, {data: BodyType<KycDocumentInput>}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof submitKycDocument>>, {data: BodyType<SubmitKycDocumentBody>}> = (props) => {
           const {data} = props ?? {};
 
           return  submitKycDocument(data,requestOptions)
@@ -1453,18 +1518,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type SubmitKycDocumentMutationResult = NonNullable<Awaited<ReturnType<typeof submitKycDocument>>>
-    export type SubmitKycDocumentMutationBody = BodyType<KycDocumentInput>
+    export type SubmitKycDocumentMutationBody = BodyType<SubmitKycDocumentBody>
     export type SubmitKycDocumentMutationError = ErrorType<unknown>
 
     /**
- * @summary Submit a KYC document
+ * @summary Upload a KYC document (multipart/form-data)
  */
 export const useSubmitKycDocument = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitKycDocument>>, TError,{data: BodyType<KycDocumentInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitKycDocument>>, TError,{data: BodyType<SubmitKycDocumentBody>}, TContext>, request?: SecondParameter<typeof customFetch>}
  ): UseMutationResult<
         Awaited<ReturnType<typeof submitKycDocument>>,
         TError,
-        {data: BodyType<KycDocumentInput>},
+        {data: BodyType<SubmitKycDocumentBody>},
         TContext
       > => {
       return useMutation(getSubmitKycDocumentMutationOptions(options));
@@ -2180,4 +2245,5906 @@ export function useGetAdminRecentActivity<TData = Awaited<ReturnType<typeof getA
 
 
 
+
+export const getListDepositAssetsUrl = () => {
+
+
+
+
+  return `/api/deposits/wallets`
+}
+
+/**
+ * @summary List active deposit assets and networks
+ */
+export const listDepositAssets = async ( options?: RequestInit): Promise<Asset[]> => {
+
+  return customFetch<Asset[]>(getListDepositAssetsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListDepositAssetsQueryKey = () => {
+    return [
+    `/api/deposits/wallets`
+    ] as const;
+    }
+
+
+export const getListDepositAssetsQueryOptions = <TData = Awaited<ReturnType<typeof listDepositAssets>>, TError = ErrorType<ErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listDepositAssets>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListDepositAssetsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listDepositAssets>>> = ({ signal }) => listDepositAssets({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listDepositAssets>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListDepositAssetsQueryResult = NonNullable<Awaited<ReturnType<typeof listDepositAssets>>>
+export type ListDepositAssetsQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary List active deposit assets and networks
+ */
+
+export function useListDepositAssets<TData = Awaited<ReturnType<typeof listDepositAssets>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listDepositAssets>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListDepositAssetsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getListDepositSessionsUrl = () => {
+
+
+
+
+  return `/api/deposits/sessions`
+}
+
+/**
+ * @summary List current user's recent deposit sessions
+ */
+export const listDepositSessions = async ( options?: RequestInit): Promise<DepositSession[]> => {
+
+  return customFetch<DepositSession[]>(getListDepositSessionsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListDepositSessionsQueryKey = () => {
+    return [
+    `/api/deposits/sessions`
+    ] as const;
+    }
+
+
+export const getListDepositSessionsQueryOptions = <TData = Awaited<ReturnType<typeof listDepositSessions>>, TError = ErrorType<ErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listDepositSessions>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListDepositSessionsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listDepositSessions>>> = ({ signal }) => listDepositSessions({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listDepositSessions>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListDepositSessionsQueryResult = NonNullable<Awaited<ReturnType<typeof listDepositSessions>>>
+export type ListDepositSessionsQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary List current user's recent deposit sessions
+ */
+
+export function useListDepositSessions<TData = Awaited<ReturnType<typeof listDepositSessions>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listDepositSessions>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListDepositSessionsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getCreateDepositSessionUrl = () => {
+
+
+
+
+  return `/api/deposits/sessions`
+}
+
+/**
+ * @summary Start a 60-min deposit session
+ */
+export const createDepositSession = async (createDepositSessionInput: CreateDepositSessionInput, options?: RequestInit): Promise<DepositSession> => {
+
+  return customFetch<DepositSession>(getCreateDepositSessionUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      createDepositSessionInput,)
+  }
+);}
+
+
+
+
+export const getCreateDepositSessionMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createDepositSession>>, TError,{data: BodyType<CreateDepositSessionInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createDepositSession>>, TError,{data: BodyType<CreateDepositSessionInput>}, TContext> => {
+
+const mutationKey = ['createDepositSession'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createDepositSession>>, {data: BodyType<CreateDepositSessionInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createDepositSession(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateDepositSessionMutationResult = NonNullable<Awaited<ReturnType<typeof createDepositSession>>>
+    export type CreateDepositSessionMutationBody = BodyType<CreateDepositSessionInput>
+    export type CreateDepositSessionMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Start a 60-min deposit session
+ */
+export const useCreateDepositSession = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createDepositSession>>, TError,{data: BodyType<CreateDepositSessionInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createDepositSession>>,
+        TError,
+        {data: BodyType<CreateDepositSessionInput>},
+        TContext
+      > => {
+      return useMutation(getCreateDepositSessionMutationOptions(options));
+    }
+
+export const getGetDepositSessionUrl = (id: string,) => {
+
+
+
+
+  return `/api/deposits/sessions/${id}`
+}
+
+/**
+ * @summary Get a deposit session
+ */
+export const getDepositSession = async (id: string, options?: RequestInit): Promise<DepositSession> => {
+
+  return customFetch<DepositSession>(getGetDepositSessionUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetDepositSessionQueryKey = (id: string,) => {
+    return [
+    `/api/deposits/sessions/${id}`
+    ] as const;
+    }
+
+
+export const getGetDepositSessionQueryOptions = <TData = Awaited<ReturnType<typeof getDepositSession>>, TError = ErrorType<ErrorResponse>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDepositSession>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetDepositSessionQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDepositSession>>> = ({ signal }) => getDepositSession(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDepositSession>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetDepositSessionQueryResult = NonNullable<Awaited<ReturnType<typeof getDepositSession>>>
+export type GetDepositSessionQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Get a deposit session
+ */
+
+export function useGetDepositSession<TData = Awaited<ReturnType<typeof getDepositSession>>, TError = ErrorType<ErrorResponse>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDepositSession>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetDepositSessionQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getCancelDepositSessionUrl = (id: string,) => {
+
+
+
+
+  return `/api/deposits/sessions/${id}/cancel`
+}
+
+/**
+ * @summary Cancel an active deposit session
+ */
+export const cancelDepositSession = async (id: string, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getCancelDepositSessionUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getCancelDepositSessionMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelDepositSession>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof cancelDepositSession>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['cancelDepositSession'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancelDepositSession>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  cancelDepositSession(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CancelDepositSessionMutationResult = NonNullable<Awaited<ReturnType<typeof cancelDepositSession>>>
+
+    export type CancelDepositSessionMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Cancel an active deposit session
+ */
+export const useCancelDepositSession = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelDepositSession>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof cancelDepositSession>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getCancelDepositSessionMutationOptions(options));
+    }
+
+export const getConfirmDepositSentUrl = (id: string,) => {
+
+
+
+
+  return `/api/deposits/sessions/${id}/confirm-sent`
+}
+
+/**
+ * @summary User signals deposit sent — creates PENDING transaction and notifies admin
+ */
+export const confirmDepositSent = async (id: string,
+    confirmSentInput?: ConfirmSentInput, options?: RequestInit): Promise<DepositSession> => {
+
+  return customFetch<DepositSession>(getConfirmDepositSentUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      confirmSentInput,)
+  }
+);}
+
+
+
+
+export const getConfirmDepositSentMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmDepositSent>>, TError,{id: string;data?: BodyType<ConfirmSentInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof confirmDepositSent>>, TError,{id: string;data?: BodyType<ConfirmSentInput>}, TContext> => {
+
+const mutationKey = ['confirmDepositSent'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof confirmDepositSent>>, {id: string;data?: BodyType<ConfirmSentInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  confirmDepositSent(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConfirmDepositSentMutationResult = NonNullable<Awaited<ReturnType<typeof confirmDepositSent>>>
+    export type ConfirmDepositSentMutationBody = BodyType<ConfirmSentInput> | undefined
+    export type ConfirmDepositSentMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary User signals deposit sent — creates PENDING transaction and notifies admin
+ */
+export const useConfirmDepositSent = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmDepositSent>>, TError,{id: string;data?: BodyType<ConfirmSentInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof confirmDepositSent>>,
+        TError,
+        {id: string;data?: BodyType<ConfirmSentInput>},
+        TContext
+      > => {
+      return useMutation(getConfirmDepositSentMutationOptions(options));
+    }
+
+export const getAdminListDepositWalletsUrl = () => {
+
+
+
+
+  return `/api/admin/deposit-wallets`
+}
+
+/**
+ * @summary List all deposit wallets (admin)
+ */
+export const adminListDepositWallets = async ( options?: RequestInit): Promise<DepositWallet[]> => {
+
+  return customFetch<DepositWallet[]>(getAdminListDepositWalletsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAdminListDepositWalletsQueryKey = () => {
+    return [
+    `/api/admin/deposit-wallets`
+    ] as const;
+    }
+
+
+export const getAdminListDepositWalletsQueryOptions = <TData = Awaited<ReturnType<typeof adminListDepositWallets>>, TError = ErrorType<ErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminListDepositWallets>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAdminListDepositWalletsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof adminListDepositWallets>>> = ({ signal }) => adminListDepositWallets({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof adminListDepositWallets>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type AdminListDepositWalletsQueryResult = NonNullable<Awaited<ReturnType<typeof adminListDepositWallets>>>
+export type AdminListDepositWalletsQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary List all deposit wallets (admin)
+ */
+
+export function useAdminListDepositWallets<TData = Awaited<ReturnType<typeof adminListDepositWallets>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminListDepositWallets>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getAdminListDepositWalletsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getAdminCreateDepositWalletUrl = () => {
+
+
+
+
+  return `/api/admin/deposit-wallets`
+}
+
+/**
+ * @summary Create a deposit wallet entry
+ */
+export const adminCreateDepositWallet = async (createDepositWalletInput: CreateDepositWalletInput, options?: RequestInit): Promise<DepositWallet> => {
+
+  return customFetch<DepositWallet>(getAdminCreateDepositWalletUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      createDepositWalletInput,)
+  }
+);}
+
+
+
+
+export const getAdminCreateDepositWalletMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminCreateDepositWallet>>, TError,{data: BodyType<CreateDepositWalletInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminCreateDepositWallet>>, TError,{data: BodyType<CreateDepositWalletInput>}, TContext> => {
+
+const mutationKey = ['adminCreateDepositWallet'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminCreateDepositWallet>>, {data: BodyType<CreateDepositWalletInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  adminCreateDepositWallet(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminCreateDepositWalletMutationResult = NonNullable<Awaited<ReturnType<typeof adminCreateDepositWallet>>>
+    export type AdminCreateDepositWalletMutationBody = BodyType<CreateDepositWalletInput>
+    export type AdminCreateDepositWalletMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Create a deposit wallet entry
+ */
+export const useAdminCreateDepositWallet = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminCreateDepositWallet>>, TError,{data: BodyType<CreateDepositWalletInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminCreateDepositWallet>>,
+        TError,
+        {data: BodyType<CreateDepositWalletInput>},
+        TContext
+      > => {
+      return useMutation(getAdminCreateDepositWalletMutationOptions(options));
+    }
+
+export const getAdminUpdateDepositWalletUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/deposit-wallets/${id}`
+}
+
+/**
+ * @summary Update a deposit wallet entry
+ */
+export const adminUpdateDepositWallet = async (id: string,
+    updateDepositWalletInput: UpdateDepositWalletInput, options?: RequestInit): Promise<DepositWallet> => {
+
+  return customFetch<DepositWallet>(getAdminUpdateDepositWalletUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      updateDepositWalletInput,)
+  }
+);}
+
+
+
+
+export const getAdminUpdateDepositWalletMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminUpdateDepositWallet>>, TError,{id: string;data: BodyType<UpdateDepositWalletInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminUpdateDepositWallet>>, TError,{id: string;data: BodyType<UpdateDepositWalletInput>}, TContext> => {
+
+const mutationKey = ['adminUpdateDepositWallet'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminUpdateDepositWallet>>, {id: string;data: BodyType<UpdateDepositWalletInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  adminUpdateDepositWallet(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminUpdateDepositWalletMutationResult = NonNullable<Awaited<ReturnType<typeof adminUpdateDepositWallet>>>
+    export type AdminUpdateDepositWalletMutationBody = BodyType<UpdateDepositWalletInput>
+    export type AdminUpdateDepositWalletMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Update a deposit wallet entry
+ */
+export const useAdminUpdateDepositWallet = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminUpdateDepositWallet>>, TError,{id: string;data: BodyType<UpdateDepositWalletInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminUpdateDepositWallet>>,
+        TError,
+        {id: string;data: BodyType<UpdateDepositWalletInput>},
+        TContext
+      > => {
+      return useMutation(getAdminUpdateDepositWalletMutationOptions(options));
+    }
+
+export const getAdminDeleteDepositWalletUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/deposit-wallets/${id}`
+}
+
+/**
+ * @summary Delete a deposit wallet entry
+ */
+export const adminDeleteDepositWallet = async (id: string, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getAdminDeleteDepositWalletUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getAdminDeleteDepositWalletMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminDeleteDepositWallet>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminDeleteDepositWallet>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['adminDeleteDepositWallet'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminDeleteDepositWallet>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  adminDeleteDepositWallet(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminDeleteDepositWalletMutationResult = NonNullable<Awaited<ReturnType<typeof adminDeleteDepositWallet>>>
+
+    export type AdminDeleteDepositWalletMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Delete a deposit wallet entry
+ */
+export const useAdminDeleteDepositWallet = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminDeleteDepositWallet>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminDeleteDepositWallet>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getAdminDeleteDepositWalletMutationOptions(options));
+    }
+
+export const getAdminListPendingDepositsUrl = () => {
+
+
+
+
+  return `/api/admin/deposits/pending`
+}
+
+/**
+ * @summary List deposits awaiting admin review
+ */
+export const adminListPendingDeposits = async ( options?: RequestInit): Promise<PendingDeposit[]> => {
+
+  return customFetch<PendingDeposit[]>(getAdminListPendingDepositsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAdminListPendingDepositsQueryKey = () => {
+    return [
+    `/api/admin/deposits/pending`
+    ] as const;
+    }
+
+
+export const getAdminListPendingDepositsQueryOptions = <TData = Awaited<ReturnType<typeof adminListPendingDeposits>>, TError = ErrorType<ErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminListPendingDeposits>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAdminListPendingDepositsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof adminListPendingDeposits>>> = ({ signal }) => adminListPendingDeposits({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof adminListPendingDeposits>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type AdminListPendingDepositsQueryResult = NonNullable<Awaited<ReturnType<typeof adminListPendingDeposits>>>
+export type AdminListPendingDepositsQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary List deposits awaiting admin review
+ */
+
+export function useAdminListPendingDeposits<TData = Awaited<ReturnType<typeof adminListPendingDeposits>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminListPendingDeposits>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getAdminListPendingDepositsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getAdminApproveDepositUrl = (transactionId: string,) => {
+
+
+
+
+  return `/api/admin/deposits/${transactionId}/approve`
+}
+
+/**
+ * @summary Approve a pending deposit — credits wallet, emails user
+ */
+export const adminApproveDeposit = async (transactionId: string,
+    approveDepositInput: ApproveDepositInput, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getAdminApproveDepositUrl(transactionId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      approveDepositInput,)
+  }
+);}
+
+
+
+
+export const getAdminApproveDepositMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminApproveDeposit>>, TError,{transactionId: string;data: BodyType<ApproveDepositInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminApproveDeposit>>, TError,{transactionId: string;data: BodyType<ApproveDepositInput>}, TContext> => {
+
+const mutationKey = ['adminApproveDeposit'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminApproveDeposit>>, {transactionId: string;data: BodyType<ApproveDepositInput>}> = (props) => {
+          const {transactionId,data} = props ?? {};
+
+          return  adminApproveDeposit(transactionId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminApproveDepositMutationResult = NonNullable<Awaited<ReturnType<typeof adminApproveDeposit>>>
+    export type AdminApproveDepositMutationBody = BodyType<ApproveDepositInput>
+    export type AdminApproveDepositMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Approve a pending deposit — credits wallet, emails user
+ */
+export const useAdminApproveDeposit = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminApproveDeposit>>, TError,{transactionId: string;data: BodyType<ApproveDepositInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminApproveDeposit>>,
+        TError,
+        {transactionId: string;data: BodyType<ApproveDepositInput>},
+        TContext
+      > => {
+      return useMutation(getAdminApproveDepositMutationOptions(options));
+    }
+
+export const getAdminRejectDepositUrl = (transactionId: string,) => {
+
+
+
+
+  return `/api/admin/deposits/${transactionId}/reject`
+}
+
+/**
+ * @summary Reject a pending deposit — emails user with reason
+ */
+export const adminRejectDeposit = async (transactionId: string,
+    rejectDepositInput: RejectDepositInput, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getAdminRejectDepositUrl(transactionId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      rejectDepositInput,)
+  }
+);}
+
+
+
+
+export const getAdminRejectDepositMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminRejectDeposit>>, TError,{transactionId: string;data: BodyType<RejectDepositInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminRejectDeposit>>, TError,{transactionId: string;data: BodyType<RejectDepositInput>}, TContext> => {
+
+const mutationKey = ['adminRejectDeposit'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminRejectDeposit>>, {transactionId: string;data: BodyType<RejectDepositInput>}> = (props) => {
+          const {transactionId,data} = props ?? {};
+
+          return  adminRejectDeposit(transactionId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminRejectDepositMutationResult = NonNullable<Awaited<ReturnType<typeof adminRejectDeposit>>>
+    export type AdminRejectDepositMutationBody = BodyType<RejectDepositInput>
+    export type AdminRejectDepositMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Reject a pending deposit — emails user with reason
+ */
+export const useAdminRejectDeposit = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminRejectDeposit>>, TError,{transactionId: string;data: BodyType<RejectDepositInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminRejectDeposit>>,
+        TError,
+        {transactionId: string;data: BodyType<RejectDepositInput>},
+        TContext
+      > => {
+      return useMutation(getAdminRejectDepositMutationOptions(options));
+    }
+
+export const getAdminGetSmtpSettingsUrl = () => {
+
+
+
+
+  return `/api/admin/smtp`
+}
+
+/**
+ * @summary Get current SMTP settings (password never returned)
+ */
+export const adminGetSmtpSettings = async ( options?: RequestInit): Promise<SmtpSettings> => {
+
+  return customFetch<SmtpSettings>(getAdminGetSmtpSettingsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAdminGetSmtpSettingsQueryKey = () => {
+    return [
+    `/api/admin/smtp`
+    ] as const;
+    }
+
+
+export const getAdminGetSmtpSettingsQueryOptions = <TData = Awaited<ReturnType<typeof adminGetSmtpSettings>>, TError = ErrorType<ErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminGetSmtpSettings>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAdminGetSmtpSettingsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof adminGetSmtpSettings>>> = ({ signal }) => adminGetSmtpSettings({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof adminGetSmtpSettings>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type AdminGetSmtpSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof adminGetSmtpSettings>>>
+export type AdminGetSmtpSettingsQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Get current SMTP settings (password never returned)
+ */
+
+export function useAdminGetSmtpSettings<TData = Awaited<ReturnType<typeof adminGetSmtpSettings>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminGetSmtpSettings>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getAdminGetSmtpSettingsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getAdminUpdateSmtpSettingsUrl = () => {
+
+
+
+
+  return `/api/admin/smtp`
+}
+
+/**
+ * @summary Create or update SMTP settings
+ */
+export const adminUpdateSmtpSettings = async (smtpSettingsInput: SmtpSettingsInput, options?: RequestInit): Promise<SmtpSettings> => {
+
+  return customFetch<SmtpSettings>(getAdminUpdateSmtpSettingsUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      smtpSettingsInput,)
+  }
+);}
+
+
+
+
+export const getAdminUpdateSmtpSettingsMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminUpdateSmtpSettings>>, TError,{data: BodyType<SmtpSettingsInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminUpdateSmtpSettings>>, TError,{data: BodyType<SmtpSettingsInput>}, TContext> => {
+
+const mutationKey = ['adminUpdateSmtpSettings'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminUpdateSmtpSettings>>, {data: BodyType<SmtpSettingsInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  adminUpdateSmtpSettings(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminUpdateSmtpSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof adminUpdateSmtpSettings>>>
+    export type AdminUpdateSmtpSettingsMutationBody = BodyType<SmtpSettingsInput>
+    export type AdminUpdateSmtpSettingsMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Create or update SMTP settings
+ */
+export const useAdminUpdateSmtpSettings = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminUpdateSmtpSettings>>, TError,{data: BodyType<SmtpSettingsInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminUpdateSmtpSettings>>,
+        TError,
+        {data: BodyType<SmtpSettingsInput>},
+        TContext
+      > => {
+      return useMutation(getAdminUpdateSmtpSettingsMutationOptions(options));
+    }
+
+export const getAdminTestSmtpUrl = () => {
+
+
+
+
+  return `/api/admin/smtp/test`
+}
+
+/**
+ * @summary Send a test email using current SMTP settings
+ */
+export const adminTestSmtp = async (testSmtpInput: TestSmtpInput, options?: RequestInit): Promise<TestSmtpResult> => {
+
+  return customFetch<TestSmtpResult>(getAdminTestSmtpUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      testSmtpInput,)
+  }
+);}
+
+
+
+
+export const getAdminTestSmtpMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminTestSmtp>>, TError,{data: BodyType<TestSmtpInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminTestSmtp>>, TError,{data: BodyType<TestSmtpInput>}, TContext> => {
+
+const mutationKey = ['adminTestSmtp'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminTestSmtp>>, {data: BodyType<TestSmtpInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  adminTestSmtp(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminTestSmtpMutationResult = NonNullable<Awaited<ReturnType<typeof adminTestSmtp>>>
+    export type AdminTestSmtpMutationBody = BodyType<TestSmtpInput>
+    export type AdminTestSmtpMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Send a test email using current SMTP settings
+ */
+export const useAdminTestSmtp = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminTestSmtp>>, TError,{data: BodyType<TestSmtpInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminTestSmtp>>,
+        TError,
+        {data: BodyType<TestSmtpInput>},
+        TContext
+      > => {
+      return useMutation(getAdminTestSmtpMutationOptions(options));
+    }
+
+export const getGetAssistantStatusUrl = () => {
+
+
+
+
+  return `/api/assistant/status`
+}
+
+/**
+ * @summary Check whether the assistant is configured and available
+ */
+export const getAssistantStatus = async ( options?: RequestInit): Promise<AssistantStatus> => {
+
+  return customFetch<AssistantStatus>(getGetAssistantStatusUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAssistantStatusQueryKey = () => {
+    return [
+    `/api/assistant/status`
+    ] as const;
+    }
+
+
+export const getGetAssistantStatusQueryOptions = <TData = Awaited<ReturnType<typeof getAssistantStatus>>, TError = ErrorType<ErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAssistantStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAssistantStatusQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAssistantStatus>>> = ({ signal }) => getAssistantStatus({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAssistantStatus>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAssistantStatusQueryResult = NonNullable<Awaited<ReturnType<typeof getAssistantStatus>>>
+export type GetAssistantStatusQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Check whether the assistant is configured and available
+ */
+
+export function useGetAssistantStatus<TData = Awaited<ReturnType<typeof getAssistantStatus>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAssistantStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAssistantStatusQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getListAssistantSessionsUrl = () => {
+
+
+
+
+  return `/api/assistant/sessions`
+}
+
+/**
+ * @summary List the current user's recent assistant sessions
+ */
+export const listAssistantSessions = async ( options?: RequestInit): Promise<AssistantSession[]> => {
+
+  return customFetch<AssistantSession[]>(getListAssistantSessionsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAssistantSessionsQueryKey = () => {
+    return [
+    `/api/assistant/sessions`
+    ] as const;
+    }
+
+
+export const getListAssistantSessionsQueryOptions = <TData = Awaited<ReturnType<typeof listAssistantSessions>>, TError = ErrorType<ErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listAssistantSessions>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAssistantSessionsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAssistantSessions>>> = ({ signal }) => listAssistantSessions({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAssistantSessions>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListAssistantSessionsQueryResult = NonNullable<Awaited<ReturnType<typeof listAssistantSessions>>>
+export type ListAssistantSessionsQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary List the current user's recent assistant sessions
+ */
+
+export function useListAssistantSessions<TData = Awaited<ReturnType<typeof listAssistantSessions>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listAssistantSessions>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListAssistantSessionsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getCreateAssistantSessionUrl = () => {
+
+
+
+
+  return `/api/assistant/sessions`
+}
+
+/**
+ * @summary Create a new assistant session, optionally with a topic opener
+ */
+export const createAssistantSession = async (createAssistantSessionInput?: CreateAssistantSessionInput, options?: RequestInit): Promise<AssistantSessionWithMessages> => {
+
+  return customFetch<AssistantSessionWithMessages>(getCreateAssistantSessionUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      createAssistantSessionInput,)
+  }
+);}
+
+
+
+
+export const getCreateAssistantSessionMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAssistantSession>>, TError,{data?: BodyType<CreateAssistantSessionInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createAssistantSession>>, TError,{data?: BodyType<CreateAssistantSessionInput>}, TContext> => {
+
+const mutationKey = ['createAssistantSession'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createAssistantSession>>, {data?: BodyType<CreateAssistantSessionInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createAssistantSession(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateAssistantSessionMutationResult = NonNullable<Awaited<ReturnType<typeof createAssistantSession>>>
+    export type CreateAssistantSessionMutationBody = BodyType<CreateAssistantSessionInput> | undefined
+    export type CreateAssistantSessionMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Create a new assistant session, optionally with a topic opener
+ */
+export const useCreateAssistantSession = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAssistantSession>>, TError,{data?: BodyType<CreateAssistantSessionInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createAssistantSession>>,
+        TError,
+        {data?: BodyType<CreateAssistantSessionInput>},
+        TContext
+      > => {
+      return useMutation(getCreateAssistantSessionMutationOptions(options));
+    }
+
+export const getGetAssistantSessionUrl = (id: string,) => {
+
+
+
+
+  return `/api/assistant/sessions/${id}`
+}
+
+/**
+ * @summary Get one session with its message history
+ */
+export const getAssistantSession = async (id: string, options?: RequestInit): Promise<AssistantSessionWithMessages> => {
+
+  return customFetch<AssistantSessionWithMessages>(getGetAssistantSessionUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAssistantSessionQueryKey = (id: string,) => {
+    return [
+    `/api/assistant/sessions/${id}`
+    ] as const;
+    }
+
+
+export const getGetAssistantSessionQueryOptions = <TData = Awaited<ReturnType<typeof getAssistantSession>>, TError = ErrorType<ErrorResponse>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAssistantSession>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAssistantSessionQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAssistantSession>>> = ({ signal }) => getAssistantSession(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAssistantSession>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAssistantSessionQueryResult = NonNullable<Awaited<ReturnType<typeof getAssistantSession>>>
+export type GetAssistantSessionQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Get one session with its message history
+ */
+
+export function useGetAssistantSession<TData = Awaited<ReturnType<typeof getAssistantSession>>, TError = ErrorType<ErrorResponse>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAssistantSession>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAssistantSessionQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getDeleteAssistantSessionUrl = (id: string,) => {
+
+
+
+
+  return `/api/assistant/sessions/${id}`
+}
+
+/**
+ * @summary Delete a session and all its messages
+ */
+export const deleteAssistantSession = async (id: string, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getDeleteAssistantSessionUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getDeleteAssistantSessionMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAssistantSession>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteAssistantSession>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['deleteAssistantSession'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteAssistantSession>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteAssistantSession(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteAssistantSessionMutationResult = NonNullable<Awaited<ReturnType<typeof deleteAssistantSession>>>
+
+    export type DeleteAssistantSessionMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Delete a session and all its messages
+ */
+export const useDeleteAssistantSession = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAssistantSession>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteAssistantSession>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getDeleteAssistantSessionMutationOptions(options));
+    }
+
+export const getPostAssistantMessageUrl = (id: string,) => {
+
+
+
+
+  return `/api/assistant/sessions/${id}/messages`
+}
+
+/**
+ * @summary Send a user message; server streams back the assistant's reply as Server-Sent Events
+ */
+export const postAssistantMessage = async (id: string,
+    postAssistantMessageInput: PostAssistantMessageInput, options?: RequestInit): Promise<string> => {
+
+  return customFetch<string>(getPostAssistantMessageUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      postAssistantMessageInput,)
+  }
+);}
+
+
+
+
+export const getPostAssistantMessageMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postAssistantMessage>>, TError,{id: string;data: BodyType<PostAssistantMessageInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof postAssistantMessage>>, TError,{id: string;data: BodyType<PostAssistantMessageInput>}, TContext> => {
+
+const mutationKey = ['postAssistantMessage'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postAssistantMessage>>, {id: string;data: BodyType<PostAssistantMessageInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  postAssistantMessage(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostAssistantMessageMutationResult = NonNullable<Awaited<ReturnType<typeof postAssistantMessage>>>
+    export type PostAssistantMessageMutationBody = BodyType<PostAssistantMessageInput>
+    export type PostAssistantMessageMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Send a user message; server streams back the assistant's reply as Server-Sent Events
+ */
+export const usePostAssistantMessage = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postAssistantMessage>>, TError,{id: string;data: BodyType<PostAssistantMessageInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof postAssistantMessage>>,
+        TError,
+        {id: string;data: BodyType<PostAssistantMessageInput>},
+        TContext
+      > => {
+      return useMutation(getPostAssistantMessageMutationOptions(options));
+    }
+
+export const getListWithdrawalAssetsUrl = () => {
+
+
+
+
+  return `/api/withdrawals/assets`
+}
+
+/**
+ * @summary List assets the user can withdraw, with their per-tier limits
+ */
+export const listWithdrawalAssets = async ( options?: RequestInit): Promise<WithdrawalAssetInfo[]> => {
+
+  return customFetch<WithdrawalAssetInfo[]>(getListWithdrawalAssetsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListWithdrawalAssetsQueryKey = () => {
+    return [
+    `/api/withdrawals/assets`
+    ] as const;
+    }
+
+
+export const getListWithdrawalAssetsQueryOptions = <TData = Awaited<ReturnType<typeof listWithdrawalAssets>>, TError = ErrorType<ErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listWithdrawalAssets>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListWithdrawalAssetsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listWithdrawalAssets>>> = ({ signal }) => listWithdrawalAssets({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listWithdrawalAssets>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListWithdrawalAssetsQueryResult = NonNullable<Awaited<ReturnType<typeof listWithdrawalAssets>>>
+export type ListWithdrawalAssetsQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary List assets the user can withdraw, with their per-tier limits
+ */
+
+export function useListWithdrawalAssets<TData = Awaited<ReturnType<typeof listWithdrawalAssets>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listWithdrawalAssets>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListWithdrawalAssetsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getListMyWithdrawalsUrl = () => {
+
+
+
+
+  return `/api/withdrawals`
+}
+
+/**
+ * @summary List the current user's withdrawals
+ */
+export const listMyWithdrawals = async ( options?: RequestInit): Promise<Withdrawal[]> => {
+
+  return customFetch<Withdrawal[]>(getListMyWithdrawalsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListMyWithdrawalsQueryKey = () => {
+    return [
+    `/api/withdrawals`
+    ] as const;
+    }
+
+
+export const getListMyWithdrawalsQueryOptions = <TData = Awaited<ReturnType<typeof listMyWithdrawals>>, TError = ErrorType<ErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listMyWithdrawals>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListMyWithdrawalsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMyWithdrawals>>> = ({ signal }) => listMyWithdrawals({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMyWithdrawals>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListMyWithdrawalsQueryResult = NonNullable<Awaited<ReturnType<typeof listMyWithdrawals>>>
+export type ListMyWithdrawalsQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary List the current user's withdrawals
+ */
+
+export function useListMyWithdrawals<TData = Awaited<ReturnType<typeof listMyWithdrawals>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listMyWithdrawals>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListMyWithdrawalsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getCreateWithdrawalUrl = () => {
+
+
+
+
+  return `/api/withdrawals`
+}
+
+/**
+ * @summary Submit a withdrawal request
+ */
+export const createWithdrawal = async (createWithdrawalInput: CreateWithdrawalInput, options?: RequestInit): Promise<CreateWithdrawalResponse> => {
+
+  return customFetch<CreateWithdrawalResponse>(getCreateWithdrawalUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      createWithdrawalInput,)
+  }
+);}
+
+
+
+
+export const getCreateWithdrawalMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createWithdrawal>>, TError,{data: BodyType<CreateWithdrawalInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createWithdrawal>>, TError,{data: BodyType<CreateWithdrawalInput>}, TContext> => {
+
+const mutationKey = ['createWithdrawal'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createWithdrawal>>, {data: BodyType<CreateWithdrawalInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createWithdrawal(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateWithdrawalMutationResult = NonNullable<Awaited<ReturnType<typeof createWithdrawal>>>
+    export type CreateWithdrawalMutationBody = BodyType<CreateWithdrawalInput>
+    export type CreateWithdrawalMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Submit a withdrawal request
+ */
+export const useCreateWithdrawal = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createWithdrawal>>, TError,{data: BodyType<CreateWithdrawalInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createWithdrawal>>,
+        TError,
+        {data: BodyType<CreateWithdrawalInput>},
+        TContext
+      > => {
+      return useMutation(getCreateWithdrawalMutationOptions(options));
+    }
+
+export const getGetMyWithdrawalUrl = (id: string,) => {
+
+
+
+
+  return `/api/withdrawals/${id}`
+}
+
+/**
+ * @summary Get one of the user's withdrawal requests
+ */
+export const getMyWithdrawal = async (id: string, options?: RequestInit): Promise<Withdrawal> => {
+
+  return customFetch<Withdrawal>(getGetMyWithdrawalUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMyWithdrawalQueryKey = (id: string,) => {
+    return [
+    `/api/withdrawals/${id}`
+    ] as const;
+    }
+
+
+export const getGetMyWithdrawalQueryOptions = <TData = Awaited<ReturnType<typeof getMyWithdrawal>>, TError = ErrorType<ErrorResponse>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMyWithdrawal>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMyWithdrawalQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyWithdrawal>>> = ({ signal }) => getMyWithdrawal(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMyWithdrawal>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetMyWithdrawalQueryResult = NonNullable<Awaited<ReturnType<typeof getMyWithdrawal>>>
+export type GetMyWithdrawalQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Get one of the user's withdrawal requests
+ */
+
+export function useGetMyWithdrawal<TData = Awaited<ReturnType<typeof getMyWithdrawal>>, TError = ErrorType<ErrorResponse>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMyWithdrawal>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetMyWithdrawalQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getAdminListPendingWithdrawalsUrl = () => {
+
+
+
+
+  return `/api/admin/withdrawals/pending`
+}
+
+/**
+ * @summary List pending withdrawals for review
+ */
+export const adminListPendingWithdrawals = async ( options?: RequestInit): Promise<AdminWithdrawalView[]> => {
+
+  return customFetch<AdminWithdrawalView[]>(getAdminListPendingWithdrawalsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAdminListPendingWithdrawalsQueryKey = () => {
+    return [
+    `/api/admin/withdrawals/pending`
+    ] as const;
+    }
+
+
+export const getAdminListPendingWithdrawalsQueryOptions = <TData = Awaited<ReturnType<typeof adminListPendingWithdrawals>>, TError = ErrorType<ErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminListPendingWithdrawals>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAdminListPendingWithdrawalsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof adminListPendingWithdrawals>>> = ({ signal }) => adminListPendingWithdrawals({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof adminListPendingWithdrawals>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type AdminListPendingWithdrawalsQueryResult = NonNullable<Awaited<ReturnType<typeof adminListPendingWithdrawals>>>
+export type AdminListPendingWithdrawalsQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary List pending withdrawals for review
+ */
+
+export function useAdminListPendingWithdrawals<TData = Awaited<ReturnType<typeof adminListPendingWithdrawals>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminListPendingWithdrawals>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getAdminListPendingWithdrawalsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getAdminApproveWithdrawalUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/withdrawals/${id}/approve`
+}
+
+/**
+ * @summary Approve a pending withdrawal — provide on-chain tx hash
+ */
+export const adminApproveWithdrawal = async (id: string,
+    approveWithdrawalInput: ApproveWithdrawalInput, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getAdminApproveWithdrawalUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      approveWithdrawalInput,)
+  }
+);}
+
+
+
+
+export const getAdminApproveWithdrawalMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminApproveWithdrawal>>, TError,{id: string;data: BodyType<ApproveWithdrawalInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminApproveWithdrawal>>, TError,{id: string;data: BodyType<ApproveWithdrawalInput>}, TContext> => {
+
+const mutationKey = ['adminApproveWithdrawal'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminApproveWithdrawal>>, {id: string;data: BodyType<ApproveWithdrawalInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  adminApproveWithdrawal(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminApproveWithdrawalMutationResult = NonNullable<Awaited<ReturnType<typeof adminApproveWithdrawal>>>
+    export type AdminApproveWithdrawalMutationBody = BodyType<ApproveWithdrawalInput>
+    export type AdminApproveWithdrawalMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Approve a pending withdrawal — provide on-chain tx hash
+ */
+export const useAdminApproveWithdrawal = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminApproveWithdrawal>>, TError,{id: string;data: BodyType<ApproveWithdrawalInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminApproveWithdrawal>>,
+        TError,
+        {id: string;data: BodyType<ApproveWithdrawalInput>},
+        TContext
+      > => {
+      return useMutation(getAdminApproveWithdrawalMutationOptions(options));
+    }
+
+export const getAdminRejectWithdrawalUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/withdrawals/${id}/reject`
+}
+
+/**
+ * @summary Reject a pending withdrawal — refunds user balance
+ */
+export const adminRejectWithdrawal = async (id: string,
+    rejectWithdrawalInput: RejectWithdrawalInput, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getAdminRejectWithdrawalUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      rejectWithdrawalInput,)
+  }
+);}
+
+
+
+
+export const getAdminRejectWithdrawalMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminRejectWithdrawal>>, TError,{id: string;data: BodyType<RejectWithdrawalInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminRejectWithdrawal>>, TError,{id: string;data: BodyType<RejectWithdrawalInput>}, TContext> => {
+
+const mutationKey = ['adminRejectWithdrawal'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminRejectWithdrawal>>, {id: string;data: BodyType<RejectWithdrawalInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  adminRejectWithdrawal(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminRejectWithdrawalMutationResult = NonNullable<Awaited<ReturnType<typeof adminRejectWithdrawal>>>
+    export type AdminRejectWithdrawalMutationBody = BodyType<RejectWithdrawalInput>
+    export type AdminRejectWithdrawalMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Reject a pending withdrawal — refunds user balance
+ */
+export const useAdminRejectWithdrawal = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminRejectWithdrawal>>, TError,{id: string;data: BodyType<RejectWithdrawalInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminRejectWithdrawal>>,
+        TError,
+        {id: string;data: BodyType<RejectWithdrawalInput>},
+        TContext
+      > => {
+      return useMutation(getAdminRejectWithdrawalMutationOptions(options));
+    }
+
+export const getAdminUpdateDepositWalletWithdrawConfigUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/deposit-wallets/${id}/withdraw-config`
+}
+
+/**
+ * @summary Configure withdrawal settings (enabled, per-tier caps) for an asset/network
+ */
+export const adminUpdateDepositWalletWithdrawConfig = async (id: string,
+    updateDepositWalletWithdrawConfigInput: UpdateDepositWalletWithdrawConfigInput, options?: RequestInit): Promise<DepositWallet> => {
+
+  return customFetch<DepositWallet>(getAdminUpdateDepositWalletWithdrawConfigUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      updateDepositWalletWithdrawConfigInput,)
+  }
+);}
+
+
+
+
+export const getAdminUpdateDepositWalletWithdrawConfigMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminUpdateDepositWalletWithdrawConfig>>, TError,{id: string;data: BodyType<UpdateDepositWalletWithdrawConfigInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminUpdateDepositWalletWithdrawConfig>>, TError,{id: string;data: BodyType<UpdateDepositWalletWithdrawConfigInput>}, TContext> => {
+
+const mutationKey = ['adminUpdateDepositWalletWithdrawConfig'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminUpdateDepositWalletWithdrawConfig>>, {id: string;data: BodyType<UpdateDepositWalletWithdrawConfigInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  adminUpdateDepositWalletWithdrawConfig(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminUpdateDepositWalletWithdrawConfigMutationResult = NonNullable<Awaited<ReturnType<typeof adminUpdateDepositWalletWithdrawConfig>>>
+    export type AdminUpdateDepositWalletWithdrawConfigMutationBody = BodyType<UpdateDepositWalletWithdrawConfigInput>
+    export type AdminUpdateDepositWalletWithdrawConfigMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Configure withdrawal settings (enabled, per-tier caps) for an asset/network
+ */
+export const useAdminUpdateDepositWalletWithdrawConfig = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminUpdateDepositWalletWithdrawConfig>>, TError,{id: string;data: BodyType<UpdateDepositWalletWithdrawConfigInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminUpdateDepositWalletWithdrawConfig>>,
+        TError,
+        {id: string;data: BodyType<UpdateDepositWalletWithdrawConfigInput>},
+        TContext
+      > => {
+      return useMutation(getAdminUpdateDepositWalletWithdrawConfigMutationOptions(options));
+    }
+
+export const getGetKycDocumentUrl = (id: string,) => {
+
+
+
+
+  return `/api/kyc/documents/${id}`
+}
+
+/**
+ * @summary Get metadata for one KYC document (owner or admin)
+ */
+export const getKycDocument = async (id: string, options?: RequestInit): Promise<KycDocument> => {
+
+  return customFetch<KycDocument>(getGetKycDocumentUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetKycDocumentQueryKey = (id: string,) => {
+    return [
+    `/api/kyc/documents/${id}`
+    ] as const;
+    }
+
+
+export const getGetKycDocumentQueryOptions = <TData = Awaited<ReturnType<typeof getKycDocument>>, TError = ErrorType<ErrorResponse>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getKycDocument>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetKycDocumentQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getKycDocument>>> = ({ signal }) => getKycDocument(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getKycDocument>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetKycDocumentQueryResult = NonNullable<Awaited<ReturnType<typeof getKycDocument>>>
+export type GetKycDocumentQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Get metadata for one KYC document (owner or admin)
+ */
+
+export function useGetKycDocument<TData = Awaited<ReturnType<typeof getKycDocument>>, TError = ErrorType<ErrorResponse>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getKycDocument>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetKycDocumentQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getDeleteKycDocumentUrl = (id: string,) => {
+
+
+
+
+  return `/api/kyc/documents/${id}`
+}
+
+/**
+ * @summary Delete one KYC document (owner only, pending only)
+ */
+export const deleteKycDocument = async (id: string, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getDeleteKycDocumentUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getDeleteKycDocumentMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteKycDocument>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteKycDocument>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['deleteKycDocument'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteKycDocument>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteKycDocument(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteKycDocumentMutationResult = NonNullable<Awaited<ReturnType<typeof deleteKycDocument>>>
+
+    export type DeleteKycDocumentMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Delete one KYC document (owner only, pending only)
+ */
+export const useDeleteKycDocument = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteKycDocument>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteKycDocument>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getDeleteKycDocumentMutationOptions(options));
+    }
+
+export const getGetKycDocumentFileUrl = (id: string,) => {
+
+
+
+
+  return `/api/kyc/documents/${id}/file`
+}
+
+/**
+ * @summary Stream the actual file bytes (owner or admin)
+ */
+export const getKycDocumentFile = async (id: string, options?: RequestInit): Promise<Blob> => {
+
+  return customFetch<Blob>(getGetKycDocumentFileUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetKycDocumentFileQueryKey = (id: string,) => {
+    return [
+    `/api/kyc/documents/${id}/file`
+    ] as const;
+    }
+
+
+export const getGetKycDocumentFileQueryOptions = <TData = Awaited<ReturnType<typeof getKycDocumentFile>>, TError = ErrorType<ErrorResponse>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getKycDocumentFile>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetKycDocumentFileQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getKycDocumentFile>>> = ({ signal }) => getKycDocumentFile(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getKycDocumentFile>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetKycDocumentFileQueryResult = NonNullable<Awaited<ReturnType<typeof getKycDocumentFile>>>
+export type GetKycDocumentFileQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Stream the actual file bytes (owner or admin)
+ */
+
+export function useGetKycDocumentFile<TData = Awaited<ReturnType<typeof getKycDocumentFile>>, TError = ErrorType<ErrorResponse>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getKycDocumentFile>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetKycDocumentFileQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetMyKycProfileUrl = () => {
+
+
+
+
+  return `/api/kyc/profile`
+}
+
+/**
+ * @summary Get my KYC profile (auto-creates DRAFT if none)
+ */
+export const getMyKycProfile = async ( options?: RequestInit): Promise<KycProfile> => {
+
+  return customFetch<KycProfile>(getGetMyKycProfileUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMyKycProfileQueryKey = () => {
+    return [
+    `/api/kyc/profile`
+    ] as const;
+    }
+
+
+export const getGetMyKycProfileQueryOptions = <TData = Awaited<ReturnType<typeof getMyKycProfile>>, TError = ErrorType<ErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMyKycProfile>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMyKycProfileQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyKycProfile>>> = ({ signal }) => getMyKycProfile({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMyKycProfile>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetMyKycProfileQueryResult = NonNullable<Awaited<ReturnType<typeof getMyKycProfile>>>
+export type GetMyKycProfileQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Get my KYC profile (auto-creates DRAFT if none)
+ */
+
+export function useGetMyKycProfile<TData = Awaited<ReturnType<typeof getMyKycProfile>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMyKycProfile>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetMyKycProfileQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getUpdateMyKycProfileUrl = () => {
+
+
+
+
+  return `/api/kyc/profile`
+}
+
+/**
+ * @summary Partial update while DRAFT or REJECTED
+ */
+export const updateMyKycProfile = async (kycProfileUpdate: KycProfileUpdate, options?: RequestInit): Promise<KycProfile> => {
+
+  return customFetch<KycProfile>(getUpdateMyKycProfileUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      kycProfileUpdate,)
+  }
+);}
+
+
+
+
+export const getUpdateMyKycProfileMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMyKycProfile>>, TError,{data: BodyType<KycProfileUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateMyKycProfile>>, TError,{data: BodyType<KycProfileUpdate>}, TContext> => {
+
+const mutationKey = ['updateMyKycProfile'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateMyKycProfile>>, {data: BodyType<KycProfileUpdate>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateMyKycProfile(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateMyKycProfileMutationResult = NonNullable<Awaited<ReturnType<typeof updateMyKycProfile>>>
+    export type UpdateMyKycProfileMutationBody = BodyType<KycProfileUpdate>
+    export type UpdateMyKycProfileMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Partial update while DRAFT or REJECTED
+ */
+export const useUpdateMyKycProfile = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMyKycProfile>>, TError,{data: BodyType<KycProfileUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateMyKycProfile>>,
+        TError,
+        {data: BodyType<KycProfileUpdate>},
+        TContext
+      > => {
+      return useMutation(getUpdateMyKycProfileMutationOptions(options));
+    }
+
+export const getSubmitMyKycProfileUrl = () => {
+
+
+
+
+  return `/api/kyc/profile/submit`
+}
+
+/**
+ * @summary Submit profile for review
+ */
+export const submitMyKycProfile = async ( options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getSubmitMyKycProfileUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getSubmitMyKycProfileMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitMyKycProfile>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof submitMyKycProfile>>, TError,void, TContext> => {
+
+const mutationKey = ['submitMyKycProfile'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof submitMyKycProfile>>, void> = () => {
+
+
+          return  submitMyKycProfile(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SubmitMyKycProfileMutationResult = NonNullable<Awaited<ReturnType<typeof submitMyKycProfile>>>
+
+    export type SubmitMyKycProfileMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Submit profile for review
+ */
+export const useSubmitMyKycProfile = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitMyKycProfile>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof submitMyKycProfile>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getSubmitMyKycProfileMutationOptions(options));
+    }
+
+export const getAdminListKycProfileQueueUrl = (params?: AdminListKycProfileQueueParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/kyc/profiles/queue?${stringifiedParams}` : `/api/admin/kyc/profiles/queue`
+}
+
+/**
+ * @summary List KYC profiles by status (default SUBMITTED)
+ */
+export const adminListKycProfileQueue = async (params?: AdminListKycProfileQueueParams, options?: RequestInit): Promise<KycProfileQueueEntry[]> => {
+
+  return customFetch<KycProfileQueueEntry[]>(getAdminListKycProfileQueueUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAdminListKycProfileQueueQueryKey = (params?: AdminListKycProfileQueueParams,) => {
+    return [
+    `/api/admin/kyc/profiles/queue`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getAdminListKycProfileQueueQueryOptions = <TData = Awaited<ReturnType<typeof adminListKycProfileQueue>>, TError = ErrorType<ErrorResponse>>(params?: AdminListKycProfileQueueParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminListKycProfileQueue>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAdminListKycProfileQueueQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof adminListKycProfileQueue>>> = ({ signal }) => adminListKycProfileQueue(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof adminListKycProfileQueue>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type AdminListKycProfileQueueQueryResult = NonNullable<Awaited<ReturnType<typeof adminListKycProfileQueue>>>
+export type AdminListKycProfileQueueQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary List KYC profiles by status (default SUBMITTED)
+ */
+
+export function useAdminListKycProfileQueue<TData = Awaited<ReturnType<typeof adminListKycProfileQueue>>, TError = ErrorType<ErrorResponse>>(
+ params?: AdminListKycProfileQueueParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminListKycProfileQueue>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getAdminListKycProfileQueueQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getAdminGetKycProfileDetailUrl = (userId: string,) => {
+
+
+
+
+  return `/api/admin/kyc/profiles/${userId}`
+}
+
+/**
+ * @summary Full profile + documents for admin review
+ */
+export const adminGetKycProfileDetail = async (userId: string, options?: RequestInit): Promise<KycProfileDetail> => {
+
+  return customFetch<KycProfileDetail>(getAdminGetKycProfileDetailUrl(userId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAdminGetKycProfileDetailQueryKey = (userId: string,) => {
+    return [
+    `/api/admin/kyc/profiles/${userId}`
+    ] as const;
+    }
+
+
+export const getAdminGetKycProfileDetailQueryOptions = <TData = Awaited<ReturnType<typeof adminGetKycProfileDetail>>, TError = ErrorType<ErrorResponse>>(userId: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminGetKycProfileDetail>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAdminGetKycProfileDetailQueryKey(userId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof adminGetKycProfileDetail>>> = ({ signal }) => adminGetKycProfileDetail(userId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(userId), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof adminGetKycProfileDetail>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type AdminGetKycProfileDetailQueryResult = NonNullable<Awaited<ReturnType<typeof adminGetKycProfileDetail>>>
+export type AdminGetKycProfileDetailQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Full profile + documents for admin review
+ */
+
+export function useAdminGetKycProfileDetail<TData = Awaited<ReturnType<typeof adminGetKycProfileDetail>>, TError = ErrorType<ErrorResponse>>(
+ userId: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminGetKycProfileDetail>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getAdminGetKycProfileDetailQueryOptions(userId,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getAdminReviewKycProfileUrl = (userId: string,) => {
+
+
+
+
+  return `/api/admin/kyc/profiles/${userId}/review`
+}
+
+/**
+ * @summary Approve or reject the entire submission
+ */
+export const adminReviewKycProfile = async (userId: string,
+    kycProfileReviewRequest: KycProfileReviewRequest, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getAdminReviewKycProfileUrl(userId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      kycProfileReviewRequest,)
+  }
+);}
+
+
+
+
+export const getAdminReviewKycProfileMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminReviewKycProfile>>, TError,{userId: string;data: BodyType<KycProfileReviewRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminReviewKycProfile>>, TError,{userId: string;data: BodyType<KycProfileReviewRequest>}, TContext> => {
+
+const mutationKey = ['adminReviewKycProfile'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminReviewKycProfile>>, {userId: string;data: BodyType<KycProfileReviewRequest>}> = (props) => {
+          const {userId,data} = props ?? {};
+
+          return  adminReviewKycProfile(userId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminReviewKycProfileMutationResult = NonNullable<Awaited<ReturnType<typeof adminReviewKycProfile>>>
+    export type AdminReviewKycProfileMutationBody = BodyType<KycProfileReviewRequest>
+    export type AdminReviewKycProfileMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Approve or reject the entire submission
+ */
+export const useAdminReviewKycProfile = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminReviewKycProfile>>, TError,{userId: string;data: BodyType<KycProfileReviewRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminReviewKycProfile>>,
+        TError,
+        {userId: string;data: BodyType<KycProfileReviewRequest>},
+        TContext
+      > => {
+      return useMutation(getAdminReviewKycProfileMutationOptions(options));
+    }
+
+export const getAdminRevealTaxIdUrl = (userId: string,) => {
+
+
+
+
+  return `/api/admin/kyc/profiles/${userId}/reveal-tax-id`
+}
+
+/**
+ * @summary Decrypt tax ID for one-time display (audit-logged)
+ */
+export const adminRevealTaxId = async (userId: string,
+    kycRevealTaxIdRequest: KycRevealTaxIdRequest, options?: RequestInit): Promise<KycRevealTaxIdResponse> => {
+
+  return customFetch<KycRevealTaxIdResponse>(getAdminRevealTaxIdUrl(userId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      kycRevealTaxIdRequest,)
+  }
+);}
+
+
+
+
+export const getAdminRevealTaxIdMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminRevealTaxId>>, TError,{userId: string;data: BodyType<KycRevealTaxIdRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminRevealTaxId>>, TError,{userId: string;data: BodyType<KycRevealTaxIdRequest>}, TContext> => {
+
+const mutationKey = ['adminRevealTaxId'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminRevealTaxId>>, {userId: string;data: BodyType<KycRevealTaxIdRequest>}> = (props) => {
+          const {userId,data} = props ?? {};
+
+          return  adminRevealTaxId(userId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminRevealTaxIdMutationResult = NonNullable<Awaited<ReturnType<typeof adminRevealTaxId>>>
+    export type AdminRevealTaxIdMutationBody = BodyType<KycRevealTaxIdRequest>
+    export type AdminRevealTaxIdMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Decrypt tax ID for one-time display (audit-logged)
+ */
+export const useAdminRevealTaxId = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminRevealTaxId>>, TError,{userId: string;data: BodyType<KycRevealTaxIdRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminRevealTaxId>>,
+        TError,
+        {userId: string;data: BodyType<KycRevealTaxIdRequest>},
+        TContext
+      > => {
+      return useMutation(getAdminRevealTaxIdMutationOptions(options));
+    }
+
+export const getListMyConciergeRequestsUrl = () => {
+
+
+
+
+  return `/api/concierge/requests`
+}
+
+/**
+ * @summary List my concierge requests
+ */
+export const listMyConciergeRequests = async ( options?: RequestInit): Promise<ConciergeRequest[]> => {
+
+  return customFetch<ConciergeRequest[]>(getListMyConciergeRequestsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListMyConciergeRequestsQueryKey = () => {
+    return [
+    `/api/concierge/requests`
+    ] as const;
+    }
+
+
+export const getListMyConciergeRequestsQueryOptions = <TData = Awaited<ReturnType<typeof listMyConciergeRequests>>, TError = ErrorType<ErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listMyConciergeRequests>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListMyConciergeRequestsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMyConciergeRequests>>> = ({ signal }) => listMyConciergeRequests({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMyConciergeRequests>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListMyConciergeRequestsQueryResult = NonNullable<Awaited<ReturnType<typeof listMyConciergeRequests>>>
+export type ListMyConciergeRequestsQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary List my concierge requests
+ */
+
+export function useListMyConciergeRequests<TData = Awaited<ReturnType<typeof listMyConciergeRequests>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listMyConciergeRequests>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListMyConciergeRequestsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getCreateConciergeRequestUrl = () => {
+
+
+
+
+  return `/api/concierge/requests`
+}
+
+/**
+ * @summary Submit a new concierge request
+ */
+export const createConciergeRequest = async (conciergeCreateRequest: ConciergeCreateRequest, options?: RequestInit): Promise<ConciergeRequest> => {
+
+  return customFetch<ConciergeRequest>(getCreateConciergeRequestUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      conciergeCreateRequest,)
+  }
+);}
+
+
+
+
+export const getCreateConciergeRequestMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createConciergeRequest>>, TError,{data: BodyType<ConciergeCreateRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createConciergeRequest>>, TError,{data: BodyType<ConciergeCreateRequest>}, TContext> => {
+
+const mutationKey = ['createConciergeRequest'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createConciergeRequest>>, {data: BodyType<ConciergeCreateRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createConciergeRequest(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateConciergeRequestMutationResult = NonNullable<Awaited<ReturnType<typeof createConciergeRequest>>>
+    export type CreateConciergeRequestMutationBody = BodyType<ConciergeCreateRequest>
+    export type CreateConciergeRequestMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Submit a new concierge request
+ */
+export const useCreateConciergeRequest = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createConciergeRequest>>, TError,{data: BodyType<ConciergeCreateRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createConciergeRequest>>,
+        TError,
+        {data: BodyType<ConciergeCreateRequest>},
+        TContext
+      > => {
+      return useMutation(getCreateConciergeRequestMutationOptions(options));
+    }
+
+export const getGetConciergeRequestUrl = (id: string,) => {
+
+
+
+
+  return `/api/concierge/requests/${id}`
+}
+
+/**
+ * @summary Get a concierge request with messages
+ */
+export const getConciergeRequest = async (id: string, options?: RequestInit): Promise<ConciergeDetail> => {
+
+  return customFetch<ConciergeDetail>(getGetConciergeRequestUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetConciergeRequestQueryKey = (id: string,) => {
+    return [
+    `/api/concierge/requests/${id}`
+    ] as const;
+    }
+
+
+export const getGetConciergeRequestQueryOptions = <TData = Awaited<ReturnType<typeof getConciergeRequest>>, TError = ErrorType<ErrorResponse>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getConciergeRequest>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetConciergeRequestQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getConciergeRequest>>> = ({ signal }) => getConciergeRequest(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getConciergeRequest>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetConciergeRequestQueryResult = NonNullable<Awaited<ReturnType<typeof getConciergeRequest>>>
+export type GetConciergeRequestQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Get a concierge request with messages
+ */
+
+export function useGetConciergeRequest<TData = Awaited<ReturnType<typeof getConciergeRequest>>, TError = ErrorType<ErrorResponse>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getConciergeRequest>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetConciergeRequestQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getPostConciergeMessageUrl = (id: string,) => {
+
+
+
+
+  return `/api/concierge/requests/${id}/messages`
+}
+
+/**
+ * @summary Post a message on a concierge request
+ */
+export const postConciergeMessage = async (id: string,
+    conciergePostMessage: ConciergePostMessage, options?: RequestInit): Promise<ConciergeMessage> => {
+
+  return customFetch<ConciergeMessage>(getPostConciergeMessageUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      conciergePostMessage,)
+  }
+);}
+
+
+
+
+export const getPostConciergeMessageMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postConciergeMessage>>, TError,{id: string;data: BodyType<ConciergePostMessage>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof postConciergeMessage>>, TError,{id: string;data: BodyType<ConciergePostMessage>}, TContext> => {
+
+const mutationKey = ['postConciergeMessage'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postConciergeMessage>>, {id: string;data: BodyType<ConciergePostMessage>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  postConciergeMessage(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostConciergeMessageMutationResult = NonNullable<Awaited<ReturnType<typeof postConciergeMessage>>>
+    export type PostConciergeMessageMutationBody = BodyType<ConciergePostMessage>
+    export type PostConciergeMessageMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Post a message on a concierge request
+ */
+export const usePostConciergeMessage = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postConciergeMessage>>, TError,{id: string;data: BodyType<ConciergePostMessage>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof postConciergeMessage>>,
+        TError,
+        {id: string;data: BodyType<ConciergePostMessage>},
+        TContext
+      > => {
+      return useMutation(getPostConciergeMessageMutationOptions(options));
+    }
+
+export const getAcceptConciergeQuoteUrl = (id: string,) => {
+
+
+
+
+  return `/api/concierge/requests/${id}/accept-quote`
+}
+
+/**
+ * @summary Accept the admin quote; funds are held from USDT balance
+ */
+export const acceptConciergeQuote = async (id: string, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getAcceptConciergeQuoteUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getAcceptConciergeQuoteMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof acceptConciergeQuote>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof acceptConciergeQuote>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['acceptConciergeQuote'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof acceptConciergeQuote>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  acceptConciergeQuote(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AcceptConciergeQuoteMutationResult = NonNullable<Awaited<ReturnType<typeof acceptConciergeQuote>>>
+
+    export type AcceptConciergeQuoteMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Accept the admin quote; funds are held from USDT balance
+ */
+export const useAcceptConciergeQuote = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof acceptConciergeQuote>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof acceptConciergeQuote>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getAcceptConciergeQuoteMutationOptions(options));
+    }
+
+export const getCancelMyConciergeRequestUrl = (id: string,) => {
+
+
+
+
+  return `/api/concierge/requests/${id}/cancel`
+}
+
+/**
+ * @summary User cancels before payment
+ */
+export const cancelMyConciergeRequest = async (id: string,
+    conciergeCancelRequest: ConciergeCancelRequest, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getCancelMyConciergeRequestUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      conciergeCancelRequest,)
+  }
+);}
+
+
+
+
+export const getCancelMyConciergeRequestMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelMyConciergeRequest>>, TError,{id: string;data: BodyType<ConciergeCancelRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof cancelMyConciergeRequest>>, TError,{id: string;data: BodyType<ConciergeCancelRequest>}, TContext> => {
+
+const mutationKey = ['cancelMyConciergeRequest'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancelMyConciergeRequest>>, {id: string;data: BodyType<ConciergeCancelRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  cancelMyConciergeRequest(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CancelMyConciergeRequestMutationResult = NonNullable<Awaited<ReturnType<typeof cancelMyConciergeRequest>>>
+    export type CancelMyConciergeRequestMutationBody = BodyType<ConciergeCancelRequest>
+    export type CancelMyConciergeRequestMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary User cancels before payment
+ */
+export const useCancelMyConciergeRequest = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelMyConciergeRequest>>, TError,{id: string;data: BodyType<ConciergeCancelRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof cancelMyConciergeRequest>>,
+        TError,
+        {id: string;data: BodyType<ConciergeCancelRequest>},
+        TContext
+      > => {
+      return useMutation(getCancelMyConciergeRequestMutationOptions(options));
+    }
+
+export const getAdminListConciergeRequestsUrl = (params?: AdminListConciergeRequestsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/concierge/requests?${stringifiedParams}` : `/api/admin/concierge/requests`
+}
+
+/**
+ * @summary List all concierge requests, optionally filtered
+ */
+export const adminListConciergeRequests = async (params?: AdminListConciergeRequestsParams, options?: RequestInit): Promise<ConciergeAdminRequest[]> => {
+
+  return customFetch<ConciergeAdminRequest[]>(getAdminListConciergeRequestsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAdminListConciergeRequestsQueryKey = (params?: AdminListConciergeRequestsParams,) => {
+    return [
+    `/api/admin/concierge/requests`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getAdminListConciergeRequestsQueryOptions = <TData = Awaited<ReturnType<typeof adminListConciergeRequests>>, TError = ErrorType<ErrorResponse>>(params?: AdminListConciergeRequestsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminListConciergeRequests>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAdminListConciergeRequestsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof adminListConciergeRequests>>> = ({ signal }) => adminListConciergeRequests(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof adminListConciergeRequests>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type AdminListConciergeRequestsQueryResult = NonNullable<Awaited<ReturnType<typeof adminListConciergeRequests>>>
+export type AdminListConciergeRequestsQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary List all concierge requests, optionally filtered
+ */
+
+export function useAdminListConciergeRequests<TData = Awaited<ReturnType<typeof adminListConciergeRequests>>, TError = ErrorType<ErrorResponse>>(
+ params?: AdminListConciergeRequestsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminListConciergeRequests>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getAdminListConciergeRequestsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getAdminGetConciergeRequestUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/concierge/requests/${id}`
+}
+
+/**
+ * @summary Get concierge request detail with messages (admin view)
+ */
+export const adminGetConciergeRequest = async (id: string, options?: RequestInit): Promise<ConciergeAdminDetail> => {
+
+  return customFetch<ConciergeAdminDetail>(getAdminGetConciergeRequestUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAdminGetConciergeRequestQueryKey = (id: string,) => {
+    return [
+    `/api/admin/concierge/requests/${id}`
+    ] as const;
+    }
+
+
+export const getAdminGetConciergeRequestQueryOptions = <TData = Awaited<ReturnType<typeof adminGetConciergeRequest>>, TError = ErrorType<ErrorResponse>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminGetConciergeRequest>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAdminGetConciergeRequestQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof adminGetConciergeRequest>>> = ({ signal }) => adminGetConciergeRequest(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof adminGetConciergeRequest>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type AdminGetConciergeRequestQueryResult = NonNullable<Awaited<ReturnType<typeof adminGetConciergeRequest>>>
+export type AdminGetConciergeRequestQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Get concierge request detail with messages (admin view)
+ */
+
+export function useAdminGetConciergeRequest<TData = Awaited<ReturnType<typeof adminGetConciergeRequest>>, TError = ErrorType<ErrorResponse>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminGetConciergeRequest>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getAdminGetConciergeRequestQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getAdminPostConciergeMessageUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/concierge/requests/${id}/messages`
+}
+
+/**
+ * @summary Admin posts a message; auto-transitions NEW → CLARIFYING
+ */
+export const adminPostConciergeMessage = async (id: string,
+    conciergePostMessage: ConciergePostMessage, options?: RequestInit): Promise<ConciergeMessage> => {
+
+  return customFetch<ConciergeMessage>(getAdminPostConciergeMessageUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      conciergePostMessage,)
+  }
+);}
+
+
+
+
+export const getAdminPostConciergeMessageMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminPostConciergeMessage>>, TError,{id: string;data: BodyType<ConciergePostMessage>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminPostConciergeMessage>>, TError,{id: string;data: BodyType<ConciergePostMessage>}, TContext> => {
+
+const mutationKey = ['adminPostConciergeMessage'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminPostConciergeMessage>>, {id: string;data: BodyType<ConciergePostMessage>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  adminPostConciergeMessage(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminPostConciergeMessageMutationResult = NonNullable<Awaited<ReturnType<typeof adminPostConciergeMessage>>>
+    export type AdminPostConciergeMessageMutationBody = BodyType<ConciergePostMessage>
+    export type AdminPostConciergeMessageMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Admin posts a message; auto-transitions NEW → CLARIFYING
+ */
+export const useAdminPostConciergeMessage = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminPostConciergeMessage>>, TError,{id: string;data: BodyType<ConciergePostMessage>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminPostConciergeMessage>>,
+        TError,
+        {id: string;data: BodyType<ConciergePostMessage>},
+        TContext
+      > => {
+      return useMutation(getAdminPostConciergeMessageMutationOptions(options));
+    }
+
+export const getAdminQuoteConciergeRequestUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/concierge/requests/${id}/quote`
+}
+
+/**
+ * @summary Issue a quote; sets status to QUOTED
+ */
+export const adminQuoteConciergeRequest = async (id: string,
+    conciergeQuoteRequest: ConciergeQuoteRequest, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getAdminQuoteConciergeRequestUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      conciergeQuoteRequest,)
+  }
+);}
+
+
+
+
+export const getAdminQuoteConciergeRequestMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminQuoteConciergeRequest>>, TError,{id: string;data: BodyType<ConciergeQuoteRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminQuoteConciergeRequest>>, TError,{id: string;data: BodyType<ConciergeQuoteRequest>}, TContext> => {
+
+const mutationKey = ['adminQuoteConciergeRequest'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminQuoteConciergeRequest>>, {id: string;data: BodyType<ConciergeQuoteRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  adminQuoteConciergeRequest(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminQuoteConciergeRequestMutationResult = NonNullable<Awaited<ReturnType<typeof adminQuoteConciergeRequest>>>
+    export type AdminQuoteConciergeRequestMutationBody = BodyType<ConciergeQuoteRequest>
+    export type AdminQuoteConciergeRequestMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Issue a quote; sets status to QUOTED
+ */
+export const useAdminQuoteConciergeRequest = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminQuoteConciergeRequest>>, TError,{id: string;data: BodyType<ConciergeQuoteRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminQuoteConciergeRequest>>,
+        TError,
+        {id: string;data: BodyType<ConciergeQuoteRequest>},
+        TContext
+      > => {
+      return useMutation(getAdminQuoteConciergeRequestMutationOptions(options));
+    }
+
+export const getAdminStartFulfillingConciergeRequestUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/concierge/requests/${id}/start-fulfilling`
+}
+
+/**
+ * @summary Mark as fulfilling
+ */
+export const adminStartFulfillingConciergeRequest = async (id: string, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getAdminStartFulfillingConciergeRequestUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getAdminStartFulfillingConciergeRequestMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminStartFulfillingConciergeRequest>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminStartFulfillingConciergeRequest>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['adminStartFulfillingConciergeRequest'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminStartFulfillingConciergeRequest>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  adminStartFulfillingConciergeRequest(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminStartFulfillingConciergeRequestMutationResult = NonNullable<Awaited<ReturnType<typeof adminStartFulfillingConciergeRequest>>>
+
+    export type AdminStartFulfillingConciergeRequestMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Mark as fulfilling
+ */
+export const useAdminStartFulfillingConciergeRequest = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminStartFulfillingConciergeRequest>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminStartFulfillingConciergeRequest>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getAdminStartFulfillingConciergeRequestMutationOptions(options));
+    }
+
+export const getAdminCompleteConciergeRequestUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/concierge/requests/${id}/complete`
+}
+
+/**
+ * @summary Mark as completed
+ */
+export const adminCompleteConciergeRequest = async (id: string,
+    conciergeCompleteRequest: ConciergeCompleteRequest, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getAdminCompleteConciergeRequestUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      conciergeCompleteRequest,)
+  }
+);}
+
+
+
+
+export const getAdminCompleteConciergeRequestMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminCompleteConciergeRequest>>, TError,{id: string;data: BodyType<ConciergeCompleteRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminCompleteConciergeRequest>>, TError,{id: string;data: BodyType<ConciergeCompleteRequest>}, TContext> => {
+
+const mutationKey = ['adminCompleteConciergeRequest'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminCompleteConciergeRequest>>, {id: string;data: BodyType<ConciergeCompleteRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  adminCompleteConciergeRequest(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminCompleteConciergeRequestMutationResult = NonNullable<Awaited<ReturnType<typeof adminCompleteConciergeRequest>>>
+    export type AdminCompleteConciergeRequestMutationBody = BodyType<ConciergeCompleteRequest>
+    export type AdminCompleteConciergeRequestMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Mark as completed
+ */
+export const useAdminCompleteConciergeRequest = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminCompleteConciergeRequest>>, TError,{id: string;data: BodyType<ConciergeCompleteRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminCompleteConciergeRequest>>,
+        TError,
+        {id: string;data: BodyType<ConciergeCompleteRequest>},
+        TContext
+      > => {
+      return useMutation(getAdminCompleteConciergeRequestMutationOptions(options));
+    }
+
+export const getAdminCancelRefundConciergeRequestUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/concierge/requests/${id}/cancel-refund`
+}
+
+/**
+ * @summary Cancel and refund any held funds
+ */
+export const adminCancelRefundConciergeRequest = async (id: string,
+    conciergeAdminCancelRequest: ConciergeAdminCancelRequest, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getAdminCancelRefundConciergeRequestUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      conciergeAdminCancelRequest,)
+  }
+);}
+
+
+
+
+export const getAdminCancelRefundConciergeRequestMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminCancelRefundConciergeRequest>>, TError,{id: string;data: BodyType<ConciergeAdminCancelRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminCancelRefundConciergeRequest>>, TError,{id: string;data: BodyType<ConciergeAdminCancelRequest>}, TContext> => {
+
+const mutationKey = ['adminCancelRefundConciergeRequest'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminCancelRefundConciergeRequest>>, {id: string;data: BodyType<ConciergeAdminCancelRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  adminCancelRefundConciergeRequest(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminCancelRefundConciergeRequestMutationResult = NonNullable<Awaited<ReturnType<typeof adminCancelRefundConciergeRequest>>>
+    export type AdminCancelRefundConciergeRequestMutationBody = BodyType<ConciergeAdminCancelRequest>
+    export type AdminCancelRefundConciergeRequestMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Cancel and refund any held funds
+ */
+export const useAdminCancelRefundConciergeRequest = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminCancelRefundConciergeRequest>>, TError,{id: string;data: BodyType<ConciergeAdminCancelRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminCancelRefundConciergeRequest>>,
+        TError,
+        {id: string;data: BodyType<ConciergeAdminCancelRequest>},
+        TContext
+      > => {
+      return useMutation(getAdminCancelRefundConciergeRequestMutationOptions(options));
+    }
+
+export const getListInvestPartnersUrl = () => {
+
+
+
+
+  return `/api/invest/partners`
+}
+
+/**
+ * @summary List active investment partners (public directory)
+ */
+export const listInvestPartners = async ( options?: RequestInit): Promise<InvestPartner[]> => {
+
+  return customFetch<InvestPartner[]>(getListInvestPartnersUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListInvestPartnersQueryKey = () => {
+    return [
+    `/api/invest/partners`
+    ] as const;
+    }
+
+
+export const getListInvestPartnersQueryOptions = <TData = Awaited<ReturnType<typeof listInvestPartners>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listInvestPartners>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListInvestPartnersQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listInvestPartners>>> = ({ signal }) => listInvestPartners({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listInvestPartners>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListInvestPartnersQueryResult = NonNullable<Awaited<ReturnType<typeof listInvestPartners>>>
+export type ListInvestPartnersQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List active investment partners (public directory)
+ */
+
+export function useListInvestPartners<TData = Awaited<ReturnType<typeof listInvestPartners>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listInvestPartners>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListInvestPartnersQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getAdminListInvestPartnersUrl = () => {
+
+
+
+
+  return `/api/admin/invest/partners`
+}
+
+/**
+ * @summary List all invest partners (admin)
+ */
+export const adminListInvestPartners = async ( options?: RequestInit): Promise<InvestPartner[]> => {
+
+  return customFetch<InvestPartner[]>(getAdminListInvestPartnersUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAdminListInvestPartnersQueryKey = () => {
+    return [
+    `/api/admin/invest/partners`
+    ] as const;
+    }
+
+
+export const getAdminListInvestPartnersQueryOptions = <TData = Awaited<ReturnType<typeof adminListInvestPartners>>, TError = ErrorType<ErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminListInvestPartners>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAdminListInvestPartnersQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof adminListInvestPartners>>> = ({ signal }) => adminListInvestPartners({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof adminListInvestPartners>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type AdminListInvestPartnersQueryResult = NonNullable<Awaited<ReturnType<typeof adminListInvestPartners>>>
+export type AdminListInvestPartnersQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary List all invest partners (admin)
+ */
+
+export function useAdminListInvestPartners<TData = Awaited<ReturnType<typeof adminListInvestPartners>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminListInvestPartners>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getAdminListInvestPartnersQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getAdminCreateInvestPartnerUrl = () => {
+
+
+
+
+  return `/api/admin/invest/partners`
+}
+
+/**
+ * @summary Create an invest partner
+ */
+export const adminCreateInvestPartner = async (investPartnerCreate: InvestPartnerCreate, options?: RequestInit): Promise<InvestPartner> => {
+
+  return customFetch<InvestPartner>(getAdminCreateInvestPartnerUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      investPartnerCreate,)
+  }
+);}
+
+
+
+
+export const getAdminCreateInvestPartnerMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminCreateInvestPartner>>, TError,{data: BodyType<InvestPartnerCreate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminCreateInvestPartner>>, TError,{data: BodyType<InvestPartnerCreate>}, TContext> => {
+
+const mutationKey = ['adminCreateInvestPartner'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminCreateInvestPartner>>, {data: BodyType<InvestPartnerCreate>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  adminCreateInvestPartner(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminCreateInvestPartnerMutationResult = NonNullable<Awaited<ReturnType<typeof adminCreateInvestPartner>>>
+    export type AdminCreateInvestPartnerMutationBody = BodyType<InvestPartnerCreate>
+    export type AdminCreateInvestPartnerMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Create an invest partner
+ */
+export const useAdminCreateInvestPartner = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminCreateInvestPartner>>, TError,{data: BodyType<InvestPartnerCreate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminCreateInvestPartner>>,
+        TError,
+        {data: BodyType<InvestPartnerCreate>},
+        TContext
+      > => {
+      return useMutation(getAdminCreateInvestPartnerMutationOptions(options));
+    }
+
+export const getAdminUpdateInvestPartnerUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/invest/partners/${id}`
+}
+
+/**
+ * @summary Update an invest partner
+ */
+export const adminUpdateInvestPartner = async (id: string,
+    investPartnerUpdate: InvestPartnerUpdate, options?: RequestInit): Promise<InvestPartner> => {
+
+  return customFetch<InvestPartner>(getAdminUpdateInvestPartnerUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      investPartnerUpdate,)
+  }
+);}
+
+
+
+
+export const getAdminUpdateInvestPartnerMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminUpdateInvestPartner>>, TError,{id: string;data: BodyType<InvestPartnerUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminUpdateInvestPartner>>, TError,{id: string;data: BodyType<InvestPartnerUpdate>}, TContext> => {
+
+const mutationKey = ['adminUpdateInvestPartner'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminUpdateInvestPartner>>, {id: string;data: BodyType<InvestPartnerUpdate>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  adminUpdateInvestPartner(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminUpdateInvestPartnerMutationResult = NonNullable<Awaited<ReturnType<typeof adminUpdateInvestPartner>>>
+    export type AdminUpdateInvestPartnerMutationBody = BodyType<InvestPartnerUpdate>
+    export type AdminUpdateInvestPartnerMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Update an invest partner
+ */
+export const useAdminUpdateInvestPartner = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminUpdateInvestPartner>>, TError,{id: string;data: BodyType<InvestPartnerUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminUpdateInvestPartner>>,
+        TError,
+        {id: string;data: BodyType<InvestPartnerUpdate>},
+        TContext
+      > => {
+      return useMutation(getAdminUpdateInvestPartnerMutationOptions(options));
+    }
+
+export const getAdminDeleteInvestPartnerUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/invest/partners/${id}`
+}
+
+/**
+ * @summary Delete an invest partner
+ */
+export const adminDeleteInvestPartner = async (id: string, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getAdminDeleteInvestPartnerUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getAdminDeleteInvestPartnerMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminDeleteInvestPartner>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminDeleteInvestPartner>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['adminDeleteInvestPartner'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminDeleteInvestPartner>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  adminDeleteInvestPartner(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminDeleteInvestPartnerMutationResult = NonNullable<Awaited<ReturnType<typeof adminDeleteInvestPartner>>>
+
+    export type AdminDeleteInvestPartnerMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Delete an invest partner
+ */
+export const useAdminDeleteInvestPartner = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminDeleteInvestPartner>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminDeleteInvestPartner>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getAdminDeleteInvestPartnerMutationOptions(options));
+    }
+
+export const getListMyTransfersUrl = () => {
+
+
+
+
+  return `/api/transfers`
+}
+
+/**
+ * @summary List my transfer requests
+ */
+export const listMyTransfers = async ( options?: RequestInit): Promise<TransferRequest[]> => {
+
+  return customFetch<TransferRequest[]>(getListMyTransfersUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListMyTransfersQueryKey = () => {
+    return [
+    `/api/transfers`
+    ] as const;
+    }
+
+
+export const getListMyTransfersQueryOptions = <TData = Awaited<ReturnType<typeof listMyTransfers>>, TError = ErrorType<ErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listMyTransfers>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListMyTransfersQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMyTransfers>>> = ({ signal }) => listMyTransfers({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMyTransfers>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListMyTransfersQueryResult = NonNullable<Awaited<ReturnType<typeof listMyTransfers>>>
+export type ListMyTransfersQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary List my transfer requests
+ */
+
+export function useListMyTransfers<TData = Awaited<ReturnType<typeof listMyTransfers>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listMyTransfers>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListMyTransfersQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getCreateTransferUrl = () => {
+
+
+
+
+  return `/api/transfers`
+}
+
+/**
+ * @summary Submit a new transfer request
+ */
+export const createTransfer = async (transferCreateRequest: TransferCreateRequest, options?: RequestInit): Promise<TransferRequest> => {
+
+  return customFetch<TransferRequest>(getCreateTransferUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      transferCreateRequest,)
+  }
+);}
+
+
+
+
+export const getCreateTransferMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createTransfer>>, TError,{data: BodyType<TransferCreateRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createTransfer>>, TError,{data: BodyType<TransferCreateRequest>}, TContext> => {
+
+const mutationKey = ['createTransfer'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createTransfer>>, {data: BodyType<TransferCreateRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createTransfer(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateTransferMutationResult = NonNullable<Awaited<ReturnType<typeof createTransfer>>>
+    export type CreateTransferMutationBody = BodyType<TransferCreateRequest>
+    export type CreateTransferMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Submit a new transfer request
+ */
+export const useCreateTransfer = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createTransfer>>, TError,{data: BodyType<TransferCreateRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createTransfer>>,
+        TError,
+        {data: BodyType<TransferCreateRequest>},
+        TContext
+      > => {
+      return useMutation(getCreateTransferMutationOptions(options));
+    }
+
+export const getGetTransferUrl = (id: string,) => {
+
+
+
+
+  return `/api/transfers/${id}`
+}
+
+/**
+ * @summary Get one of my transfer requests
+ */
+export const getTransfer = async (id: string, options?: RequestInit): Promise<TransferRequest> => {
+
+  return customFetch<TransferRequest>(getGetTransferUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetTransferQueryKey = (id: string,) => {
+    return [
+    `/api/transfers/${id}`
+    ] as const;
+    }
+
+
+export const getGetTransferQueryOptions = <TData = Awaited<ReturnType<typeof getTransfer>>, TError = ErrorType<ErrorResponse>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTransfer>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetTransferQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getTransfer>>> = ({ signal }) => getTransfer(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getTransfer>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetTransferQueryResult = NonNullable<Awaited<ReturnType<typeof getTransfer>>>
+export type GetTransferQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Get one of my transfer requests
+ */
+
+export function useGetTransfer<TData = Awaited<ReturnType<typeof getTransfer>>, TError = ErrorType<ErrorResponse>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTransfer>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetTransferQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getAcceptTransferQuoteUrl = (id: string,) => {
+
+
+
+
+  return `/api/transfers/${id}/accept-quote`
+}
+
+/**
+ * @summary Accept quote; funds are held from source wallet
+ */
+export const acceptTransferQuote = async (id: string, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getAcceptTransferQuoteUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getAcceptTransferQuoteMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof acceptTransferQuote>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof acceptTransferQuote>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['acceptTransferQuote'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof acceptTransferQuote>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  acceptTransferQuote(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AcceptTransferQuoteMutationResult = NonNullable<Awaited<ReturnType<typeof acceptTransferQuote>>>
+
+    export type AcceptTransferQuoteMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Accept quote; funds are held from source wallet
+ */
+export const useAcceptTransferQuote = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof acceptTransferQuote>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof acceptTransferQuote>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getAcceptTransferQuoteMutationOptions(options));
+    }
+
+export const getCancelMyTransferUrl = (id: string,) => {
+
+
+
+
+  return `/api/transfers/${id}/cancel`
+}
+
+/**
+ * @summary User cancels before payment
+ */
+export const cancelMyTransfer = async (id: string, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getCancelMyTransferUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getCancelMyTransferMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelMyTransfer>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof cancelMyTransfer>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['cancelMyTransfer'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancelMyTransfer>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  cancelMyTransfer(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CancelMyTransferMutationResult = NonNullable<Awaited<ReturnType<typeof cancelMyTransfer>>>
+
+    export type CancelMyTransferMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary User cancels before payment
+ */
+export const useCancelMyTransfer = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelMyTransfer>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof cancelMyTransfer>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getCancelMyTransferMutationOptions(options));
+    }
+
+export const getAdminListTransfersUrl = (params?: AdminListTransfersParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/transfers?${stringifiedParams}` : `/api/admin/transfers`
+}
+
+/**
+ * @summary List all transfer requests
+ */
+export const adminListTransfers = async (params?: AdminListTransfersParams, options?: RequestInit): Promise<TransferAdminRequest[]> => {
+
+  return customFetch<TransferAdminRequest[]>(getAdminListTransfersUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAdminListTransfersQueryKey = (params?: AdminListTransfersParams,) => {
+    return [
+    `/api/admin/transfers`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getAdminListTransfersQueryOptions = <TData = Awaited<ReturnType<typeof adminListTransfers>>, TError = ErrorType<ErrorResponse>>(params?: AdminListTransfersParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminListTransfers>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAdminListTransfersQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof adminListTransfers>>> = ({ signal }) => adminListTransfers(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof adminListTransfers>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type AdminListTransfersQueryResult = NonNullable<Awaited<ReturnType<typeof adminListTransfers>>>
+export type AdminListTransfersQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary List all transfer requests
+ */
+
+export function useAdminListTransfers<TData = Awaited<ReturnType<typeof adminListTransfers>>, TError = ErrorType<ErrorResponse>>(
+ params?: AdminListTransfersParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminListTransfers>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getAdminListTransfersQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getAdminGetTransferUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/transfers/${id}`
+}
+
+/**
+ * @summary Get transfer detail (admin view)
+ */
+export const adminGetTransfer = async (id: string, options?: RequestInit): Promise<TransferAdminRequest> => {
+
+  return customFetch<TransferAdminRequest>(getAdminGetTransferUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAdminGetTransferQueryKey = (id: string,) => {
+    return [
+    `/api/admin/transfers/${id}`
+    ] as const;
+    }
+
+
+export const getAdminGetTransferQueryOptions = <TData = Awaited<ReturnType<typeof adminGetTransfer>>, TError = ErrorType<ErrorResponse>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminGetTransfer>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAdminGetTransferQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof adminGetTransfer>>> = ({ signal }) => adminGetTransfer(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof adminGetTransfer>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type AdminGetTransferQueryResult = NonNullable<Awaited<ReturnType<typeof adminGetTransfer>>>
+export type AdminGetTransferQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Get transfer detail (admin view)
+ */
+
+export function useAdminGetTransfer<TData = Awaited<ReturnType<typeof adminGetTransfer>>, TError = ErrorType<ErrorResponse>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminGetTransfer>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getAdminGetTransferQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getAdminStartTransferReviewUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/transfers/${id}/start-review`
+}
+
+/**
+ * @summary Move NEW to REVIEWING
+ */
+export const adminStartTransferReview = async (id: string, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getAdminStartTransferReviewUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getAdminStartTransferReviewMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminStartTransferReview>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminStartTransferReview>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['adminStartTransferReview'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminStartTransferReview>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  adminStartTransferReview(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminStartTransferReviewMutationResult = NonNullable<Awaited<ReturnType<typeof adminStartTransferReview>>>
+
+    export type AdminStartTransferReviewMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Move NEW to REVIEWING
+ */
+export const useAdminStartTransferReview = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminStartTransferReview>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminStartTransferReview>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getAdminStartTransferReviewMutationOptions(options));
+    }
+
+export const getAdminQuoteTransferUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/transfers/${id}/quote`
+}
+
+/**
+ * @summary Set fee & total, move to QUOTED
+ */
+export const adminQuoteTransfer = async (id: string,
+    transferQuoteRequest: TransferQuoteRequest, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getAdminQuoteTransferUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      transferQuoteRequest,)
+  }
+);}
+
+
+
+
+export const getAdminQuoteTransferMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminQuoteTransfer>>, TError,{id: string;data: BodyType<TransferQuoteRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminQuoteTransfer>>, TError,{id: string;data: BodyType<TransferQuoteRequest>}, TContext> => {
+
+const mutationKey = ['adminQuoteTransfer'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminQuoteTransfer>>, {id: string;data: BodyType<TransferQuoteRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  adminQuoteTransfer(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminQuoteTransferMutationResult = NonNullable<Awaited<ReturnType<typeof adminQuoteTransfer>>>
+    export type AdminQuoteTransferMutationBody = BodyType<TransferQuoteRequest>
+    export type AdminQuoteTransferMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Set fee & total, move to QUOTED
+ */
+export const useAdminQuoteTransfer = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminQuoteTransfer>>, TError,{id: string;data: BodyType<TransferQuoteRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminQuoteTransfer>>,
+        TError,
+        {id: string;data: BodyType<TransferQuoteRequest>},
+        TContext
+      > => {
+      return useMutation(getAdminQuoteTransferMutationOptions(options));
+    }
+
+export const getAdminStartTransferProcessingUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/transfers/${id}/start-processing`
+}
+
+/**
+ * @summary PAID_HOLDING → PROCESSING
+ */
+export const adminStartTransferProcessing = async (id: string, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getAdminStartTransferProcessingUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getAdminStartTransferProcessingMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminStartTransferProcessing>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminStartTransferProcessing>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['adminStartTransferProcessing'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminStartTransferProcessing>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  adminStartTransferProcessing(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminStartTransferProcessingMutationResult = NonNullable<Awaited<ReturnType<typeof adminStartTransferProcessing>>>
+
+    export type AdminStartTransferProcessingMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary PAID_HOLDING → PROCESSING
+ */
+export const useAdminStartTransferProcessing = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminStartTransferProcessing>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminStartTransferProcessing>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getAdminStartTransferProcessingMutationOptions(options));
+    }
+
+export const getAdminCompleteTransferUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/transfers/${id}/complete`
+}
+
+/**
+ * @summary Mark completed with fulfillment reference
+ */
+export const adminCompleteTransfer = async (id: string,
+    transferCompleteRequest: TransferCompleteRequest, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getAdminCompleteTransferUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      transferCompleteRequest,)
+  }
+);}
+
+
+
+
+export const getAdminCompleteTransferMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminCompleteTransfer>>, TError,{id: string;data: BodyType<TransferCompleteRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminCompleteTransfer>>, TError,{id: string;data: BodyType<TransferCompleteRequest>}, TContext> => {
+
+const mutationKey = ['adminCompleteTransfer'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminCompleteTransfer>>, {id: string;data: BodyType<TransferCompleteRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  adminCompleteTransfer(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminCompleteTransferMutationResult = NonNullable<Awaited<ReturnType<typeof adminCompleteTransfer>>>
+    export type AdminCompleteTransferMutationBody = BodyType<TransferCompleteRequest>
+    export type AdminCompleteTransferMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Mark completed with fulfillment reference
+ */
+export const useAdminCompleteTransfer = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminCompleteTransfer>>, TError,{id: string;data: BodyType<TransferCompleteRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminCompleteTransfer>>,
+        TError,
+        {id: string;data: BodyType<TransferCompleteRequest>},
+        TContext
+      > => {
+      return useMutation(getAdminCompleteTransferMutationOptions(options));
+    }
+
+export const getAdminRejectTransferUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/transfers/${id}/reject`
+}
+
+/**
+ * @summary Reject and refund held funds
+ */
+export const adminRejectTransfer = async (id: string,
+    transferRejectRequest: TransferRejectRequest, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getAdminRejectTransferUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      transferRejectRequest,)
+  }
+);}
+
+
+
+
+export const getAdminRejectTransferMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminRejectTransfer>>, TError,{id: string;data: BodyType<TransferRejectRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminRejectTransfer>>, TError,{id: string;data: BodyType<TransferRejectRequest>}, TContext> => {
+
+const mutationKey = ['adminRejectTransfer'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminRejectTransfer>>, {id: string;data: BodyType<TransferRejectRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  adminRejectTransfer(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminRejectTransferMutationResult = NonNullable<Awaited<ReturnType<typeof adminRejectTransfer>>>
+    export type AdminRejectTransferMutationBody = BodyType<TransferRejectRequest>
+    export type AdminRejectTransferMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Reject and refund held funds
+ */
+export const useAdminRejectTransfer = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminRejectTransfer>>, TError,{id: string;data: BodyType<TransferRejectRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminRejectTransfer>>,
+        TError,
+        {id: string;data: BodyType<TransferRejectRequest>},
+        TContext
+      > => {
+      return useMutation(getAdminRejectTransferMutationOptions(options));
+    }
+
+export const getListMyCardsUrl = () => {
+
+
+
+
+  return `/api/cards`
+}
+
+/**
+ * @summary List my card applications
+ */
+export const listMyCards = async ( options?: RequestInit): Promise<CardApplication[]> => {
+
+  return customFetch<CardApplication[]>(getListMyCardsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListMyCardsQueryKey = () => {
+    return [
+    `/api/cards`
+    ] as const;
+    }
+
+
+export const getListMyCardsQueryOptions = <TData = Awaited<ReturnType<typeof listMyCards>>, TError = ErrorType<ErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listMyCards>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListMyCardsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMyCards>>> = ({ signal }) => listMyCards({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMyCards>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListMyCardsQueryResult = NonNullable<Awaited<ReturnType<typeof listMyCards>>>
+export type ListMyCardsQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary List my card applications
+ */
+
+export function useListMyCards<TData = Awaited<ReturnType<typeof listMyCards>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listMyCards>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListMyCardsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getCreateCardUrl = () => {
+
+
+
+
+  return `/api/cards`
+}
+
+/**
+ * @summary Apply for a new Vorta card
+ */
+export const createCard = async (cardCreateRequest: CardCreateRequest, options?: RequestInit): Promise<CardApplication> => {
+
+  return customFetch<CardApplication>(getCreateCardUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      cardCreateRequest,)
+  }
+);}
+
+
+
+
+export const getCreateCardMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCard>>, TError,{data: BodyType<CardCreateRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createCard>>, TError,{data: BodyType<CardCreateRequest>}, TContext> => {
+
+const mutationKey = ['createCard'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createCard>>, {data: BodyType<CardCreateRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createCard(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateCardMutationResult = NonNullable<Awaited<ReturnType<typeof createCard>>>
+    export type CreateCardMutationBody = BodyType<CardCreateRequest>
+    export type CreateCardMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Apply for a new Vorta card
+ */
+export const useCreateCard = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCard>>, TError,{data: BodyType<CardCreateRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createCard>>,
+        TError,
+        {data: BodyType<CardCreateRequest>},
+        TContext
+      > => {
+      return useMutation(getCreateCardMutationOptions(options));
+    }
+
+export const getReportCardLostUrl = (id: string,) => {
+
+
+
+
+  return `/api/cards/${id}/report-lost`
+}
+
+/**
+ * @summary Report card lost or stolen; card is suspended
+ */
+export const reportCardLost = async (id: string, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getReportCardLostUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getReportCardLostMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reportCardLost>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reportCardLost>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['reportCardLost'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reportCardLost>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  reportCardLost(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReportCardLostMutationResult = NonNullable<Awaited<ReturnType<typeof reportCardLost>>>
+
+    export type ReportCardLostMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Report card lost or stolen; card is suspended
+ */
+export const useReportCardLost = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reportCardLost>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof reportCardLost>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getReportCardLostMutationOptions(options));
+    }
+
+export const getAdminListCardsUrl = (params?: AdminListCardsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/cards?${stringifiedParams}` : `/api/admin/cards`
+}
+
+/**
+ * @summary List all card applications
+ */
+export const adminListCards = async (params?: AdminListCardsParams, options?: RequestInit): Promise<CardAdminApplication[]> => {
+
+  return customFetch<CardAdminApplication[]>(getAdminListCardsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAdminListCardsQueryKey = (params?: AdminListCardsParams,) => {
+    return [
+    `/api/admin/cards`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getAdminListCardsQueryOptions = <TData = Awaited<ReturnType<typeof adminListCards>>, TError = ErrorType<ErrorResponse>>(params?: AdminListCardsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminListCards>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAdminListCardsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof adminListCards>>> = ({ signal }) => adminListCards(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof adminListCards>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type AdminListCardsQueryResult = NonNullable<Awaited<ReturnType<typeof adminListCards>>>
+export type AdminListCardsQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary List all card applications
+ */
+
+export function useAdminListCards<TData = Awaited<ReturnType<typeof adminListCards>>, TError = ErrorType<ErrorResponse>>(
+ params?: AdminListCardsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminListCards>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getAdminListCardsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getAdminGetCardUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/cards/${id}`
+}
+
+/**
+ * @summary Get card application detail
+ */
+export const adminGetCard = async (id: string, options?: RequestInit): Promise<CardAdminApplication> => {
+
+  return customFetch<CardAdminApplication>(getAdminGetCardUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAdminGetCardQueryKey = (id: string,) => {
+    return [
+    `/api/admin/cards/${id}`
+    ] as const;
+    }
+
+
+export const getAdminGetCardQueryOptions = <TData = Awaited<ReturnType<typeof adminGetCard>>, TError = ErrorType<ErrorResponse>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminGetCard>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAdminGetCardQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof adminGetCard>>> = ({ signal }) => adminGetCard(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof adminGetCard>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type AdminGetCardQueryResult = NonNullable<Awaited<ReturnType<typeof adminGetCard>>>
+export type AdminGetCardQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Get card application detail
+ */
+
+export function useAdminGetCard<TData = Awaited<ReturnType<typeof adminGetCard>>, TError = ErrorType<ErrorResponse>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminGetCard>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getAdminGetCardQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getAdminApproveCardUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/cards/${id}/approve`
+}
+
+/**
+ * @summary Approve card application with partner card details
+ */
+export const adminApproveCard = async (id: string,
+    cardApproveRequest: CardApproveRequest, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getAdminApproveCardUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      cardApproveRequest,)
+  }
+);}
+
+
+
+
+export const getAdminApproveCardMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminApproveCard>>, TError,{id: string;data: BodyType<CardApproveRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminApproveCard>>, TError,{id: string;data: BodyType<CardApproveRequest>}, TContext> => {
+
+const mutationKey = ['adminApproveCard'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminApproveCard>>, {id: string;data: BodyType<CardApproveRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  adminApproveCard(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminApproveCardMutationResult = NonNullable<Awaited<ReturnType<typeof adminApproveCard>>>
+    export type AdminApproveCardMutationBody = BodyType<CardApproveRequest>
+    export type AdminApproveCardMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Approve card application with partner card details
+ */
+export const useAdminApproveCard = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminApproveCard>>, TError,{id: string;data: BodyType<CardApproveRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminApproveCard>>,
+        TError,
+        {id: string;data: BodyType<CardApproveRequest>},
+        TContext
+      > => {
+      return useMutation(getAdminApproveCardMutationOptions(options));
+    }
+
+export const getAdminDeclineCardUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/cards/${id}/decline`
+}
+
+/**
+ * @summary Decline card application with reason
+ */
+export const adminDeclineCard = async (id: string,
+    cardDeclineRequest: CardDeclineRequest, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getAdminDeclineCardUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      cardDeclineRequest,)
+  }
+);}
+
+
+
+
+export const getAdminDeclineCardMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminDeclineCard>>, TError,{id: string;data: BodyType<CardDeclineRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminDeclineCard>>, TError,{id: string;data: BodyType<CardDeclineRequest>}, TContext> => {
+
+const mutationKey = ['adminDeclineCard'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminDeclineCard>>, {id: string;data: BodyType<CardDeclineRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  adminDeclineCard(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminDeclineCardMutationResult = NonNullable<Awaited<ReturnType<typeof adminDeclineCard>>>
+    export type AdminDeclineCardMutationBody = BodyType<CardDeclineRequest>
+    export type AdminDeclineCardMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Decline card application with reason
+ */
+export const useAdminDeclineCard = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminDeclineCard>>, TError,{id: string;data: BodyType<CardDeclineRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminDeclineCard>>,
+        TError,
+        {id: string;data: BodyType<CardDeclineRequest>},
+        TContext
+      > => {
+      return useMutation(getAdminDeclineCardMutationOptions(options));
+    }
+
+export const getAdminMarkCardShippedUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/cards/${id}/mark-shipped`
+}
+
+/**
+ * @summary Mark approved card as shipped
+ */
+export const adminMarkCardShipped = async (id: string, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getAdminMarkCardShippedUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getAdminMarkCardShippedMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminMarkCardShipped>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminMarkCardShipped>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['adminMarkCardShipped'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminMarkCardShipped>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  adminMarkCardShipped(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminMarkCardShippedMutationResult = NonNullable<Awaited<ReturnType<typeof adminMarkCardShipped>>>
+
+    export type AdminMarkCardShippedMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Mark approved card as shipped
+ */
+export const useAdminMarkCardShipped = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminMarkCardShipped>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminMarkCardShipped>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getAdminMarkCardShippedMutationOptions(options));
+    }
+
+export const getAdminActivateCardUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/cards/${id}/activate`
+}
+
+/**
+ * @summary Activate card after confirming delivery
+ */
+export const adminActivateCard = async (id: string, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getAdminActivateCardUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getAdminActivateCardMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminActivateCard>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminActivateCard>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['adminActivateCard'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminActivateCard>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  adminActivateCard(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminActivateCardMutationResult = NonNullable<Awaited<ReturnType<typeof adminActivateCard>>>
+
+    export type AdminActivateCardMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Activate card after confirming delivery
+ */
+export const useAdminActivateCard = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminActivateCard>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminActivateCard>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getAdminActivateCardMutationOptions(options));
+    }
+
+export const getAdminCloseCardUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/cards/${id}/close`
+}
+
+/**
+ * @summary Permanently close card with reason
+ */
+export const adminCloseCard = async (id: string,
+    cardCloseRequest: CardCloseRequest, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getAdminCloseCardUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      cardCloseRequest,)
+  }
+);}
+
+
+
+
+export const getAdminCloseCardMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminCloseCard>>, TError,{id: string;data: BodyType<CardCloseRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminCloseCard>>, TError,{id: string;data: BodyType<CardCloseRequest>}, TContext> => {
+
+const mutationKey = ['adminCloseCard'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminCloseCard>>, {id: string;data: BodyType<CardCloseRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  adminCloseCard(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminCloseCardMutationResult = NonNullable<Awaited<ReturnType<typeof adminCloseCard>>>
+    export type AdminCloseCardMutationBody = BodyType<CardCloseRequest>
+    export type AdminCloseCardMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Permanently close card with reason
+ */
+export const useAdminCloseCard = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminCloseCard>>, TError,{id: string;data: BodyType<CardCloseRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminCloseCard>>,
+        TError,
+        {id: string;data: BodyType<CardCloseRequest>},
+        TContext
+      > => {
+      return useMutation(getAdminCloseCardMutationOptions(options));
+    }
 

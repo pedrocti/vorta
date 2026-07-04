@@ -1,226 +1,167 @@
 import { useState } from "react";
+import { useLocation } from "wouter";
 import { format } from "date-fns";
-import { FileCheck, ExternalLink, Loader2, Check, X } from "lucide-react";
-import { toast } from "sonner";
-import { useGetAdminKycQueue, useReviewKycDocument, getGetAdminKycQueueQueryKey } from "@workspace/api-client-react";
-import { useQueryClient } from "@tanstack/react-query";
-import { PageHeader } from "@/components/shared/PageHeader";
-import { StatusBadge } from "@/components/shared/StatusBadge";
-import { EmptyState } from "@/components/shared/EmptyState";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  Inbox, ShieldCheck, ShieldAlert, Clock, ArrowRight, Users, FileCheck,
+} from "lucide-react";
+import {
+  useAdminListKycProfileQueue,
+  getAdminListKycProfileQueueQueryKey,
+} from "@workspace/api-client-react";
+import type { KycProfileQueueEntry } from "@workspace/api-client-react";
+import { PageHeader } from "@/components/shared/PageHeader";
+import { EmptyState } from "@/components/shared/EmptyState";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 
-const docTypeLabels: Record<string, string> = {
-  ID_FRONT: "ID Card (Front)",
-  ID_BACK: "ID Card (Back)",
-  PROOF_OF_ADDRESS: "Proof of Address",
-  SELFIE: "Selfie",
-};
+type StatusFilter = "SUBMITTED" | "APPROVED" | "REJECTED" | "DRAFT" | "ALL";
+
+const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
+  { value: "SUBMITTED", label: "Pending review" },
+  { value: "APPROVED",  label: "Approved" },
+  { value: "REJECTED",  label: "Rejected" },
+  { value: "DRAFT",     label: "Draft (in progress)" },
+  { value: "ALL",       label: "All statuses" },
+];
 
 export default function AdminKyc() {
-  const queryClient = useQueryClient();
-  const [page, setPage] = useState(1);
-  const [status, setStatus] = useState("PENDING");
-  
-  const [reviewDialogOpen, setReviewDialogOpen] = useState(false);
-  const [selectedDoc, setSelectedDoc] = useState<any>(null);
-  const [reviewNotes, setReviewNotes] = useState("");
-  const [reviewStatus, setReviewStatus] = useState<"APPROVED" | "REJECTED" | null>(null);
+  const [, setLocation] = useLocation();
+  const [status, setStatus] = useState<StatusFilter>("SUBMITTED");
 
-  const { data, isLoading } = useGetAdminKycQueue({
-    page,
-    limit: 20,
-    ...(status !== "ALL" && { status }),
-  });
+  const { data: entries, isLoading } = useAdminListKycProfileQueue(
+    { status },
+    { query: { queryKey: getAdminListKycProfileQueueQueryKey({ status }), refetchInterval: 30000 } },
+  );
 
-  const reviewMut = useReviewKycDocument();
-
-  const handleReviewSubmit = () => {
-    if (!selectedDoc || !reviewStatus) return;
-    
-    reviewMut.mutate({
-      id: selectedDoc.id,
-      data: {
-        status: reviewStatus,
-        reviewNotes: reviewNotes || undefined,
-      }
-    }, {
-      onSuccess: () => {
-        toast.success(`Document ${reviewStatus.toLowerCase()} successfully`);
-        setReviewDialogOpen(false);
-        setReviewNotes("");
-        setReviewStatus(null);
-        setSelectedDoc(null);
-        queryClient.invalidateQueries({ queryKey: getGetAdminKycQueueQueryKey() });
-      },
-      onError: (err: any) => {
-        toast.error(err.message || "Failed to submit review");
-      }
-    });
-  };
-
-  const openReviewDialog = (doc: any, action: "APPROVED" | "REJECTED") => {
-    setSelectedDoc(doc);
-    setReviewStatus(action);
-    setReviewNotes("");
-    setReviewDialogOpen(true);
-  };
+  const submittedCount = entries?.length ?? 0;
 
   return (
     <div className="space-y-6 page-enter">
-      <PageHeader 
-        title="KYC Queue" 
-        description="Review and process user verification documents."
+      <PageHeader
+        title="KYC Review Queue"
+        description="Review verification submissions from users. Each row shows a full submission."
       />
 
-      <div className="flex flex-col sm:flex-row gap-4 mb-6">
-        <Select value={status} onValueChange={(v) => { setStatus(v); setPage(1); }}>
-          <SelectTrigger className="w-[180px] bg-card border-border">
-            <SelectValue placeholder="Status" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="ALL">All Documents</SelectItem>
-            <SelectItem value="PENDING">Pending Review</SelectItem>
-            <SelectItem value="APPROVED">Approved</SelectItem>
-            <SelectItem value="REJECTED">Rejected</SelectItem>
-          </SelectContent>
-        </Select>
+      {/* Filter + counts */}
+      <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3">
+          <Select value={status} onValueChange={(v) => setStatus(v as StatusFilter)}>
+            <SelectTrigger className="w-[220px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {STATUS_OPTIONS.map((o) => (
+                <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <div className="text-xs text-muted-foreground">
+            {isLoading ? "…" : `${submittedCount} ${submittedCount === 1 ? "user" : "users"}`}
+          </div>
+        </div>
       </div>
 
       {isLoading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {[...Array(4)].map((_, i) => (
-            <Skeleton key={i} className="h-48 rounded-xl" />
-          ))}
+        <div className="space-y-3">
+          {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-24 w-full rounded-xl" />)}
         </div>
-      ) : data?.documents.length === 0 ? (
+      ) : !entries || entries.length === 0 ? (
         <Card className="bg-card/50 backdrop-blur-sm border-border/50">
           <CardContent className="p-0">
-            <EmptyState 
-              icon={FileCheck}
-              title="Queue is empty"
-              description="There are no documents matching the current filter."
-              className="border-0 rounded-none bg-transparent py-24"
+            <EmptyState
+              icon={status === "SUBMITTED" ? Inbox : Users}
+              title={status === "SUBMITTED" ? "Nothing to review" : "No users in this bucket"}
+              description={
+                status === "SUBMITTED"
+                  ? "New KYC submissions will appear here for review."
+                  : "Try a different status filter."
+              }
+              className="border-0 rounded-none bg-transparent"
             />
           </CardContent>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {data?.documents.map((doc) => (
-            <Card key={doc.id} className="bg-card/50 border-border/50 overflow-hidden flex flex-col">
-              <CardHeader className="pb-3 border-b border-border/50">
-                <div className="flex justify-between items-start">
-                  <div>
-                    <CardTitle className="text-base">{docTypeLabels[doc.documentType]}</CardTitle>
-                    <CardDescription className="text-xs mt-1">User ID: {doc.userId.substring(0, 8)}...</CardDescription>
-                  </div>
-                  <StatusBadge status={doc.status} />
-                </div>
-              </CardHeader>
-              <CardContent className="p-4 flex-1 flex flex-col">
-                <div className="mb-4">
-                  <p className="text-xs text-muted-foreground mb-1">Submitted</p>
-                  <p className="text-sm font-medium">{format(new Date(doc.createdAt), "MMM d, yyyy h:mm a")}</p>
-                </div>
-                
-                <div className="bg-secondary/50 rounded p-3 mb-4 flex items-center justify-between">
-                  <span className="text-sm font-medium">Document File</span>
-                  <a href={doc.fileUrl} target="_blank" rel="noreferrer" className="text-primary hover:underline text-xs flex items-center gap-1">
-                    View <ExternalLink className="w-3 h-3" />
-                  </a>
-                </div>
-                
-                {doc.reviewNotes && (
-                  <div className="bg-muted p-3 rounded mb-4 text-sm">
-                    <span className="font-semibold block mb-1">Review Notes:</span>
-                    {doc.reviewNotes}
-                  </div>
-                )}
-                
-                <div className="mt-auto pt-4 flex gap-2">
-                  {doc.status === 'PENDING' && (
-                    <>
-                      <Button variant="outline" className="flex-1 text-danger border-danger/50 hover:bg-danger/10 hover:text-danger" onClick={() => openReviewDialog(doc, "REJECTED")}>
-                        <X className="w-4 h-4 mr-2" /> Reject
-                      </Button>
-                      <Button className="flex-1 bg-success text-success-foreground hover:bg-success/90" onClick={() => openReviewDialog(doc, "APPROVED")}>
-                        <Check className="w-4 h-4 mr-2" /> Approve
-                      </Button>
-                    </>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+        <div className="space-y-3">
+          {entries.map((e) => <QueueRow key={e.profileId} entry={e} onOpen={() => setLocation(`/admin/kyc/${e.userId}`)} />)}
         </div>
       )}
-      
-      {data && data.total > data.limit && (
-        <div className="flex justify-center items-center gap-4 mt-6">
-          <Button 
-            variant="outline" 
-            size="sm" 
-            onClick={() => setPage(p => Math.max(1, p - 1))}
-            disabled={page === 1}
-          >
-            Previous
-          </Button>
-          <span className="text-sm text-muted-foreground">
-            Page {page} of {Math.ceil(data.total / data.limit)}
-          </span>
-          <Button 
-            variant="outline" 
-            size="sm" 
-            onClick={() => setPage(p => p + 1)}
-            disabled={page >= Math.ceil(data.total / data.limit)}
-          >
-            Next
-          </Button>
-        </div>
-      )}
-
-      <Dialog open={reviewDialogOpen} onOpenChange={setReviewDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{reviewStatus === 'APPROVED' ? 'Approve' : 'Reject'} Document</DialogTitle>
-            <DialogDescription>
-              {reviewStatus === 'APPROVED' 
-                ? 'Are you sure you want to approve this document? This will update the user\'s KYC status.'
-                : 'Please provide a reason for rejection. This will be shown to the user.'}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="py-4">
-            <Input 
-              placeholder={reviewStatus === 'REJECTED' ? "Required: Reason for rejection" : "Optional: Internal notes"} 
-              value={reviewNotes}
-              onChange={(e) => setReviewNotes(e.target.value)}
-            />
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setReviewDialogOpen(false)}>Cancel</Button>
-            <Button 
-              variant={reviewStatus === 'APPROVED' ? "default" : "destructive"}
-              className={reviewStatus === 'APPROVED' ? "bg-success text-success-foreground hover:bg-success/90" : ""}
-              onClick={handleReviewSubmit}
-              disabled={reviewMut.isPending || (reviewStatus === 'REJECTED' && !reviewNotes)}
-            >
-              {reviewMut.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-              {reviewStatus === 'APPROVED' ? 'Confirm Approval' : 'Confirm Rejection'}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
+  );
+}
+
+function QueueRow({ entry, onOpen }: { entry: KycProfileQueueEntry; onOpen: () => void }) {
+  const statusConfig = {
+    DRAFT:     { icon: Clock,        label: "In progress",  cls: "bg-secondary/40 text-muted-foreground border-border/50" },
+    SUBMITTED: { icon: Clock,        label: "Pending",      cls: "bg-warning/10 text-warning border-warning/30" },
+    APPROVED:  { icon: ShieldCheck,  label: "Approved",     cls: "bg-success/10 text-success border-success/30" },
+    REJECTED:  { icon: ShieldAlert,  label: "Rejected",     cls: "bg-danger/10 text-danger border-danger/30" },
+  }[entry.profileStatus];
+  const StatusIcon = statusConfig.icon;
+
+  const screeningPassed = entry.screeningResult === "PASS";
+  const screeningNeedsReview = entry.screeningResult === "REVIEW" || entry.screeningResult === "FAIL";
+
+  return (
+    <button
+      onClick={onOpen}
+      className="w-full text-left rounded-xl bg-card/50 backdrop-blur-sm border border-border/50 hover:border-border hover:bg-card transition-all group"
+    >
+      <div className="p-4 sm:p-5">
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2 mb-1 flex-wrap">
+              <span className={cn(
+                "inline-flex items-center gap-1 text-[10px] uppercase tracking-[0.1em] px-2 py-0.5 rounded-full border font-medium",
+                statusConfig.cls,
+              )}>
+                <StatusIcon className="w-3 h-3" />
+                {statusConfig.label}
+              </span>
+              {screeningPassed && (
+                <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-[0.1em] px-2 py-0.5 rounded-full bg-success/10 text-success border border-success/30 font-medium">
+                  <ShieldCheck className="w-3 h-3" /> Screening PASS
+                </span>
+              )}
+              {screeningNeedsReview && (
+                <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-[0.1em] px-2 py-0.5 rounded-full bg-warning/10 text-warning border border-warning/30 font-medium">
+                  <ShieldAlert className="w-3 h-3" /> Screening: {entry.screeningResult}
+                </span>
+              )}
+              {entry.primaryTaxResidency && (
+                <span className="inline-flex items-center text-[10px] uppercase tracking-[0.1em] px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/30 font-medium">
+                  {entry.primaryTaxResidency}
+                </span>
+              )}
+            </div>
+            <div className="text-sm font-semibold tracking-tight truncate">
+              {entry.legalName || entry.userName || entry.userEmail}
+            </div>
+            <div className="text-xs text-muted-foreground truncate">
+              {entry.userEmail}
+              {entry.countryOfResidence && <> · {entry.countryOfResidence}</>}
+            </div>
+
+            <div className="flex items-center gap-4 mt-3 text-[11px] text-muted-foreground">
+              <span className="flex items-center gap-1">
+                <FileCheck className="w-3 h-3" />
+                {entry.documentCount}/4 docs
+              </span>
+              {entry.submittedAt && (
+                <span className="flex items-center gap-1">
+                  <Clock className="w-3 h-3" />
+                  {format(new Date(entry.submittedAt), "MMM d 'at' HH:mm")}
+                </span>
+              )}
+            </div>
+          </div>
+          <div className="hidden sm:flex items-center text-xs text-muted-foreground group-hover:text-primary transition-colors shrink-0 self-center">
+            Review <ArrowRight className="w-3.5 h-3.5 ml-1" />
+          </div>
+        </div>
+      </div>
+    </button>
   );
 }

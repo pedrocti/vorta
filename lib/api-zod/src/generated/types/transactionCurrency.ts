@@ -11,7 +11,7 @@ export type TransactionCurrency = typeof TransactionCurrency[keyof typeof Transa
 
 export const TransactionCurrency = {
   USDT: 'USDT',
-  NGN: 'NGN',
+  EUR: 'EUR',
   USD: 'USD',
   GBP: 'GBP',
 } as const;
