@@ -1,117 +1,139 @@
 import { useState } from "react";
 import { Link } from "wouter";
-import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2, ArrowLeft, MailCheck } from "lucide-react";
-import { toast } from "sonner";
-import { motion } from "framer-motion";
+import { z } from "zod";
+import { Loader2, ArrowLeft, CheckCircle2, Mail } from "lucide-react";
 import { useForgotPassword } from "@workspace/api-client-react";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { VortaLogo } from "@/components/shared/VortaLogo";
+import { FormError } from "@/components/auth/FormError";
 
-const forgotSchema = z.object({
-  email: z.string().email("Please enter a valid email address"),
+const schema = z.object({
+  email: z.string().email("Enter a valid email address"),
 });
-
-type ForgotFormValues = z.infer<typeof forgotSchema>;
+type Values = z.infer<typeof schema>;
 
 export default function ForgotPassword() {
-  const [isSubmitted, setIsSubmitted] = useState(false);
-  const forgotMut = useForgotPassword();
+  const resetMut = useForgotPassword();
+  const [apiError, setApiError] = useState<string | null>(null);
+  const [submittedEmail, setSubmittedEmail] = useState<string | null>(null);
 
-  const form = useForm<ForgotFormValues>({
-    resolver: zodResolver(forgotSchema),
-    defaultValues: {
-      email: "",
-    },
+  const form = useForm<Values>({
+    resolver: zodResolver(schema),
+    defaultValues: { email: "" },
   });
 
-  const onSubmit = (data: ForgotFormValues) => {
-    forgotMut.mutate(
-      { data },
+  const onSubmit = (values: Values) => {
+    setApiError(null);
+    resetMut.mutate(
+      { data: values },
       {
-        onSuccess: () => {
-          setIsSubmitted(true);
-        },
-        onError: (err: any) => {
-          toast.error(err.message || "Failed to send reset link");
+        onSuccess: () => setSubmittedEmail(values.email),
+        onError: (err: unknown) => {
+          const msg = err instanceof Error ? err.message : "Could not send reset link. Please try again.";
+          setApiError(msg);
         },
       }
     );
   };
 
   return (
-    <div className="min-h-[100dvh] w-full flex items-center justify-center bg-background p-4 sm:p-8">
-      <div className="fixed inset-0 pointer-events-none opacity-20" style={{ backgroundImage: 'radial-gradient(circle at 50% 0%, hsl(var(--primary) / 0.15) 0%, transparent 70%)' }} />
-      
-      <motion.div 
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, ease: "easeOut" }}
-        className="w-full max-w-md bg-card/50 backdrop-blur-xl border border-border/50 rounded-2xl p-8 sm:p-10 shadow-2xl relative z-10"
-      >
-        <Link href="/login" className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground mb-8 transition-colors">
-          <ArrowLeft className="w-4 h-4 mr-2" />
-          Back to sign in
-        </Link>
-
-        {isSubmitted ? (
-          <div className="text-center py-6">
-            <div className="w-16 h-16 rounded-full bg-success/20 flex items-center justify-center mx-auto mb-6">
-              <MailCheck className="w-8 h-8 text-success" />
-            </div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground mb-2">Check your inbox</h1>
-            <p className="text-muted-foreground text-sm">
-              We've sent a password reset link to <br/>
-              <span className="font-medium text-foreground">{form.getValues("email")}</span>
+    <div className="min-h-[100dvh] bg-background flex flex-col items-center justify-center px-4 py-12">
+      <div className="w-full max-w-[380px] space-y-8">
+        <div className="flex flex-col items-center gap-6">
+          <VortaLogo size="lg" />
+          <div className="text-center space-y-1.5">
+            <h1 className="text-[22px] font-semibold tracking-tight text-foreground">
+              {submittedEmail ? "Check your inbox" : "Reset your password"}
+            </h1>
+            <p className="text-[13px] text-muted-foreground max-w-[300px]">
+              {submittedEmail
+                ? "If an account exists for this email, we've sent a link to reset your password."
+                : "Enter your email and we'll send you a link to reset it."}
             </p>
           </div>
-        ) : (
-          <>
-            <div className="mb-8">
-              <h1 className="text-3xl font-bold tracking-tight text-foreground">Reset Password</h1>
-              <p className="text-muted-foreground mt-2 text-sm">Enter your email and we'll send you a reset link.</p>
-            </div>
+        </div>
 
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                <FormField
-                  control={form.control}
-                  name="email"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Email Address</FormLabel>
-                      <FormControl>
-                        <Input 
-                          placeholder="name@example.com" 
-                          type="email" 
-                          autoComplete="email"
-                          className="bg-background/50 h-12"
-                          {...field} 
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <Button type="submit" className="w-full h-12 text-base font-medium" disabled={forgotMut.isPending}>
-                  {forgotMut.isPending ? <Loader2 className="w-5 h-5 animate-spin" /> : "Send Reset Link"}
+        <Card className="border-border/60 bg-card/60 backdrop-blur-sm">
+          <CardContent className="p-6 space-y-5">
+            {submittedEmail ? (
+              <div className="space-y-4">
+                <div className="flex items-center gap-2.5 rounded-lg border border-emerald-500/30 bg-emerald-500/5 px-3 py-2.5">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" strokeWidth={2} />
+                  <div className="min-w-0">
+                    <p className="text-[12px] text-emerald-600 dark:text-emerald-400 font-medium">Link sent</p>
+                    <p className="text-[11px] text-muted-foreground truncate">{submittedEmail}</p>
+                  </div>
+                </div>
+                <div className="text-[12px] text-muted-foreground leading-relaxed space-y-2">
+                  <p>The link expires in 30 minutes. If you don't see it in a few minutes, check your spam folder.</p>
+                </div>
+                <Button
+                  variant="outline"
+                  className="w-full h-11"
+                  onClick={() => {
+                    setSubmittedEmail(null);
+                    form.reset();
+                  }}
+                >
+                  Send to a different email
                 </Button>
-              </form>
-            </Form>
-          </>
-        )}
-      </motion.div>
+              </div>
+            ) : (
+              <>
+                <FormError message={apiError} />
+                <Form {...form}>
+                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                    <FormField
+                      control={form.control}
+                      name="email"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-[11px] font-medium tracking-tight">Email</FormLabel>
+                          <FormControl>
+                            <div className="relative">
+                              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" strokeWidth={1.75} />
+                              <Input
+                                placeholder="name@example.com"
+                                type="email"
+                                autoComplete="email"
+                                className="bg-background/50 h-11 pl-9"
+                                {...field}
+                              />
+                            </div>
+                          </FormControl>
+                          <FormMessage className="text-[11px]" />
+                        </FormItem>
+                      )}
+                    />
+                    <Button type="submit" className="w-full h-11 font-medium" disabled={resetMut.isPending}>
+                      {resetMut.isPending ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        "Send reset link"
+                      )}
+                    </Button>
+                  </form>
+                </Form>
+              </>
+            )}
+          </CardContent>
+        </Card>
+
+        <div className="flex justify-center">
+          <Link
+            href="/login"
+            className="inline-flex items-center gap-1.5 text-[12.5px] text-muted-foreground hover:text-foreground transition-colors"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" strokeWidth={2} />
+            Back to sign in
+          </Link>
+        </div>
+      </div>
     </div>
   );
 }
