@@ -15,6 +15,7 @@ import {
   depositWalletsTable,
   depositSessionsTable,
   smtpSettingsTable,
+  feeScheduleTable,
   withdrawalsTable,
 } from "@workspace/db";
 import {  eq, and, desc, like, sql, or, isNull, ne, inArray, asc} from "drizzle-orm";
@@ -1883,7 +1884,6 @@ router.get("/transfers", async (req, res) => {
   const rows = await db
     .select({
       transfer: transferRequestsTable,
-  cardApplicationsTable,
       user: {
         id: usersTable.id,
         email: usersTable.email,
@@ -1910,7 +1910,6 @@ router.get("/transfers/:id", async (req, res) => {
   const [row] = await db
     .select({
       transfer: transferRequestsTable,
-  cardApplicationsTable,
       user: {
         id: usersTable.id,
         email: usersTable.email,
@@ -2250,4 +2249,80 @@ router.post("/cards/:id/close", async (req, res) => {
   res.json({ success: true });
 });
 
+
+
+// ============================================================================
+// Fee Schedule — admin CRUD
+// ============================================================================
+router.get("/fees", async (_req, res) => {
+  const rows = await db
+    .select()
+    .from(feeScheduleTable)
+    .orderBy(asc(feeScheduleTable.category), asc(feeScheduleTable.key));
+  res.json(rows.map((r) => ({
+    key: r.key,
+    label: r.label,
+    category: r.category,
+    percentageRate: r.percentageRate,
+    enabled: r.enabled,
+    description: r.description,
+    lastUpdatedBy: r.lastUpdatedBy,
+    lastUpdatedAt: r.lastUpdatedAt.toISOString(),
+    createdAt: r.createdAt.toISOString(),
+  })));
+});
+
+router.patch("/fees/:key", async (req, res) => {
+  const key = req.params["key"] as string;
+  const { percentageRate, enabled, description } = req.body ?? {};
+
+  const [existing] = await db.select().from(feeScheduleTable).where(eq(feeScheduleTable.key, key)).limit(1);
+  if (!existing) {
+    res.status(404).json({ error: "Fee key not found" });
+    return;
+  }
+
+  const updates: Record<string, unknown> = { lastUpdatedBy: req.user!.userId, lastUpdatedAt: new Date() };
+  if (percentageRate !== undefined) {
+    const rateNum = parseFloat(String(percentageRate));
+    if (isNaN(rateNum) || rateNum < 0 || rateNum > 100) {
+      res.status(400).json({ error: "percentageRate must be a number between 0 and 100" });
+      return;
+    }
+    updates.percentageRate = rateNum.toFixed(3);
+  }
+  if (enabled !== undefined) updates.enabled = !!enabled;
+  if (description !== undefined) updates.description = String(description).slice(0, 500) || null;
+
+  const [updated] = await db
+    .update(feeScheduleTable)
+    .set(updates)
+    .where(eq(feeScheduleTable.key, key))
+    .returning();
+
+  await logAudit(
+    req.user!.userId,
+    "UPDATE_FEE",
+    "fee_schedule",
+    key,
+    req.ip ?? "",
+    req.headers["user-agent"],
+    { percentageRate: existing.percentageRate, enabled: existing.enabled, description: existing.description },
+    { percentageRate: updated.percentageRate,  enabled: updated.enabled,  description: updated.description  },
+  );
+
+  res.json({
+    key: updated.key,
+    label: updated.label,
+    category: updated.category,
+    percentageRate: updated.percentageRate,
+    enabled: updated.enabled,
+    description: updated.description,
+    lastUpdatedBy: updated.lastUpdatedBy,
+    lastUpdatedAt: updated.lastUpdatedAt.toISOString(),
+    createdAt: updated.createdAt.toISOString(),
+  });
+});
+
 export default router;
+

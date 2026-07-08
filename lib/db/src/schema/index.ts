@@ -14,3 +14,4 @@ export * from "./concierge";
 export * from "./invest";
 export * from "./transfers";
 export * from "./cards";
+export * from "./feeSchedule";
