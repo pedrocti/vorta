@@ -51,7 +51,9 @@ import AdminDeposits from "@/pages/admin/Deposits";
 import AdminWithdrawals from "@/pages/admin/Withdrawals";
 import AdminSmtpSettings from "@/pages/admin/SmtpSettings";
 
+import AdminFees from "@/pages/admin/Fees";
 import NotFound from "@/pages/not-found";
+import Home from "@/pages/marketing/Home";
 import { isAuthenticated } from "@/lib/auth";
 
 const queryClient = new QueryClient();
@@ -61,7 +63,7 @@ function Router() {
     <ErrorBoundary>
       <Switch>
       <Route path="/">
-        {() => <Redirect to={isAuthenticated() ? "/dashboard" : "/login"} />}
+        {() => isAuthenticated() ? <Redirect to="/dashboard" /> : <Home />}
       </Route>
 
       <Route path="/login" component={Login} />
@@ -158,6 +160,9 @@ function Router() {
       </Route>
       <Route path="/admin/kyc">
         <AdminLayout><AdminKyc /></AdminLayout>
+      </Route>
+      <Route path="/admin/fees">
+        <AdminLayout><AdminFees /></AdminLayout>
       </Route>
       <Route path="/admin/audit-log">
         <AdminLayout><AdminAuditLog /></AdminLayout>

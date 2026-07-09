@@ -5,6 +5,28 @@
  * Vorta fintech API specification
  * OpenAPI spec version: 0.1.0
  */
+export interface Fee {
+  key: string;
+  label: string;
+  category: string;
+  percentageRate: string;
+  enabled: boolean;
+  description?: string | null;
+  lastUpdatedBy?: string | null;
+  lastUpdatedAt: string;
+  createdAt?: string;
+}
+
+export interface FeeUpdateRequest {
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  percentageRate?: number;
+  enabled?: boolean;
+  description?: string | null;
+}
+
 export interface HealthStatus {
   status: string;
 }

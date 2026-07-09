@@ -66,6 +66,8 @@ import type {
   DepositSession,
   DepositWallet,
   ErrorResponse,
+  Fee,
+  FeeUpdateRequest,
   ForgotPasswordInput,
   GetAdminKycQueueParams,
   GetAdminTransactionsParams,
@@ -128,6 +130,83 @@ type AwaitedInput<T> = PromiseLike<T> | T;
 
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
+
+
+
+export const getListFeesUrl = () => {
+
+
+
+
+  return `/api/fees`
+}
+
+/**
+ * @summary List active fee schedule (public to authenticated users)
+ */
+export const listFees = async ( options?: RequestInit): Promise<Fee[]> => {
+
+  return customFetch<Fee[]>(getListFeesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListFeesQueryKey = () => {
+    return [
+    `/api/fees`
+    ] as const;
+    }
+
+
+export const getListFeesQueryOptions = <TData = Awaited<ReturnType<typeof listFees>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listFees>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListFeesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listFees>>> = ({ signal }) => listFees({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listFees>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListFeesQueryResult = NonNullable<Awaited<ReturnType<typeof listFees>>>
+export type ListFeesQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List active fee schedule (public to authenticated users)
+ */
+
+export function useListFees<TData = Awaited<ReturnType<typeof listFees>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listFees>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListFeesQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
 
 
 
@@ -1533,6 +1612,155 @@ export const useSubmitKycDocument = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getSubmitKycDocumentMutationOptions(options));
+    }
+
+export const getAdminListFeesUrl = () => {
+
+
+
+
+  return `/api/admin/fees`
+}
+
+/**
+ * @summary List all fee schedule rows (admin)
+ */
+export const adminListFees = async ( options?: RequestInit): Promise<Fee[]> => {
+
+  return customFetch<Fee[]>(getAdminListFeesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAdminListFeesQueryKey = () => {
+    return [
+    `/api/admin/fees`
+    ] as const;
+    }
+
+
+export const getAdminListFeesQueryOptions = <TData = Awaited<ReturnType<typeof adminListFees>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminListFees>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAdminListFeesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof adminListFees>>> = ({ signal }) => adminListFees({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof adminListFees>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type AdminListFeesQueryResult = NonNullable<Awaited<ReturnType<typeof adminListFees>>>
+export type AdminListFeesQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List all fee schedule rows (admin)
+ */
+
+export function useAdminListFees<TData = Awaited<ReturnType<typeof adminListFees>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminListFees>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getAdminListFeesQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getAdminUpdateFeeUrl = (key: string,) => {
+
+
+
+
+  return `/api/admin/fees/${key}`
+}
+
+/**
+ * @summary Update a fee schedule row
+ */
+export const adminUpdateFee = async (key: string,
+    feeUpdateRequest: FeeUpdateRequest, options?: RequestInit): Promise<Fee> => {
+
+  return customFetch<Fee>(getAdminUpdateFeeUrl(key),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      feeUpdateRequest,)
+  }
+);}
+
+
+
+
+export const getAdminUpdateFeeMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminUpdateFee>>, TError,{key: string;data: BodyType<FeeUpdateRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminUpdateFee>>, TError,{key: string;data: BodyType<FeeUpdateRequest>}, TContext> => {
+
+const mutationKey = ['adminUpdateFee'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminUpdateFee>>, {key: string;data: BodyType<FeeUpdateRequest>}> = (props) => {
+          const {key,data} = props ?? {};
+
+          return  adminUpdateFee(key,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminUpdateFeeMutationResult = NonNullable<Awaited<ReturnType<typeof adminUpdateFee>>>
+    export type AdminUpdateFeeMutationBody = BodyType<FeeUpdateRequest>
+    export type AdminUpdateFeeMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Update a fee schedule row
+ */
+export const useAdminUpdateFee = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminUpdateFee>>, TError,{key: string;data: BodyType<FeeUpdateRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminUpdateFee>>,
+        TError,
+        {key: string;data: BodyType<FeeUpdateRequest>},
+        TContext
+      > => {
+      return useMutation(getAdminUpdateFeeMutationOptions(options));
     }
 
 export const getGetAdminStatsUrl = () => {

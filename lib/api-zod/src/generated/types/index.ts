@@ -72,6 +72,8 @@ export * from './depositSession';
 export * from './depositSessionStatus';
 export * from './depositWallet';
 export * from './errorResponse';
+export * from './fee';
+export * from './feeUpdateRequest';
 export * from './forgotPasswordInput';
 export * from './getAdminKycQueueParams';
 export * from './getAdminTransactionsParams';

@@ -1,7 +1,8 @@
 import { Link, useLocation } from "wouter";
 import { VortaLogo } from "@/components/shared/VortaLogo";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
-import { LayoutDashboard, Users, FileCheck, ArrowRightLeft, ScrollText, LogOut, Loader2, Inbox, Wallet, Mail , MessageCircle, BookOpen, Send} from "lucide-react";
+import { LayoutDashboard, Users, FileCheck, ArrowRightLeft, ScrollText, LogOut, Loader2, Inbox, Wallet, Mail , MessageCircle, BookOpen, Send,
+  Percent} from "lucide-react";
 import { useGetMe, useLogout } from "@workspace/api-client-react";
 import { clearToken } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
@@ -20,17 +21,47 @@ import {
 
 const adminNavItems = [
   { title: "Overview", url: "/admin", icon: LayoutDashboard },
-  { title: "Users", url: "/admin/users", icon: Users },
-  { title: "KYC Queue", url: "/admin/kyc", icon: FileCheck },
-  { title: "Pending Deposits", url: "/admin/deposits", icon: Inbox },
-  { title: "Pending Withdrawals", url: "/admin/withdrawals", icon: Inbox },
-  { title: "Transfers", url: "/admin/transfers", icon: Send },
-  { title: "Concierge", url: "/admin/concierge", icon: MessageCircle },
-  { title: "Invest Partners", url: "/admin/invest", icon: BookOpen },
-  { title: "Deposit Wallets", url: "/admin/deposit-wallets", icon: Wallet },
-  { title: "Transactions", url: "/admin/transactions", icon: ArrowRightLeft },
-  { title: "Audit Log", url: "/admin/audit-log", icon: ScrollText },
-  { title: "SMTP Settings", url: "/admin/settings/smtp", icon: Mail },
+];
+
+const navSections = [
+  {
+    label: "Overview",
+    items: [
+      { title: "Overview", url: "/admin", icon: LayoutDashboard },
+    ],
+  },
+  {
+    label: "Users & Compliance",
+    items: [
+      { title: "Users", url: "/admin/users", icon: Users },
+      { title: "KYC Queue", url: "/admin/kyc", icon: FileCheck },
+      { title: "Audit Log", url: "/admin/audit-log", icon: ScrollText },
+    ],
+  },
+  {
+    label: "Money Movement",
+    items: [
+      { title: "Pending Deposits", url: "/admin/deposits", icon: Inbox },
+      { title: "Pending Withdrawals", url: "/admin/withdrawals", icon: Inbox },
+      { title: "Transfers", url: "/admin/transfers", icon: Send },
+      { title: "Transactions", url: "/admin/transactions", icon: ArrowRightLeft },
+    ],
+  },
+  {
+    label: "Services",
+    items: [
+      { title: "Concierge", url: "/admin/concierge", icon: MessageCircle },
+      { title: "Invest Partners", url: "/admin/invest", icon: BookOpen },
+    ],
+  },
+  {
+    label: "Infrastructure",
+    items: [
+      { title: "Deposit Wallets", url: "/admin/deposit-wallets", icon: Wallet },
+      { title: "Fee Schedule", url: "/admin/fees", icon: Percent },
+      { title: "SMTP Settings", url: "/admin/settings/smtp", icon: Mail },
+    ],
+  },
 ];
 
 export function AdminSidebar() {
@@ -62,19 +93,27 @@ export function AdminSidebar() {
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
-              {adminNavItems.map((item) => (
-                <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton 
-                    asChild 
-                    isActive={location === item.url || location.startsWith(`${item.url}/`)}
-                    tooltip={item.title}
-                  >
-                    <Link href={item.url}>
-                      <item.icon />
-                      <span>{item.title}</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
+              {navSections.map((section) => (
+                <div key={section.label} className="mb-2">
+                  <div className="px-2 pt-2 pb-1 text-[9.5px] uppercase tracking-[0.15em] font-semibold text-muted-foreground/70">
+                    {section.label}
+                  </div>
+                  {section.items.map((item) => {
+                    const isActive =
+                      location === item.url ||
+                      (item.url !== "/admin" && location.startsWith(item.url));
+                    return (
+                      <SidebarMenuItem key={item.url}>
+                        <SidebarMenuButton asChild isActive={isActive}>
+                          <Link href={item.url}>
+                            <item.icon className="w-4 h-4" strokeWidth={1.75} />
+                            <span>{item.title}</span>
+                          </Link>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    );
+                  })}
+                </div>
               ))}
             </SidebarMenu>
           </SidebarGroupContent>

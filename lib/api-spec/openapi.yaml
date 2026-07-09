@@ -35,6 +35,21 @@ tags:
   - name: admin-withdrawals
     description: Admin withdrawal review
 paths:
+  /fees:
+    get:
+      operationId: listFees
+      tags:
+        - fees
+      summary: List active fee schedule (public to authenticated users)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Fee'
   /healthz:
     get:
       operationId: healthCheck
@@ -445,6 +460,46 @@ paths:
 
   # Admin
       description: Upload a KYC document. **Real request format is multipart/form-data** with 'documentType' and 'file' fields. This spec declares JSON only to prevent Orval from generating browser-typed body schemas the frontend doesn't use.
+  /admin/fees:
+    get:
+      operationId: adminListFees
+      tags:
+        - admin
+      summary: List all fee schedule rows (admin)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Fee'
+  /admin/fees/{key}:
+    patch:
+      operationId: adminUpdateFee
+      tags:
+        - admin
+      summary: Update a fee schedule row
+      parameters:
+        - name: key
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeeUpdateRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Fee'
   /admin/stats:
     get:
       operationId: getAdminStats
@@ -3131,6 +3186,50 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
 components:
   schemas:
+    Fee:
+      type: object
+      required:
+        - key
+        - label
+        - category
+        - percentageRate
+        - enabled
+        - lastUpdatedAt
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        category:
+          type: string
+        percentageRate:
+          type: string
+        enabled:
+          type: boolean
+        description:
+          type: string
+          nullable: true
+        lastUpdatedBy:
+          type: string
+          nullable: true
+        lastUpdatedAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+    FeeUpdateRequest:
+      type: object
+      properties:
+        percentageRate:
+          type: number
+          minimum: 0
+          maximum: 100
+        enabled:
+          type: boolean
+        description:
+          type: string
+          nullable: true
     HealthStatus:
       type: object
       properties:

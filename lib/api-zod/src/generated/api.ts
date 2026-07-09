@@ -9,6 +9,23 @@ import * as zod from 'zod';
 
 
 /**
+ * @summary List active fee schedule (public to authenticated users)
+ */
+export const ListFeesResponseItem = zod.object({
+  "key": zod.string(),
+  "label": zod.string(),
+  "category": zod.string(),
+  "percentageRate": zod.string(),
+  "enabled": zod.boolean(),
+  "description": zod.string().nullish(),
+  "lastUpdatedBy": zod.string().nullish(),
+  "lastUpdatedAt": zod.coerce.date(),
+  "createdAt": zod.coerce.date().optional()
+})
+export const ListFeesResponse = zod.array(ListFeesResponseItem)
+
+
+/**
  * Returns server health status
  * @summary Health check
  */
@@ -395,6 +412,54 @@ export const GetKycDocumentsResponse = zod.array(GetKycDocumentsResponseItem)
 export const SubmitKycDocumentBody = zod.object({
   "documentType": zod.enum(['ID_FRONT', 'ID_BACK', 'PROOF_OF_ADDRESS', 'SELFIE'])
 }).describe('NOTE: real endpoint accepts multipart\/form-data with \'documentType\' and \'file\' fields. The frontend uses a custom upload client, not the orval-generated hook.')
+
+
+/**
+ * @summary List all fee schedule rows (admin)
+ */
+export const AdminListFeesResponseItem = zod.object({
+  "key": zod.string(),
+  "label": zod.string(),
+  "category": zod.string(),
+  "percentageRate": zod.string(),
+  "enabled": zod.boolean(),
+  "description": zod.string().nullish(),
+  "lastUpdatedBy": zod.string().nullish(),
+  "lastUpdatedAt": zod.coerce.date(),
+  "createdAt": zod.coerce.date().optional()
+})
+export const AdminListFeesResponse = zod.array(AdminListFeesResponseItem)
+
+
+/**
+ * @summary Update a fee schedule row
+ */
+export const AdminUpdateFeeParams = zod.object({
+  "key": zod.coerce.string()
+})
+
+export const adminUpdateFeeBodyPercentageRateMin = 0;
+export const adminUpdateFeeBodyPercentageRateMax = 100;
+
+
+
+export const AdminUpdateFeeBody = zod.object({
+  "percentageRate": zod.number().min(adminUpdateFeeBodyPercentageRateMin).max(adminUpdateFeeBodyPercentageRateMax).optional(),
+  "enabled": zod.boolean().optional(),
+  "description": zod.string().nullish()
+})
+
+export const AdminUpdateFeeResponse = zod.object({
+  "key": zod.string(),
+  "label": zod.string(),
+  "category": zod.string(),
+  "percentageRate": zod.string(),
+  "enabled": zod.boolean(),
+  "description": zod.string().nullish(),
+  "lastUpdatedBy": zod.string().nullish(),
+  "lastUpdatedAt": zod.coerce.date(),
+  "createdAt": zod.coerce.date().optional()
+})
 
 
 /**
