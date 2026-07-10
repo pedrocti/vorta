@@ -52,6 +52,7 @@ import AdminWithdrawals from "@/pages/admin/Withdrawals";
 import AdminSmtpSettings from "@/pages/admin/SmtpSettings";
 
 import AdminFees from "@/pages/admin/Fees";
+import { RequireAdmin } from "@/components/auth/RequireAdmin";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/marketing/Home";
 import { isAuthenticated } from "@/lib/auth";
@@ -108,10 +109,10 @@ function Router() {
       </Route>
 
       <Route path="/admin">
-        <AdminLayout><AdminDashboard /></AdminLayout>
+        <RequireAdmin><AdminLayout><AdminDashboard /></AdminLayout></RequireAdmin>
       </Route>
       <Route path="/admin/users">
-        <AdminLayout><AdminUsers /></AdminLayout>
+        <RequireAdmin><AdminLayout><AdminUsers /></AdminLayout></RequireAdmin>
       </Route>
       <Route path="/card">
         <DashboardLayout><CardPage /></DashboardLayout>
@@ -123,16 +124,16 @@ function Router() {
         <DashboardLayout><Transfers /></DashboardLayout>
       </Route>
       <Route path="/admin/transfers/:id">
-        <AdminLayout><AdminTransferDetail /></AdminLayout>
+        <RequireAdmin><AdminLayout><AdminTransferDetail /></AdminLayout></RequireAdmin>
       </Route>
       <Route path="/admin/transfers">
-        <AdminLayout><AdminTransfers /></AdminLayout>
+        <RequireAdmin><AdminLayout><AdminTransfers /></AdminLayout></RequireAdmin>
       </Route>
       <Route path="/invest">
         <DashboardLayout><Invest /></DashboardLayout>
       </Route>
       <Route path="/admin/invest">
-        <AdminLayout><AdminInvest /></AdminLayout>
+        <RequireAdmin><AdminLayout><AdminInvest /></AdminLayout></RequireAdmin>
       </Route>
       <Route path="/tickets">
         <DashboardLayout><Tickets /></DashboardLayout>
@@ -150,37 +151,37 @@ function Router() {
         <DashboardLayout><Concierge /></DashboardLayout>
       </Route>
       <Route path="/admin/concierge/:id">
-        <AdminLayout><AdminConciergeDetail /></AdminLayout>
+        <RequireAdmin><AdminLayout><AdminConciergeDetail /></AdminLayout></RequireAdmin>
       </Route>
       <Route path="/admin/concierge">
-        <AdminLayout><AdminConcierge /></AdminLayout>
+        <RequireAdmin><AdminLayout><AdminConcierge /></AdminLayout></RequireAdmin>
       </Route>
       <Route path="/admin/kyc/:userId">
-        <AdminLayout><AdminKycDetail /></AdminLayout>
+        <RequireAdmin><AdminLayout><AdminKycDetail /></AdminLayout></RequireAdmin>
       </Route>
       <Route path="/admin/kyc">
-        <AdminLayout><AdminKyc /></AdminLayout>
+        <RequireAdmin><AdminLayout><AdminKyc /></AdminLayout></RequireAdmin>
       </Route>
       <Route path="/admin/fees">
-        <AdminLayout><AdminFees /></AdminLayout>
+        <RequireAdmin><AdminLayout><AdminFees /></AdminLayout></RequireAdmin>
       </Route>
       <Route path="/admin/audit-log">
-        <AdminLayout><AdminAuditLog /></AdminLayout>
+        <RequireAdmin><AdminLayout><AdminAuditLog /></AdminLayout></RequireAdmin>
       </Route>
       <Route path="/admin/withdrawals">
-        <AdminLayout><AdminWithdrawals /></AdminLayout>
+        <RequireAdmin><AdminLayout><AdminWithdrawals /></AdminLayout></RequireAdmin>
       </Route>
       <Route path="/admin/deposits">
-        <AdminLayout><AdminDeposits /></AdminLayout>
+        <RequireAdmin><AdminLayout><AdminDeposits /></AdminLayout></RequireAdmin>
       </Route>
       <Route path="/admin/deposit-wallets">
-        <AdminLayout><AdminDepositWallets /></AdminLayout>
+        <RequireAdmin><AdminLayout><AdminDepositWallets /></AdminLayout></RequireAdmin>
       </Route>
       <Route path="/admin/settings/smtp">
-        <AdminLayout><AdminSmtpSettings /></AdminLayout>
+        <RequireAdmin><AdminLayout><AdminSmtpSettings /></AdminLayout></RequireAdmin>
       </Route>
       <Route path="/admin/:rest*">
-        <AdminLayout><ComingSoon /></AdminLayout>
+        <RequireAdmin><AdminLayout><ComingSoon /></AdminLayout></RequireAdmin>
       </Route>
 
       <Route component={NotFound} />
