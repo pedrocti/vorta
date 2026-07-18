@@ -42,7 +42,8 @@ export default function Login() {
           }
           if (res?.token) {
             setToken(res.token);
-            setLocation("/dashboard");
+            const dest = res.user?.role === "ADMIN" ? "/admin" : "/dashboard";
+            setLocation(dest);
           }
         },
         onError: (err: unknown) => {

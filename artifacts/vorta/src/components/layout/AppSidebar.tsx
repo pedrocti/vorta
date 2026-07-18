@@ -1,7 +1,8 @@
 import { Link, useLocation } from "wouter";
 import { VortaLogo } from "@/components/shared/VortaLogo";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
-import {   Home, ArrowRightLeft, UserCircle, FileCheck, LogOut, Loader2, Sparkles, ArrowUpRight , MessageCircle, TrendingUp, Send, CreditCard} from "lucide-react";
+import {   Home, ArrowRightLeft, UserCircle, FileCheck, LogOut, Loader2, Sparkles, ArrowUpRight , MessageCircle, TrendingUp, Send, CreditCard,
+  ShieldCheck} from "lucide-react";
 import { useGetMe, useLogout } from "@workspace/api-client-react";
 import { clearToken } from "@/lib/auth";
 import { Button } from "@/components/ui/button";

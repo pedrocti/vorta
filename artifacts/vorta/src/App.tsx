@@ -43,6 +43,7 @@ import AdminTransfers from "@/pages/admin/Transfers";
 import AdminTransferDetail from "@/pages/admin/TransferDetail";
 import Concierge from "@/pages/dashboard/Concierge";
 import ConciergeDetail from "@/pages/dashboard/ConciergeDetail";
+import TransferDetail from "@/pages/dashboard/TransferDetail";
 import AdminConcierge from "@/pages/admin/Concierge";
 import AdminConciergeDetail from "@/pages/admin/ConciergeDetail";
 import AdminAuditLog from "@/pages/admin/AuditLog";
@@ -52,11 +53,15 @@ import AdminWithdrawals from "@/pages/admin/Withdrawals";
 import AdminSmtpSettings from "@/pages/admin/SmtpSettings";
 
 import AdminFees from "@/pages/admin/Fees";
+import AdminPendingCredits from "@/pages/admin/PendingCredits";
+import AdminCards from "@/pages/admin/Cards";
+import AdminCardDetail from "@/pages/admin/CardDetail";
 import { RequireAdmin } from "@/components/auth/RequireAdmin";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/marketing/Home";
 import { isAuthenticated } from "@/lib/auth";
 
+import { useGetMe } from "@workspace/api-client-react";
 const queryClient = new QueryClient();
 
 function Router() {
@@ -64,7 +69,7 @@ function Router() {
     <ErrorBoundary>
       <Switch>
       <Route path="/">
-        {() => isAuthenticated() ? <Redirect to="/dashboard" /> : <Home />}
+        {() => isAuthenticated() ? <RootRedirect /> : <Home />}
       </Route>
 
       <Route path="/login" component={Login} />
@@ -120,11 +125,23 @@ function Router() {
       <Route path="/transfers/new">
         <DashboardLayout><TransferNew /></DashboardLayout>
       </Route>
+      <Route path="/transfers/:id">
+        <DashboardLayout><TransferDetail /></DashboardLayout>
+      </Route>
       <Route path="/transfers">
         <DashboardLayout><Transfers /></DashboardLayout>
       </Route>
       <Route path="/admin/transfers/:id">
         <RequireAdmin><AdminLayout><AdminTransferDetail /></AdminLayout></RequireAdmin>
+      </Route>
+      <Route path="/admin/credits/pending">
+        <RequireAdmin><AdminLayout><AdminPendingCredits /></AdminLayout></RequireAdmin>
+      </Route>
+      <Route path="/admin/cards/:id">
+        <RequireAdmin><AdminLayout><AdminCardDetail /></AdminLayout></RequireAdmin>
+      </Route>
+      <Route path="/admin/cards">
+        <RequireAdmin><AdminLayout><AdminCards /></AdminLayout></RequireAdmin>
       </Route>
       <Route path="/admin/transfers">
         <RequireAdmin><AdminLayout><AdminTransfers /></AdminLayout></RequireAdmin>
@@ -188,6 +205,13 @@ function Router() {
     </Switch>
       </ErrorBoundary>
   );
+}
+
+function RootRedirect() {
+  const { data: me, isLoading } = useGetMe();
+  if (isLoading) return null;
+  const dest = me?.role === "ADMIN" ? "/admin" : "/dashboard";
+  return <Redirect to={dest} />;
 }
 
 function App() {

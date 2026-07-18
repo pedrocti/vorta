@@ -11,7 +11,7 @@ export function AppFooter() {
         <span className="text-muted-foreground/30">·</span>
         <Link href="/privacy" className="hover:text-foreground transition-colors">Privacy</Link>
         <span className="text-muted-foreground/30">·</span>
-        <a href="mailto:support@vorta.io" className="hover:text-foreground transition-colors normal-case tracking-normal">support@vorta.io</a>
+        <a href="mailto:support@thevorta.com" className="hover:text-foreground transition-colors normal-case tracking-normal">support@thevorta.com</a>
       </div>
     </footer>
   );

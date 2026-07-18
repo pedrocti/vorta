@@ -93,8 +93,8 @@ export function DataTab() {
             <Info className="w-3.5 h-3.5 text-danger shrink-0 mt-0.5" />
             <div className="text-foreground/80 leading-relaxed">
               Self-service account deletion is coming soon. In the meantime, please email{" "}
-              <a href="mailto:privacy@vorta.io" className="text-primary hover:underline">
-                privacy@vorta.io
+              <a href="mailto:support@thevorta.com" className="text-primary hover:underline">
+                support@thevorta.com
               </a>{" "}
               from your registered email address to request account deletion.
             </div>

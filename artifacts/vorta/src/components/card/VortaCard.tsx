@@ -194,7 +194,7 @@ export function VortaCard({
           <div className="absolute left-5 right-5 bottom-4 text-[7px] leading-tight text-white/40 space-y-0.5">
             <div>
               This card is issued by Vorta's BIN sponsor. Use is subject to the cardholder agreement.
-              Report lost/stolen cards immediately at support@vorta.io.
+              Report lost/stolen cards immediately at support@thevorta.com.
             </div>
             <div className="pt-1 flex items-center justify-between">
               <span>Customer service: +1 (000) 000-0000</span>

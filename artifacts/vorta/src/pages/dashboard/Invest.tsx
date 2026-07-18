@@ -159,7 +159,7 @@ export default function Invest() {
         <Info className="w-3.5 h-3.5 shrink-0 mt-0.5" />
         <div>
           Want to suggest a platform to include? Email{" "}
-          <a href="mailto:hello@vorta.io" className="text-primary hover:underline">hello@vorta.io</a>.
+          <a href="mailto:support@thevorta.com" className="text-primary hover:underline">support@thevorta.com</a>.
           We evaluate suggestions on merit — inclusion is editorial, not sponsored.
         </div>
       </div>
