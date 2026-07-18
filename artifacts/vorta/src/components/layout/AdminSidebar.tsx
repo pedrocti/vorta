@@ -2,7 +2,9 @@ import { Link, useLocation } from "wouter";
 import { VortaLogo } from "@/components/shared/VortaLogo";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
 import { LayoutDashboard, Users, FileCheck, ArrowRightLeft, ScrollText, LogOut, Loader2, Inbox, Wallet, Mail , MessageCircle, BookOpen, Send,
-  Percent} from "lucide-react";
+  Percent,
+  Clock,
+  CreditCard} from "lucide-react";
 import { useGetMe, useLogout } from "@workspace/api-client-react";
 import { clearToken } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
@@ -44,6 +46,8 @@ const navSections = [
       { title: "Pending Deposits", url: "/admin/deposits", icon: Inbox },
       { title: "Pending Withdrawals", url: "/admin/withdrawals", icon: Inbox },
       { title: "Transfers", url: "/admin/transfers", icon: Send },
+      { title: "Card Applications", url: "/admin/cards", icon: CreditCard },
+      { title: "Pending Credits", url: "/admin/credits/pending", icon: Clock },
       { title: "Transactions", url: "/admin/transactions", icon: ArrowRightLeft },
     ],
   },
