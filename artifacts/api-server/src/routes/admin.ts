@@ -1442,7 +1442,30 @@ router.post("/kyc/profiles/:userId/review", async (req, res) => {
     { status: decision, notes: notes?.trim() ?? null },
   );
 
-  // TODO: send email notification. Deferring to Phase 5 notifications spine.
+
+  void (async () => {
+    try {
+      const [reviewedUser] = await db.select().from(usersTable).where(eq(usersTable.id, userId)).limit(1);
+      if (!reviewedUser) return;
+      if (decision === "APPROVED") {
+        const dashboardUrl = `${process.env["APP_BASE_URL"] ?? ""}/dashboard`;
+        await sendEmail(
+          "kycApprovedUser",
+          reviewedUser.email,
+          { userName: `${reviewedUser.firstName} ${reviewedUser.lastName}`.trim(), dashboardUrl },
+        );
+      } else {
+        const supportUrl = `${process.env["APP_BASE_URL"] ?? ""}/dashboard`;
+        await sendEmail(
+          "kycRejectedUser",
+          reviewedUser.email,
+          { userName: `${reviewedUser.firstName} ${reviewedUser.lastName}`.trim(), reason: notes?.trim() ?? "No reason provided", supportUrl },
+        );
+      }
+    } catch (err) {
+      req.log.error({ err, userId, decision }, "Failed to send KYC review notification");
+    }
+  })();
 
   res.json({ success: true, message: `Profile ${decision.toLowerCase()}` });
 });

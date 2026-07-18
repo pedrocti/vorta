@@ -12,6 +12,8 @@ import { kycSubmittedAdmin } from "./kycSubmittedAdmin";
 import { conciergeRequestAdmin } from "./conciergeRequestAdmin";
 import { transferRequestAdmin } from "./transferRequestAdmin";
 import { cardApplicationAdmin } from "./cardApplicationAdmin";
+import { kycApprovedUser } from "./kycApprovedUser";
+import { kycRejectedUser } from "./kycRejectedUser";
 
 const RENDERERS = {
   depositPendingAdmin,
@@ -27,6 +29,8 @@ const RENDERERS = {
   conciergeRequestAdmin,
   transferRequestAdmin,
   cardApplicationAdmin,
+  kycApprovedUser,
+  kycRejectedUser,
 } satisfies {
   [K in TemplateKey]: (data: TemplateData[K]) => RenderedTemplate;
 };

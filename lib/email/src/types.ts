@@ -20,7 +20,9 @@ export type TemplateKey =
   | "kycSubmittedAdmin"
   | "conciergeRequestAdmin"
   | "transferRequestAdmin"
-  | "cardApplicationAdmin";
+  | "cardApplicationAdmin"
+  | "kycApprovedUser"
+  | "kycRejectedUser";
 
 export interface TemplateData {
   depositPendingAdmin: {
@@ -123,6 +125,15 @@ export interface TemplateData {
     cardholderName: string;
     submittedAt: Date;
     adminUrl: string;
+  };
+  kycApprovedUser: {
+    userName: string;
+    dashboardUrl: string;
+  };
+  kycRejectedUser: {
+    userName: string;
+    reason: string;
+    supportUrl: string;
   };
 }
 
