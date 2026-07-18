@@ -6,9 +6,10 @@ import {
   usersTable,
   walletsTable,
 } from "@workspace/db";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, inArray } from "drizzle-orm";
 import { requireAuth } from "../middlewares/requireAuth";
 import { generateId } from "../lib/id";
+import { sendEmail } from "@workspace/email";
 
 const router = Router();
 
@@ -93,6 +94,33 @@ router.post("/requests", requireAuth, async (req, res) => {
     body: "Request received. A member of our team will review your request and follow up shortly.",
     attachments: null,
   });
+
+  void (async () => {
+    try {
+      const admins = await db
+        .select({ email: usersTable.email })
+        .from(usersTable)
+        .where(and(inArray(usersTable.role, ["ADMIN", "SUPER_ADMIN"]), eq(usersTable.isActive, true)));
+      const [requestingUser] = await db.select().from(usersTable).where(eq(usersTable.id, req.user!.userId)).limit(1);
+      const adminUrl = `${process.env["APP_BASE_URL"] ?? ""}/admin/concierge/${request.id}`;
+      for (const admin of admins) {
+        await sendEmail(
+          "conciergeRequestAdmin",
+          admin.email,
+          {
+            userName: requestingUser ? `${requestingUser.firstName} ${requestingUser.lastName}`.trim() : req.user!.email,
+            userEmail: requestingUser?.email ?? req.user!.email,
+            category: request.category,
+            summary: request.title,
+            submittedAt: new Date(),
+            adminUrl,
+          },
+        );
+      }
+    } catch (err) {
+      req.log.error({ err, requestId: request.id }, "Failed to send concierge request admin notification");
+    }
+  })();
 
   res.status(201).json(mapRequest(request));
 });

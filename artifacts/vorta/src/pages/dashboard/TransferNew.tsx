@@ -1,598 +1,619 @@
 import { useState, useMemo } from "react";
 import { useLocation } from "wouter";
+import { motion, AnimatePresence } from "framer-motion";
 import {
-  ArrowLeft, ArrowRight, Send, Loader2, Check, User,
-  Bitcoin, Landmark, Banknote, Globe, Smartphone,
-  Wallet, AlertTriangle, Info,
+  ArrowLeft, ArrowRight, X, Check, Loader2, User, Bitcoin, Landmark,
+  Banknote, Globe, Smartphone, Wallet as WalletIcon, AlertTriangle,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   useGetMe,
+  useGetDashboardSummary,
   useCreateTransfer,
   getListMyTransfersQueryKey,
 } from "@workspace/api-client-react";
-import { PageHeader } from "@/components/shared/PageHeader";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { MoneyDisplay } from "@/components/shared/MoneyDisplay";
+import { CurrencyBadge } from "@/components/shared/CurrencyBadge";
 
-// COMPLIANCE: mock wallet balances for now — replace with a real useMyWallets hook once wired.
-// Since users can already deposit and withdraw, this is a placeholder until the wallet-list endpoint exists.
-type Wallet = { currency: string; balance: string };
+type DestType = "INTERNAL_USER" | "CRYPTO_WALLET" | "BANK_WIRE" | "ACH" | "SEPA_INTERNATIONAL" | "ONLINE_PAYMENT";
 
-const DEST_TYPES = [
-  {
-    value: "INTERNAL_USER",
-    label: "Send to Vorta user",
-    hint: "Instant, no fee — recipient must be a Vorta user",
-    icon: User,
-    color: "text-primary bg-primary/10 border-primary/30",
-    featured: true,
-  },
-  {
-    value: "CRYPTO_WALLET",
-    label: "Crypto wallet",
-    hint: "Send to any external crypto address",
-    icon: Bitcoin,
-    color: "text-amber-400 bg-amber-500/10 border-amber-400/30",
-    featured: false,
-  },
-  {
-    value: "BANK_WIRE",
-    label: "Bank wire",
-    hint: "International or domestic bank wire",
-    icon: Landmark,
-    color: "text-sky-400 bg-sky-500/10 border-sky-400/30",
-    featured: false,
-  },
-  {
-    value: "ACH",
-    label: "ACH transfer",
-    hint: "US-only ACH bank transfer",
-    icon: Banknote,
-    color: "text-emerald-400 bg-emerald-500/10 border-emerald-400/30",
-    featured: false,
-  },
-  {
-    value: "SEPA_INTERNATIONAL",
-    label: "SEPA / International",
-    hint: "European IBAN or international wire",
-    icon: Globe,
-    color: "text-purple-400 bg-purple-500/10 border-purple-400/30",
-    featured: false,
-  },
-  {
-    value: "ONLINE_PAYMENT",
-    label: "Online payment",
-    hint: "PayPal, Wise, Revolut, Cash App, Zelle",
-    icon: Smartphone,
-    color: "text-pink-400 bg-pink-500/10 border-pink-400/30",
-    featured: false,
-  },
-] as const;
+const DEST_TYPES: {
+  value: DestType; label: string; sub: string;
+  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+  featured?: boolean;
+}[] = [
+  { value: "INTERNAL_USER",      label: "Vorta user",     sub: "Instant, no fee",           icon: User,       featured: true },
+  { value: "CRYPTO_WALLET",      label: "Crypto wallet",  sub: "External on-chain address", icon: Bitcoin },
+  { value: "BANK_WIRE",          label: "Bank wire",      sub: "Domestic or international", icon: Landmark },
+  { value: "ACH",                label: "ACH transfer",   sub: "US only",                   icon: Banknote },
+  { value: "SEPA_INTERNATIONAL", label: "SEPA / SWIFT",   sub: "European IBAN, worldwide",  icon: Globe },
+  { value: "ONLINE_PAYMENT",     label: "Online wallet",  sub: "PayPal, Wise, Revolut...",  icon: Smartphone },
+];
 
-type DestType = typeof DEST_TYPES[number]["value"];
+const STEPS = ["Source", "Amount", "Destination", "Details", "Review"] as const;
 
-export default function TransferNew() {
+export default function TransferWizard() {
   const [, setLocation] = useLocation();
-  const queryClient = useQueryClient();
-  const { data: user } = useGetMe();
+  const qc = useQueryClient();
+  const { data: me } = useGetMe();
+  const { data: summary } = useGetDashboardSummary();
   const createMut = useCreateTransfer();
 
-  // Wallets — hardcoded for now. Replace with real wallet fetch when available.
-  // In real flow, this list comes from the dashboard summary.
-  const wallets: Wallet[] = useMemo(() => [
-    { currency: "USDT", balance: "500.00" },
-    { currency: "EUR",  balance: "0.00" },
-    { currency: "USD",  balance: "0.00" },
-    { currency: "GBP",  balance: "0.00" },
-  ], []);
+  const wallets = summary?.wallets ?? [];
 
+  const [step, setStep] = useState(0);
   const [sourceCurrency, setSourceCurrency] = useState<string>("");
-  const [amount, setAmount] = useState("");
+  const [amount, setAmount] = useState<string>("");
   const [destType, setDestType] = useState<DestType | "">("");
-  const [destDetails, setDestDetails] = useState<Record<string, string>>({});
-  const [memo, setMemo] = useState("");
+
+  // Destination detail fields (union across all destination types)
+  const [recipientUsername, setRecipientUsername] = useState("");
+  const [cryptoAddress, setCryptoAddress] = useState("");
+  const [cryptoNetwork, setCryptoNetwork] = useState("");
+  const [bankName, setBankName] = useState("");
+  const [accountNumber, setAccountNumber] = useState("");
+  const [routingOrSwift, setRoutingOrSwift] = useState("");
+  const [iban, setIban] = useState("");
+  const [beneficiaryName, setBeneficiaryName] = useState("");
+  const [onlineProvider, setOnlineProvider] = useState("");
+  const [onlineIdentifier, setOnlineIdentifier] = useState("");
+  const [note, setNote] = useState("");
 
   const sourceWallet = wallets.find((w) => w.currency === sourceCurrency);
-  const availableBalance = sourceWallet ? parseFloat(sourceWallet.balance) : 0;
+  const sourceBalance = parseFloat(sourceWallet?.balance ?? "0");
+  const amountNum = parseFloat(amount || "0");
 
-  const amountValid = amount !== "" && parseFloat(amount) > 0 && parseFloat(amount) <= availableBalance;
-  const destValid = destType !== "" && isDestinationValid(destType as DestType, destDetails);
-
-  const isKycVerified = user?.kycStatus === "APPROVED";
-
-  const handleSubmit = () => {
-    if (!sourceCurrency || !amountValid || !destValid) {
-      toast.error("Please complete all required fields");
-      return;
+  const stepValid = useMemo(() => {
+    if (step === 0) return !!sourceCurrency && sourceBalance > 0;
+    if (step === 1) return amountNum > 0 && amountNum <= sourceBalance;
+    if (step === 2) return !!destType;
+    if (step === 3) {
+      if (destType === "INTERNAL_USER") return recipientUsername.trim().length >= 3;
+      if (destType === "CRYPTO_WALLET") return cryptoAddress.trim().length >= 8 && !!cryptoNetwork.trim();
+      if (destType === "BANK_WIRE" || destType === "ACH") return !!bankName && !!accountNumber && !!routingOrSwift && !!beneficiaryName;
+      if (destType === "SEPA_INTERNATIONAL") return !!iban && !!beneficiaryName;
+      if (destType === "ONLINE_PAYMENT") return !!onlineProvider && !!onlineIdentifier;
+      return false;
     }
+    return true;
+  }, [step, sourceCurrency, sourceBalance, amountNum, destType, recipientUsername, cryptoAddress, cryptoNetwork, bankName, accountNumber, routingOrSwift, iban, beneficiaryName, onlineProvider, onlineIdentifier]);
 
-    createMut.mutate({
-      data: {
-        sourceCurrency,
-        sourceAmount: amount,
-        destinationType: destType as DestType,
-        destinationDetails: destDetails as unknown as Record<string, unknown>,
-        userMemo: memo.trim() || null,
-      },
-    }, {
-      onSuccess: () => {
-        toast.success(destType === "INTERNAL_USER"
-          ? "Transfer completed instantly."
-          : "Transfer submitted for review.");
-        queryClient.invalidateQueries({ queryKey: getListMyTransfersQueryKey() });
-        setLocation(`/transfers`);
-      },
-      onError: (err: unknown) => toast.error(err instanceof Error ? err.message : "Failed to submit"),
-    });
+  const goBack = () => {
+    if (step === 0) setLocation("/dashboard");
+    else setStep(step - 1);
   };
 
-  if (!user) {
-    return <Skeleton className="h-96 rounded-2xl" />;
-  }
+  const goNext = () => {
+    if (step < STEPS.length - 1) setStep(step + 1);
+    else submit();
+  };
+
+  const buildDestinationDetails = (): Record<string, string> => {
+    switch (destType) {
+      case "INTERNAL_USER":
+        return { recipientUsername: recipientUsername.trim() };
+      case "CRYPTO_WALLET":
+        return { address: cryptoAddress.trim(), network: cryptoNetwork.trim() };
+      case "BANK_WIRE":
+      case "ACH":
+        return { bankName, accountNumber, routingOrSwift, beneficiaryName };
+      case "SEPA_INTERNATIONAL":
+        return { iban, beneficiaryName };
+      case "ONLINE_PAYMENT":
+        return { provider: onlineProvider, identifier: onlineIdentifier };
+      default:
+        return {};
+    }
+  };
+
+  const submit = () => {
+    createMut.mutate(
+      {
+        data: {
+          sourceCurrency,
+          sourceAmount: amount,
+          destinationType: destType as DestType,
+          destinationDetails: buildDestinationDetails() as unknown as Record<string, unknown>,
+          userMemo: note.trim() || null,
+        },
+      },
+      {
+        onSuccess: (res) => {
+          qc.invalidateQueries({ queryKey: getListMyTransfersQueryKey() });
+          toast.success("Transfer submitted");
+          setLocation(`/transfers/${res.id}`);
+        },
+        onError: (err: unknown) => {
+          const msg = err instanceof Error ? err.message : "Could not create transfer";
+          toast.error(msg);
+        },
+      }
+    );
+  };
+
+  const isKycOk = me?.kycStatus === "APPROVED";
 
   return (
-    <div className="space-y-6 page-enter max-w-2xl mx-auto">
-      <Button variant="ghost" size="sm" onClick={() => setLocation("/transfers")}>
-        <ArrowLeft className="w-4 h-4 mr-1" /> Back
+    <div className="page-enter -mx-4 md:-mx-8 lg:-mx-10 -my-4 md:-my-8 lg:-my-10 min-h-[calc(100dvh-3.5rem)] md:min-h-[calc(100dvh-2rem)] flex flex-col bg-background">
+      {/* Header */}
+      <div className="shrink-0 border-b border-border/40 bg-background/95 backdrop-blur-md sticky top-0 z-30">
+        <div className="max-w-lg mx-auto px-4 h-14 flex items-center justify-between">
+          <button
+            onClick={goBack}
+            className="w-9 h-9 rounded-full flex items-center justify-center text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors"
+            aria-label="Back"
+          >
+            <ArrowLeft className="w-4 h-4" strokeWidth={2} />
+          </button>
+          <div className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground font-medium">
+            New transfer
+          </div>
+          <button
+            onClick={() => setLocation("/dashboard")}
+            className="w-9 h-9 rounded-full flex items-center justify-center text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors"
+            aria-label="Exit"
+          >
+            <X className="w-4 h-4" strokeWidth={2} />
+          </button>
+        </div>
+        <ProgressDots step={step} total={STEPS.length} />
+      </div>
+
+      {/* Content */}
+      <div className="flex-1 overflow-y-auto">
+        <div className="max-w-lg mx-auto px-5 py-8 sm:py-10">
+          {!isKycOk ? (
+            <KycGate />
+          ) : (
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={step}
+                initial={{ opacity: 0, x: 40 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -40 }}
+                transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              >
+                {step === 0 && (
+                  <SourceStep
+                    wallets={wallets}
+                    selected={sourceCurrency}
+                    onSelect={(c) => { setSourceCurrency(c); setStep(1); }}
+                  />
+                )}
+                {step === 1 && (
+                  <AmountStep
+                    currency={sourceCurrency}
+                    balance={sourceBalance}
+                    amount={amount}
+                    setAmount={setAmount}
+                  />
+                )}
+                {step === 2 && (
+                  <DestStep
+                    selected={destType}
+                    onSelect={(t) => { setDestType(t); setStep(3); }}
+                  />
+                )}
+                {step === 3 && (
+                  <DetailsStep
+                    destType={destType as DestType}
+                    fields={{
+                      recipientUsername, setRecipientUsername,
+                      cryptoAddress, setCryptoAddress,
+                      cryptoNetwork, setCryptoNetwork,
+                      bankName, setBankName,
+                      accountNumber, setAccountNumber,
+                      routingOrSwift, setRoutingOrSwift,
+                      iban, setIban,
+                      beneficiaryName, setBeneficiaryName,
+                      onlineProvider, setOnlineProvider,
+                      onlineIdentifier, setOnlineIdentifier,
+                      note, setNote,
+                    }}
+                  />
+                )}
+                {step === 4 && (
+                  <ReviewStep
+                    amount={amount}
+                    sourceCurrency={sourceCurrency}
+                    destType={destType as DestType}
+                    details={buildDestinationDetails()}
+                    note={note}
+                  />
+                )}
+              </motion.div>
+            </AnimatePresence>
+          )}
+        </div>
+      </div>
+
+      {/* Bottom CTA */}
+      {isKycOk && step !== 0 && step !== 2 && (
+        <div className="shrink-0 border-t border-border/40 backdrop-blur-md bg-background/85 sticky bottom-16 md:bottom-0 z-30">
+          <div className="max-w-lg mx-auto px-5 py-4" style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 1rem)" }}>
+            <Button
+              onClick={goNext}
+              disabled={!stepValid || createMut.isPending}
+              className="w-full h-12 text-[14px] font-medium"
+            >
+              {createMut.isPending ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : step === STEPS.length - 1 ? (
+                <>Send transfer <ArrowRight className="w-4 h-4 ml-1.5" strokeWidth={2} /></>
+              ) : (
+                <>Continue <ArrowRight className="w-4 h-4 ml-1.5" strokeWidth={2} /></>
+              )}
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* =============================================================
+   PROGRESS DOTS
+   ============================================================= */
+function ProgressDots({ step, total }: { step: number; total: number }) {
+  return (
+    <div className="max-w-lg mx-auto px-4 pb-3 flex items-center gap-1.5">
+      {Array.from({ length: total }).map((_, i) => (
+        <div
+          key={i}
+          className={cn(
+            "flex-1 h-[3px] rounded-full transition-all duration-300",
+            i < step ? "bg-primary" : i === step ? "bg-primary" : "bg-border/60"
+          )}
+        />
+      ))}
+    </div>
+  );
+}
+
+/* =============================================================
+   KYC GATE
+   ============================================================= */
+function KycGate() {
+  const [, setLocation] = useLocation();
+  return (
+    <div className="text-center py-12">
+      <div className="w-14 h-14 rounded-full bg-warning/10 border border-warning/30 flex items-center justify-center mx-auto mb-5">
+        <AlertTriangle className="w-6 h-6 text-warning" strokeWidth={1.75} />
+      </div>
+      <h2 className="text-[20px] font-semibold text-foreground mb-2">Complete KYC first</h2>
+      <p className="text-[13.5px] text-muted-foreground max-w-[300px] mx-auto mb-6 leading-relaxed">
+        Identity verification is required before you can move money out of Vorta.
+      </p>
+      <Button onClick={() => setLocation("/kyc")} className="h-11 px-6">
+        Start KYC <ArrowRight className="w-4 h-4 ml-1.5" strokeWidth={2} />
       </Button>
-
-      <PageHeader
-        title="New transfer"
-        description="Send crypto or fiat to any destination — or another Vorta user."
-      />
-
-      {!isKycVerified && (
-        <div className="rounded-xl border border-warning/40 bg-warning/5 p-4 flex items-start gap-3">
-          <AlertTriangle className="w-5 h-5 text-warning shrink-0 mt-0.5" />
-          <div className="text-sm">
-            <div className="font-medium text-foreground mb-1">KYC required</div>
-            <div className="text-muted-foreground text-xs leading-relaxed">
-              Complete identity verification before making transfers.{" "}
-              <button onClick={() => setLocation("/kyc")} className="text-primary hover:underline">Start now</button>.
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Step 1 — Source wallet */}
-      <StepCard number="1" title="Which wallet?" active>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          {wallets.map((w) => {
-            const hasBalance = parseFloat(w.balance) > 0;
-            const selected = sourceCurrency === w.currency;
-            return (
-              <button
-                key={w.currency}
-                type="button"
-                onClick={() => hasBalance && setSourceCurrency(w.currency)}
-                disabled={!hasBalance}
-                className={cn(
-                  "rounded-xl border p-3 text-left transition-all",
-                  !hasBalance && "opacity-40 cursor-not-allowed border-border/30 bg-secondary/10",
-                  hasBalance && selected && "border-primary bg-primary/5 ring-2 ring-primary/30",
-                  hasBalance && !selected && "border-border/50 bg-secondary/10 hover:border-border hover:bg-secondary/20",
-                )}
-              >
-                <div className="flex items-start justify-between gap-2 mb-1">
-                  <div className="flex items-center gap-2">
-                    <Wallet className="w-3.5 h-3.5 text-muted-foreground" />
-                    <span className="text-xs font-semibold">{w.currency}</span>
-                  </div>
-                  {selected && <Check className="w-3.5 h-3.5 text-primary" />}
-                </div>
-                <div className="text-base font-semibold tabular-nums">{w.balance}</div>
-                <div className="text-[10px] text-muted-foreground">Available</div>
-              </button>
-            );
-          })}
-        </div>
-      </StepCard>
-
-      {/* Step 2 — Amount */}
-      <StepCard number="2" title="How much?" active={!!sourceCurrency} disabled={!sourceCurrency}>
-        <div className="space-y-2">
-          <div className="relative">
-            <Input
-              value={amount}
-              onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))}
-              placeholder="0.00"
-              className="text-2xl font-semibold tabular-nums h-14 pr-16"
-              inputMode="decimal"
-              disabled={!sourceCurrency}
-            />
-            <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-2">
-              <span className="text-sm text-muted-foreground font-medium">{sourceCurrency || "—"}</span>
-            </div>
-          </div>
-          {sourceCurrency && (
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-muted-foreground">
-                Available: <span className="text-foreground font-mono">{availableBalance.toFixed(2)} {sourceCurrency}</span>
-              </span>
-              <button
-                type="button"
-                onClick={() => setAmount(availableBalance.toString())}
-                className="text-primary hover:underline text-[11px] font-medium uppercase tracking-wide"
-              >
-                Use max
-              </button>
-            </div>
-          )}
-          {amount && parseFloat(amount) > availableBalance && (
-            <div className="text-xs text-danger">Amount exceeds available balance</div>
-          )}
-        </div>
-      </StepCard>
-
-      {/* Step 3 — Destination type */}
-      <StepCard number="3" title="Where's it going?" active={amountValid} disabled={!amountValid}>
-        <div className="space-y-2">
-          {DEST_TYPES.map((t) => {
-            const Icon = t.icon;
-            const selected = destType === t.value;
-            return (
-              <button
-                key={t.value}
-                type="button"
-                onClick={() => { setDestType(t.value); setDestDetails({}); }}
-                className={cn(
-                  "w-full rounded-xl border p-3 text-left transition-all flex items-center gap-3",
-                  selected
-                    ? "border-primary bg-primary/5 ring-2 ring-primary/30"
-                    : "border-border/50 bg-secondary/10 hover:border-border hover:bg-secondary/20",
-                  t.featured && !selected && "border-primary/40 bg-primary/[0.03]",
-                )}
-              >
-                <div className={cn("w-9 h-9 rounded-lg border flex items-center justify-center shrink-0", t.color)}>
-                  <Icon className="w-4 h-4" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-0.5">
-                    <span className="text-sm font-semibold">{t.label}</span>
-                    {t.featured && (
-                      <span className="text-[9px] uppercase tracking-[0.1em] px-1.5 py-0.5 rounded bg-primary/15 border border-primary/30 text-primary font-medium">
-                        Instant
-                      </span>
-                    )}
-                  </div>
-                  <div className="text-[11px] text-muted-foreground">{t.hint}</div>
-                </div>
-                {selected && <Check className="w-4 h-4 text-primary shrink-0" />}
-              </button>
-            );
-          })}
-        </div>
-      </StepCard>
-
-      {/* Step 4 — Destination fields (dynamic) */}
-      {destType && (
-        <StepCard number="4" title="Destination details" active>
-          <DestinationFields
-            type={destType as DestType}
-            values={destDetails}
-            onChange={setDestDetails}
-          />
-        </StepCard>
-      )}
-
-      {/* Step 5 — Memo + submit */}
-      {destValid && (
-        <>
-          <StepCard number="5" title="Memo (optional)" active>
-            <Textarea
-              value={memo}
-              onChange={(e) => setMemo(e.target.value)}
-              placeholder="What's this for? Helps you remember later."
-              rows={2}
-            />
-          </StepCard>
-
-          {/* Summary + submit */}
-          <Card className="bg-primary/5 backdrop-blur-sm border-primary/30">
-            <CardContent className="p-5 space-y-4">
-              <div className="flex items-start gap-2">
-                <Info className="w-4 h-4 text-primary mt-0.5" />
-                <div className="text-sm">
-                  <div className="font-semibold mb-1">Review</div>
-                  <div className="text-xs text-muted-foreground leading-relaxed">
-                    {destType === "INTERNAL_USER"
-                      ? "This transfer completes instantly. Both wallets update the moment you submit."
-                      : "Our team reviews every non-user transfer, quotes a fee, and processes it once you accept the quote. You'll see updates in your transfer history."}
-                  </div>
-                </div>
-              </div>
-
-              <div className="rounded-lg bg-background/40 border border-border/40 p-3 space-y-1.5 text-xs">
-                <SummaryRow label="Sending" value={`${amount} ${sourceCurrency}`} mono />
-                <SummaryRow label="To" value={DEST_TYPES.find((d) => d.value === destType)?.label ?? "—"} />
-                {destType === "INTERNAL_USER" && destDetails.recipientEmail && (
-                  <SummaryRow label="Recipient" value={destDetails.recipientEmail} mono />
-                )}
-                {destType === "CRYPTO_WALLET" && destDetails.address && (
-                  <SummaryRow label="Wallet" value={truncateMiddle(destDetails.address, 8, 6)} mono />
-                )}
-                {destType === "BANK_WIRE" && destDetails.holderName && (
-                  <SummaryRow label="Holder" value={destDetails.holderName} />
-                )}
-                {destType === "ACH" && destDetails.holderName && (
-                  <SummaryRow label="Holder" value={destDetails.holderName} />
-                )}
-                {destType === "SEPA_INTERNATIONAL" && destDetails.iban && (
-                  <SummaryRow label="IBAN" value={truncateMiddle(destDetails.iban, 6, 4)} mono />
-                )}
-                {destType === "ONLINE_PAYMENT" && destDetails.provider && (
-                  <SummaryRow label="Via" value={destDetails.provider} />
-                )}
-                {memo && <SummaryRow label="Memo" value={memo} />}
-              </div>
-
-              <Button
-                size="lg"
-                className="w-full"
-                onClick={handleSubmit}
-                disabled={!isKycVerified || createMut.isPending}
-              >
-                {createMut.isPending ? (
-                  <><Loader2 className="w-4 h-4 animate-spin mr-2" /> Submitting…</>
-                ) : (
-                  <>
-                    {destType === "INTERNAL_USER" ? "Send now" : "Submit transfer"}
-                    <ArrowRight className="w-4 h-4 ml-1.5" />
-                  </>
-                )}
-              </Button>
-            </CardContent>
-          </Card>
-        </>
-      )}
     </div>
   );
 }
 
-// ============================================================
-// Helper components
-// ============================================================
-function StepCard({ number, title, active, disabled, children }: {
-  number: string; title: string; active?: boolean; disabled?: boolean; children: React.ReactNode;
+/* =============================================================
+   STEP 1 — SOURCE WALLET
+   ============================================================= */
+function SourceStep({ wallets, selected, onSelect }: {
+  wallets: { id: string; currency: string; balance: string; lockedBalance: string }[];
+  selected: string;
+  onSelect: (currency: string) => void;
 }) {
   return (
-    <Card className={cn(
-      "bg-card/50 backdrop-blur-sm transition-all",
-      active ? "border-border/50" : "border-border/30",
-      disabled && "opacity-50 pointer-events-none",
-    )}>
-      <CardContent className="p-4 sm:p-5 space-y-3">
-        <div className="flex items-center gap-2">
-          <div className={cn(
-            "w-6 h-6 rounded-full border flex items-center justify-center text-[10px] font-bold",
-            active ? "bg-primary text-primary-foreground border-primary" : "bg-secondary/40 text-muted-foreground border-border/40",
-          )}>
-            {number}
+    <div>
+      <StepTitle title="From which wallet?" sub="Choose which balance to draw the transfer from." />
+      <div className="space-y-2.5">
+        {wallets.map((w) => {
+          const bal = parseFloat(w.balance);
+          const disabled = bal <= 0;
+          return (
+            <button
+              key={w.id}
+              onClick={() => !disabled && onSelect(w.currency)}
+              disabled={disabled}
+              data-currency={w.currency}
+              className={cn(
+                "w-full flex items-center gap-4 p-4 rounded-xl border transition-all text-left surface-tinted",
+                disabled
+                  ? "opacity-40 cursor-not-allowed border-border/40"
+                  : "border-border/60 hover:border-primary/50 active:bg-muted/60",
+                selected === w.currency && "border-primary/70 bg-primary/5",
+              )}
+            >
+              <CurrencyBadge currency={w.currency} />
+              <div className="flex-1 min-w-0">
+                <div className="text-[14px] font-semibold text-foreground">{w.currency}</div>
+                <div className="text-[10.5px] uppercase tracking-[0.1em] text-muted-foreground/80">
+                  {disabled ? "No balance" : "Available"}
+                </div>
+              </div>
+              <div className="text-right">
+                <MoneyDisplay value={w.balance} currency={w.currency} size="md" />
+              </div>
+            </button>
+          );
+        })}
+        {wallets.length === 0 && (
+          <div className="text-center py-10 text-[13px] text-muted-foreground">
+            No wallets found. Try refreshing.
           </div>
-          <h3 className="text-sm font-semibold tracking-tight">{title}</h3>
-        </div>
-        {children}
-      </CardContent>
-    </Card>
-  );
-}
-
-function SummaryRow({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
-  return (
-    <div className="flex justify-between gap-3">
-      <span className="text-muted-foreground">{label}</span>
-      <span className={cn("text-right min-w-0 break-all", mono ? "font-mono" : "")}>{value}</span>
+        )}
+      </div>
     </div>
   );
 }
 
-function DestinationFields({ type, values, onChange }: {
-  type: DestType; values: Record<string, string>; onChange: (v: Record<string, string>) => void;
+/* =============================================================
+   STEP 2 — AMOUNT
+   ============================================================= */
+function AmountStep({ currency, balance, amount, setAmount }: {
+  currency: string; balance: number; amount: string; setAmount: (v: string) => void;
 }) {
-  const set = (k: string, v: string) => onChange({ ...values, [k]: v });
+  const amtNum = parseFloat(amount || "0");
+  const overBalance = amtNum > balance;
 
-  if (type === "INTERNAL_USER") {
-    return (
-      <div className="space-y-3">
-        <Field label="Recipient email" required>
-          <Input
-            value={values.recipientEmail ?? ""}
-            onChange={(e) => set("recipientEmail", e.target.value)}
-            placeholder="ada@example.com"
-            type="email"
-            autoComplete="off"
+  return (
+    <div>
+      <StepTitle title="How much?" sub={`Available: ${balance.toFixed(2)} ${currency}`} />
+      <div className="mt-8 flex flex-col items-center">
+        <div className="relative flex items-baseline gap-2">
+          <span className="text-[36px] font-semibold text-muted-foreground">{currency === "USDT" || currency === "USD" ? "$" : currency === "EUR" ? "€" : "£"}</span>
+          <input
+            type="text"
+            inputMode="decimal"
+            value={amount}
+            onChange={(e) => {
+              const v = e.target.value.replace(/[^0-9.]/g, "");
+              const parts = v.split(".");
+              if (parts.length > 2) return;
+              if (parts[1] && parts[1].length > 2) return;
+              setAmount(v);
+            }}
+            placeholder="0.00"
+            className={cn(
+              "bg-transparent border-none outline-none font-mono font-semibold text-[56px] sm:text-[64px] w-[280px] text-center tracking-tight",
+              overBalance ? "text-danger" : "text-foreground",
+              "placeholder:text-muted-foreground/30"
+            )}
+            autoFocus
           />
-          <div className="text-[11px] text-muted-foreground mt-1">Must be an existing KYC-verified Vorta user.</div>
-        </Field>
-        <Field label="Note to recipient (optional)">
-          <Input
-            value={values.note ?? ""}
-            onChange={(e) => set("note", e.target.value)}
-            placeholder="Thanks for lunch"
-            maxLength={140}
-          />
-        </Field>
+        </div>
+        <div className="mt-4 flex items-center gap-2">
+          <button
+            onClick={() => setAmount(balance.toFixed(2))}
+            className="text-[11px] uppercase tracking-[0.15em] font-medium text-primary bg-primary/10 border border-primary/30 rounded-full px-3 py-1 hover:bg-primary/15 transition-colors"
+          >
+            Use max
+          </button>
+          {[25, 50, 75].map((pct) => (
+            <button
+              key={pct}
+              onClick={() => setAmount(((balance * pct) / 100).toFixed(2))}
+              className="text-[11px] uppercase tracking-[0.15em] font-medium text-muted-foreground bg-muted/40 border border-border/50 rounded-full px-3 py-1 hover:bg-muted/60 hover:text-foreground transition-colors"
+            >
+              {pct}%
+            </button>
+          ))}
+        </div>
+        {overBalance && (
+          <p className="mt-4 text-[12px] text-danger">Amount exceeds available balance.</p>
+        )}
       </div>
-    );
-  }
-
-  if (type === "CRYPTO_WALLET") {
-    return (
-      <div className="space-y-3">
-        <Field label="Network" required>
-          <Select value={values.network ?? ""} onValueChange={(v) => set("network", v)}>
-            <SelectTrigger><SelectValue placeholder="Select network" /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ERC20">Ethereum (ERC20)</SelectItem>
-              <SelectItem value="TRC20">Tron (TRC20)</SelectItem>
-              <SelectItem value="BEP20">BSC (BEP20)</SelectItem>
-              <SelectItem value="Polygon">Polygon</SelectItem>
-              <SelectItem value="Solana">Solana</SelectItem>
-              <SelectItem value="Bitcoin">Bitcoin</SelectItem>
-              <SelectItem value="Other">Other (describe in memo)</SelectItem>
-            </SelectContent>
-          </Select>
-        </Field>
-        <Field label="Wallet address" required>
-          <Input
-            value={values.address ?? ""}
-            onChange={(e) => set("address", e.target.value)}
-            placeholder="0x..."
-            className="font-mono text-xs"
-            autoComplete="off"
-          />
-          <div className="text-[11px] text-danger mt-1">Double-check. Blockchain transactions cannot be reversed.</div>
-        </Field>
-        <Field label="Tag / Memo (optional)" hint="Required for some networks like XRP, Stellar, Cosmos">
-          <Input
-            value={values.tag ?? ""}
-            onChange={(e) => set("tag", e.target.value)}
-            placeholder=""
-            className="font-mono text-xs"
-          />
-        </Field>
-      </div>
-    );
-  }
-
-  if (type === "BANK_WIRE") {
-    return (
-      <div className="space-y-3">
-        <Field label="Account holder name" required>
-          <Input value={values.holderName ?? ""} onChange={(e) => set("holderName", e.target.value)} placeholder="Full legal name" />
-        </Field>
-        <Field label="Bank name" required>
-          <Input value={values.bankName ?? ""} onChange={(e) => set("bankName", e.target.value)} placeholder="HSBC" />
-        </Field>
-        <Field label="Account number / IBAN" required>
-          <Input value={values.accountNumber ?? ""} onChange={(e) => set("accountNumber", e.target.value)} className="font-mono text-xs" />
-        </Field>
-        <Field label="SWIFT / BIC" required>
-          <Input value={values.swiftBic ?? ""} onChange={(e) => set("swiftBic", e.target.value)} className="font-mono text-xs" />
-        </Field>
-        <Field label="Bank country" required>
-          <Input value={values.bankCountry ?? ""} onChange={(e) => set("bankCountry", e.target.value)} placeholder="United Kingdom" />
-        </Field>
-        <Field label="Holder address" required>
-          <Textarea value={values.holderAddress ?? ""} onChange={(e) => set("holderAddress", e.target.value)} rows={2} placeholder="Street, City, Postcode, Country" />
-        </Field>
-      </div>
-    );
-  }
-
-  if (type === "ACH") {
-    return (
-      <div className="space-y-3">
-        <Field label="Account holder name" required>
-          <Input value={values.holderName ?? ""} onChange={(e) => set("holderName", e.target.value)} />
-        </Field>
-        <Field label="Routing number" required>
-          <Input value={values.routingNumber ?? ""} onChange={(e) => set("routingNumber", e.target.value)} className="font-mono" inputMode="numeric" maxLength={9} />
-        </Field>
-        <Field label="Account number" required>
-          <Input value={values.accountNumber ?? ""} onChange={(e) => set("accountNumber", e.target.value)} className="font-mono" inputMode="numeric" />
-        </Field>
-        <Field label="Account type" required>
-          <Select value={values.accountType ?? ""} onValueChange={(v) => set("accountType", v)}>
-            <SelectTrigger><SelectValue placeholder="Checking or Savings" /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="checking">Checking</SelectItem>
-              <SelectItem value="savings">Savings</SelectItem>
-            </SelectContent>
-          </Select>
-        </Field>
-      </div>
-    );
-  }
-
-  if (type === "SEPA_INTERNATIONAL") {
-    return (
-      <div className="space-y-3">
-        <Field label="Account holder name" required>
-          <Input value={values.holderName ?? ""} onChange={(e) => set("holderName", e.target.value)} />
-        </Field>
-        <Field label="IBAN" required>
-          <Input value={values.iban ?? ""} onChange={(e) => set("iban", e.target.value.toUpperCase())} className="font-mono text-xs" placeholder="DE89 3704 0044 0532 0130 00" />
-        </Field>
-        <Field label="BIC" required>
-          <Input value={values.bic ?? ""} onChange={(e) => set("bic", e.target.value.toUpperCase())} className="font-mono text-xs" />
-        </Field>
-        <Field label="Country" required>
-          <Input value={values.holderCountry ?? ""} onChange={(e) => set("holderCountry", e.target.value)} placeholder="Germany" />
-        </Field>
-        <Field label="Holder address" required>
-          <Textarea value={values.holderAddress ?? ""} onChange={(e) => set("holderAddress", e.target.value)} rows={2} />
-        </Field>
-      </div>
-    );
-  }
-
-  if (type === "ONLINE_PAYMENT") {
-    return (
-      <div className="space-y-3">
-        <Field label="Provider" required>
-          <Select value={values.provider ?? ""} onValueChange={(v) => set("provider", v)}>
-            <SelectTrigger><SelectValue placeholder="Select provider" /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="PayPal">PayPal</SelectItem>
-              <SelectItem value="Wise">Wise</SelectItem>
-              <SelectItem value="Revolut">Revolut</SelectItem>
-              <SelectItem value="Cash App">Cash App</SelectItem>
-              <SelectItem value="Zelle">Zelle</SelectItem>
-              <SelectItem value="Venmo">Venmo</SelectItem>
-              <SelectItem value="Other">Other (describe in notes)</SelectItem>
-            </SelectContent>
-          </Select>
-        </Field>
-        <Field label="Identifier" required hint="Email, phone, username, or tag — whatever they use">
-          <Input value={values.identifier ?? ""} onChange={(e) => set("identifier", e.target.value)} className="font-mono text-xs" />
-        </Field>
-        <Field label="Notes (optional)">
-          <Textarea value={values.notes ?? ""} onChange={(e) => set("notes", e.target.value)} rows={2} />
-        </Field>
-      </div>
-    );
-  }
-
-  return null;
+    </div>
+  );
 }
 
-function Field({ label, hint, required, children }: {
-  label: string; hint?: string; required?: boolean; children: React.ReactNode;
+/* =============================================================
+   STEP 3 — DESTINATION TYPE
+   ============================================================= */
+function DestStep({ selected, onSelect }: { selected: DestType | ""; onSelect: (t: DestType) => void }) {
+  return (
+    <div>
+      <StepTitle title="Send to..." sub="Pick where the money is going." />
+      <div className="space-y-2.5">
+        {DEST_TYPES.map((dt) => {
+          const Icon = dt.icon;
+          const isSelected = selected === dt.value;
+          return (
+            <button
+              key={dt.value}
+              onClick={() => onSelect(dt.value)}
+              className={cn(
+                "w-full flex items-center gap-3.5 p-4 rounded-xl border transition-all text-left",
+                isSelected
+                  ? "border-primary/70 bg-primary/5"
+                  : "border-border/60 hover:border-primary/40 hover:bg-muted/30",
+              )}
+            >
+              <div className={cn(
+                "w-10 h-10 rounded-lg flex items-center justify-center shrink-0",
+                dt.featured ? "bg-primary/15 text-primary border border-primary/25" : "bg-muted/50 text-foreground",
+              )}>
+                <Icon className="w-[18px] h-[18px]" strokeWidth={1.75} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="text-[14px] font-semibold text-foreground flex items-center gap-2">
+                  {dt.label}
+                  {dt.featured && (
+                    <span className="text-[9px] uppercase tracking-[0.12em] text-primary bg-primary/10 border border-primary/30 rounded-full px-1.5 py-0.5 font-medium">
+                      Instant
+                    </span>
+                  )}
+                </div>
+                <div className="text-[12px] text-muted-foreground mt-0.5">{dt.sub}</div>
+              </div>
+              <ArrowRight className="w-4 h-4 text-muted-foreground/60 shrink-0" strokeWidth={2} />
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/* =============================================================
+   STEP 4 — DETAILS (varies by dest type)
+   ============================================================= */
+type DetailsFields = {
+  recipientUsername: string; setRecipientUsername: (v: string) => void;
+  cryptoAddress: string; setCryptoAddress: (v: string) => void;
+  cryptoNetwork: string; setCryptoNetwork: (v: string) => void;
+  bankName: string; setBankName: (v: string) => void;
+  accountNumber: string; setAccountNumber: (v: string) => void;
+  routingOrSwift: string; setRoutingOrSwift: (v: string) => void;
+  iban: string; setIban: (v: string) => void;
+  beneficiaryName: string; setBeneficiaryName: (v: string) => void;
+  onlineProvider: string; setOnlineProvider: (v: string) => void;
+  onlineIdentifier: string; setOnlineIdentifier: (v: string) => void;
+  note: string; setNote: (v: string) => void;
+};
+
+function DetailsStep({ destType, fields }: { destType: DestType; fields: DetailsFields }) {
+  const dt = DEST_TYPES.find((x) => x.value === destType)!;
+  return (
+    <div>
+      <StepTitle title={`${dt.label} details`} sub={dt.sub} />
+      <div className="space-y-4">
+        {destType === "INTERNAL_USER" && (
+          <Field label="Recipient username" placeholder="e.g. adalovelace" value={fields.recipientUsername} onChange={fields.setRecipientUsername} />
+        )}
+        {destType === "CRYPTO_WALLET" && (
+          <>
+            <Field label="Wallet address" placeholder="0x... or bc1..." value={fields.cryptoAddress} onChange={fields.setCryptoAddress} mono />
+            <Field label="Network" placeholder="e.g. TRC20, ERC20, BTC" value={fields.cryptoNetwork} onChange={fields.setCryptoNetwork} />
+          </>
+        )}
+        {(destType === "BANK_WIRE" || destType === "ACH") && (
+          <>
+            <Field label="Beneficiary name" placeholder="Full legal name" value={fields.beneficiaryName} onChange={fields.setBeneficiaryName} />
+            <Field label="Bank name" placeholder="e.g. Chase, HSBC" value={fields.bankName} onChange={fields.setBankName} />
+            <Field label="Account number" placeholder="Account number" value={fields.accountNumber} onChange={fields.setAccountNumber} mono />
+            <Field
+              label={destType === "ACH" ? "ABA routing number" : "SWIFT / BIC"}
+              placeholder={destType === "ACH" ? "9 digits" : "8 or 11 characters"}
+              value={fields.routingOrSwift} onChange={fields.setRoutingOrSwift} mono
+            />
+          </>
+        )}
+        {destType === "SEPA_INTERNATIONAL" && (
+          <>
+            <Field label="Beneficiary name" placeholder="Full legal name" value={fields.beneficiaryName} onChange={fields.setBeneficiaryName} />
+            <Field label="IBAN" placeholder="GB29 NWBK 6016 1331 9268 19" value={fields.iban} onChange={fields.setIban} mono />
+          </>
+        )}
+        {destType === "ONLINE_PAYMENT" && (
+          <>
+            <Field label="Provider" placeholder="PayPal / Wise / Revolut / Zelle" value={fields.onlineProvider} onChange={fields.setOnlineProvider} />
+            <Field label="Identifier" placeholder="Email, phone, or @tag" value={fields.onlineIdentifier} onChange={fields.setOnlineIdentifier} />
+          </>
+        )}
+        <div>
+          <label className="text-[11px] font-medium text-foreground/85 tracking-tight">Note (optional)</label>
+          <Textarea
+            value={fields.note}
+            onChange={(e) => fields.setNote(e.target.value)}
+            placeholder="Add a memo the recipient will see"
+            className="bg-background/50 min-h-[70px] mt-1.5"
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Field({ label, placeholder, value, onChange, mono = false }: {
+  label: string; placeholder: string; value: string; onChange: (v: string) => void; mono?: boolean;
 }) {
   return (
     <div className="space-y-1.5">
-      <label className="text-xs uppercase tracking-[0.1em] text-muted-foreground block">
-        {label}{required && <span className="text-danger ml-0.5">*</span>}
-      </label>
-      {children}
-      {hint && <div className="text-[11px] text-muted-foreground">{hint}</div>}
+      <label className="text-[11px] font-medium text-foreground/85 tracking-tight">{label}</label>
+      <Input
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        className={cn("bg-background/50 h-11", mono && "font-mono")}
+      />
     </div>
   );
 }
 
-function isDestinationValid(type: DestType, d: Record<string, string>): boolean {
-  const required: Record<DestType, string[]> = {
-    INTERNAL_USER:      ["recipientEmail"],
-    CRYPTO_WALLET:      ["network", "address"],
-    BANK_WIRE:          ["holderName", "bankName", "accountNumber", "swiftBic", "bankCountry", "holderAddress"],
-    ACH:                ["holderName", "routingNumber", "accountNumber", "accountType"],
-    SEPA_INTERNATIONAL: ["holderName", "iban", "bic", "holderCountry", "holderAddress"],
-    ONLINE_PAYMENT:     ["provider", "identifier"],
-  };
-  return required[type].every((k) => d[k] !== undefined && d[k].trim().length > 0);
+/* =============================================================
+   STEP 5 — REVIEW
+   ============================================================= */
+function ReviewStep({ amount, sourceCurrency, destType, details, note }: {
+  amount: string; sourceCurrency: string; destType: DestType;
+  details: Record<string, string>; note: string;
+}) {
+  const dt = DEST_TYPES.find((x) => x.value === destType)!;
+  const detailRows = Object.entries(details).filter(([, v]) => v);
+
+  return (
+    <div>
+      <StepTitle title="Review & confirm" sub="Double-check the details before sending." />
+      <div className="rounded-2xl border border-border/60 bg-card/50 backdrop-blur-sm p-5 sm:p-6 space-y-5">
+        <div className="text-center pb-5 border-b border-border/40">
+          <div className="text-[10.5px] uppercase tracking-[0.2em] text-muted-foreground font-medium mb-2">You send</div>
+          <div className="font-mono text-[36px] font-semibold text-foreground tracking-tight leading-none">
+            {sourceCurrency === "USDT" || sourceCurrency === "USD" ? "$" : sourceCurrency === "EUR" ? "€" : "£"}{parseFloat(amount || "0").toFixed(2)}
+          </div>
+          <div className="text-[11px] text-muted-foreground mt-2">from {sourceCurrency} wallet</div>
+        </div>
+
+        <div>
+          <div className="text-[10.5px] uppercase tracking-[0.15em] text-muted-foreground font-medium mb-3">Destination</div>
+          <div className="flex items-center gap-3 mb-3">
+            <div className="w-8 h-8 rounded-lg bg-muted/50 flex items-center justify-center">
+              <dt.icon className="w-4 h-4 text-foreground" strokeWidth={1.75} />
+            </div>
+            <div className="text-[13px] font-medium text-foreground">{dt.label}</div>
+          </div>
+          <div className="space-y-1.5">
+            {detailRows.map(([k, v]) => (
+              <div key={k} className="flex items-start justify-between gap-3 text-[12px]">
+                <span className="text-muted-foreground capitalize">{k.replace(/([A-Z])/g, " $1").trim()}</span>
+                <span className="text-foreground font-medium text-right break-all">{v}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {note && (
+          <div className="pt-4 border-t border-border/40">
+            <div className="text-[10.5px] uppercase tracking-[0.15em] text-muted-foreground font-medium mb-2">Note</div>
+            <p className="text-[12.5px] text-foreground/85 leading-relaxed">{note}</p>
+          </div>
+        )}
+
+        <div className="pt-4 border-t border-border/40 space-y-2 text-[12px]">
+          <div className="flex items-center justify-between">
+            <span className="text-muted-foreground">Estimated fee</span>
+            <span className="text-foreground font-medium">Calculated at review by team</span>
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-muted-foreground">Arrival</span>
+            <span className="text-foreground font-medium">
+              {destType === "INTERNAL_USER" ? "Instant" : "1-3 business days"}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }
 
-function truncateMiddle(s: string, start: number, end: number): string {
-  if (!s || s.length <= start + end + 3) return s;
-  return `${s.slice(0, start)}…${s.slice(-end)}`;
+/* =============================================================
+   STEP TITLE
+   ============================================================= */
+function StepTitle({ title, sub }: { title: string; sub?: string }) {
+  return (
+    <div className="mb-6 sm:mb-7">
+      <h1 className="text-[22px] sm:text-[26px] font-semibold tracking-tight text-foreground">{title}</h1>
+      {sub && <p className="text-[13px] text-muted-foreground mt-1.5">{sub}</p>}
+    </div>
+  );
 }

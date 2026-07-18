@@ -15,7 +15,12 @@ export type TemplateKey =
   | "withdrawalApprovedUser"
   | "withdrawalRejectedUser"
   | "passwordResetUser"
-  | "smtpTest";
+  | "smtpTest"
+  | "newSignupAdmin"
+  | "kycSubmittedAdmin"
+  | "conciergeRequestAdmin"
+  | "transferRequestAdmin"
+  | "cardApplicationAdmin";
 
 export interface TemplateData {
   depositPendingAdmin: {
@@ -82,6 +87,42 @@ export interface TemplateData {
   smtpTest: {
     triggeredBy: string;
     triggeredAt: Date;
+  };
+  newSignupAdmin: {
+    userName: string;
+    userEmail: string;
+    signupAt: Date;
+    adminUrl: string;
+  };
+  kycSubmittedAdmin: {
+    userName: string;
+    userEmail: string;
+    submittedAt: Date;
+    adminUrl: string;
+  };
+  conciergeRequestAdmin: {
+    userName: string;
+    userEmail: string;
+    category: string;
+    summary: string;
+    submittedAt: Date;
+    adminUrl: string;
+  };
+  transferRequestAdmin: {
+    userName: string;
+    userEmail: string;
+    sourceCurrency: string;
+    sourceAmount: string;
+    destinationType: string;
+    submittedAt: Date;
+    adminUrl: string;
+  };
+  cardApplicationAdmin: {
+    userName: string;
+    userEmail: string;
+    cardholderName: string;
+    submittedAt: Date;
+    adminUrl: string;
   };
 }
 

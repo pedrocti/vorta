@@ -1,13 +1,14 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
 import { kycDocumentsTable, kycProfilesTable, usersTable } from "@workspace/db";
-import { eq, and } from "drizzle-orm";
+import { eq, and, inArray } from "drizzle-orm";
 import { encryptTaxId, last4 as taxIdLast4Fn, maskTaxId } from "@workspace/kyc-crypto";
 import { screenSanctions } from "../lib/ofac-stub";
 import multer from "multer";
 import { requireAuth } from "../middlewares/requireAuth";
 import { generateId } from "../lib/id";
 import { saveFile, readFile, deleteFile, generateStorageKey } from "@workspace/storage";
+import { sendEmail } from "@workspace/email";
 
 const router = Router();
 
@@ -468,6 +469,31 @@ router.post("/profile/submit", requireAuth, async (req, res) => {
     screeningNotes: screening.notes,
     screeningPerformedAt: screening.performedAt,
   }).where(eq(kycProfilesTable.id, profileId));
+
+  void (async () => {
+    try {
+      const admins = await db
+        .select({ email: usersTable.email })
+        .from(usersTable)
+        .where(and(inArray(usersTable.role, ["ADMIN", "SUPER_ADMIN"]), eq(usersTable.isActive, true)));
+      const [submittingUser] = await db.select().from(usersTable).where(eq(usersTable.id, req.user!.userId)).limit(1);
+      const adminUrl = `${process.env["APP_BASE_URL"] ?? ""}/admin/kyc`;
+      for (const admin of admins) {
+        await sendEmail(
+          "kycSubmittedAdmin",
+          admin.email,
+          {
+            userName: submittingUser ? `${submittingUser.firstName} ${submittingUser.lastName}`.trim() : req.user!.email,
+            userEmail: submittingUser?.email ?? req.user!.email,
+            submittedAt: new Date(),
+            adminUrl,
+          },
+        );
+      }
+    } catch (err) {
+      req.log.error({ err, userId: req.user!.userId }, "Failed to send KYC submitted admin notification");
+    }
+  })();
 
   res.json({ success: true, message: "Submitted for review. You will be notified within 1-3 business days." });
 });

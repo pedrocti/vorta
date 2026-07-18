@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
 import { walletsTable, transactionsTable } from "@workspace/db";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, and } from "drizzle-orm";
 import { requireAuth } from "../middlewares/requireAuth";
 import { mapWallet, mapTransaction } from "./wallets";
 
@@ -21,13 +21,22 @@ router.get("/summary", requireAuth, async (req, res) => {
     .orderBy(desc(transactionsTable.createdAt))
     .limit(5);
 
+  const pendingTransactions = await db
+    .select()
+    .from(transactionsTable)
+    .where(and(eq(transactionsTable.userId, req.user!.userId), eq(transactionsTable.status, "PENDING")))
+    .orderBy(desc(transactionsTable.createdAt));
+
   const usdtWallet = wallets.find((w) => w.currency === "USDT");
   const totalBalanceUsdt = usdtWallet?.balance ?? "0";
+  const totalLockedUsdt = usdtWallet?.lockedBalance ?? "0";
 
   res.json({
     wallets: wallets.map(mapWallet),
     recentTransactions: recentTransactions.map(mapTransaction),
+    pendingTransactions: pendingTransactions.map(mapTransaction),
     totalBalanceUsdt,
+    totalLockedUsdt,
   });
 });
 

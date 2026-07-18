@@ -6,7 +6,7 @@ import {
   walletsTable,
   passwordResetTokensTable,
 } from "@workspace/db";
-import { eq } from "drizzle-orm";
+import { eq, and, inArray } from "drizzle-orm";
 import speakeasy from "speakeasy";
 import QRCode from "qrcode";
 import { generateId } from "../lib/id";
@@ -106,6 +106,25 @@ router.post("/register", async (req, res) => {
   await createUserWallets(userId);
 
   const token = signToken({ userId: user.id, role: user.role, email: user.email });
+
+  void (async () => {
+    try {
+      const admins = await db
+        .select({ email: usersTable.email })
+        .from(usersTable)
+        .where(and(inArray(usersTable.role, ["ADMIN", "SUPER_ADMIN"]), eq(usersTable.isActive, true)));
+      const adminUrl = `${process.env["APP_BASE_URL"] ?? ""}/admin/users`;
+      for (const admin of admins) {
+        await sendEmail(
+          "newSignupAdmin",
+          admin.email,
+          { userName: `${user.firstName} ${user.lastName}`.trim(), userEmail: user.email, signupAt: new Date(), adminUrl },
+        );
+      }
+    } catch (err) {
+      req.log.error({ err, userId: user.id }, "Failed to send new signup admin notification");
+    }
+  })();
 
   res.status(201).json({ user: mapUser(user), token, requiresTwoFactor: false, tempToken: null });
 });

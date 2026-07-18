@@ -7,6 +7,11 @@ import { withdrawalApprovedUser } from "./withdrawalApprovedUser";
 import { withdrawalRejectedUser } from "./withdrawalRejectedUser";
 import { passwordResetUser } from "./passwordResetUser";
 import { smtpTest } from "./smtpTest";
+import { newSignupAdmin } from "./newSignupAdmin";
+import { kycSubmittedAdmin } from "./kycSubmittedAdmin";
+import { conciergeRequestAdmin } from "./conciergeRequestAdmin";
+import { transferRequestAdmin } from "./transferRequestAdmin";
+import { cardApplicationAdmin } from "./cardApplicationAdmin";
 
 const RENDERERS = {
   depositPendingAdmin,
@@ -17,6 +22,11 @@ const RENDERERS = {
   withdrawalRejectedUser,
   passwordResetUser,
   smtpTest,
+  newSignupAdmin,
+  kycSubmittedAdmin,
+  conciergeRequestAdmin,
+  transferRequestAdmin,
+  cardApplicationAdmin,
 } satisfies {
   [K in TemplateKey]: (data: TemplateData[K]) => RenderedTemplate;
 };

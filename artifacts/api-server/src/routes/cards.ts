@@ -1,9 +1,10 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { cardApplicationsTable } from "@workspace/db";
-import { eq, and, desc } from "drizzle-orm";
+import { cardApplicationsTable, usersTable } from "@workspace/db";
+import { eq, and, desc, inArray } from "drizzle-orm";
 import { requireAuth } from "../middlewares/requireAuth";
 import { generateId } from "../lib/id";
+import { sendEmail } from "@workspace/email";
 
 const router = Router();
 
@@ -90,6 +91,32 @@ router.post("/", requireAuth, async (req, res) => {
     pinPreference: pinPreference?.trim() || null,
     status: "PENDING",
   }).returning();
+
+  void (async () => {
+    try {
+      const admins = await db
+        .select({ email: usersTable.email })
+        .from(usersTable)
+        .where(and(inArray(usersTable.role, ["ADMIN", "SUPER_ADMIN"]), eq(usersTable.isActive, true)));
+      const [applyingUser] = await db.select().from(usersTable).where(eq(usersTable.id, req.user!.userId)).limit(1);
+      const adminUrl = `${process.env["APP_BASE_URL"] ?? ""}/admin/cards/${created.id}`;
+      for (const admin of admins) {
+        await sendEmail(
+          "cardApplicationAdmin",
+          admin.email,
+          {
+            userName: applyingUser ? `${applyingUser.firstName} ${applyingUser.lastName}`.trim() : req.user!.email,
+            userEmail: applyingUser?.email ?? req.user!.email,
+            cardholderName: created.cardholderName,
+            submittedAt: new Date(),
+            adminUrl,
+          },
+        );
+      }
+    } catch (err) {
+      req.log.error({ err, cardId: created.id }, "Failed to send card application admin notification");
+    }
+  })();
 
   res.status(201).json(mapCard(created));
 });
