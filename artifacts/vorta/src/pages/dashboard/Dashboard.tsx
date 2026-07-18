@@ -5,7 +5,7 @@ import {
   ArrowRight, ArrowUpRight, ArrowDownLeft,
   Plus, Eye, EyeOff, CreditCard, Check, Loader2,
   TrendingUp, Wallet as WalletIcon, Gift, Plane, Ticket,
-  ShieldCheck, Sparkles,
+  ShieldCheck, Sparkles, Clock,
 } from "lucide-react";
 import {
   useGetDashboardSummary,
@@ -136,6 +136,41 @@ export default function Dashboard() {
               <p className="text-[11px] text-muted-foreground pt-0.5">
                 USDT equivalent across all your wallets
               </p>
+              {summary.pendingTransactions && summary.pendingTransactions.length > 0 && (
+                <div className="space-y-1.5 pt-0.5 w-full">
+                  {summary.pendingTransactions.map((tx, i) => {
+                    const typeLabel: Record<string, string> = {
+                      DEPOSIT: "Pending deposit",
+                      WITHDRAWAL: "Pending withdrawal",
+                      TRANSFER_IN: "Pending transfer in",
+                      TRANSFER_OUT: "Pending transfer out",
+                    };
+                    const label = typeLabel[tx.type] || "Pending";
+                    return (
+                      <motion.div
+                        key={tx.id}
+                        initial={{ opacity: 0, y: 4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.3, ease: "easeOut", delay: 0.1 + i * 0.05 }}
+                        className="flex items-center justify-between gap-3 text-[11.5px] bg-warning/10 border border-warning/30 rounded-lg px-3 py-2 w-fit max-w-full"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <Clock className="w-3.5 h-3.5 text-warning shrink-0" strokeWidth={2} />
+                          <div className="min-w-0">
+                            <div className="font-medium text-warning">{label}</div>
+                            <div className="text-warning/80 truncate">{tx.description || "No source provided"}</div>
+                          </div>
+                        </div>
+                        <div className="font-mono font-medium text-warning shrink-0">
+                          {hidden ? "••••" : (
+                            <MoneyDisplay value={tx.amount} currency={tx.currency} size="sm" className="text-warning" />
+                          )}
+                        </div>
+                      </motion.div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
             <CurrencyBadge currency="USDT" size="md" />
           </div>

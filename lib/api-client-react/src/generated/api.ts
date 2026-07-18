@@ -21,6 +21,8 @@ import type {
 
 import type {
   ActivityItem,
+  AdminCreditRequest,
+  AdminCreditResponse,
   AdminListCardsParams,
   AdminListConciergeRequestsParams,
   AdminListKycProfileQueueParams,
@@ -89,6 +91,7 @@ import type {
   KycRevealTaxIdResponse,
   KycReviewInput,
   LoginInput,
+  PendingCredit,
   PendingDeposit,
   PostAssistantMessageInput,
   ProfileUpdate,
@@ -1612,6 +1615,225 @@ export const useSubmitKycDocument = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getSubmitKycDocumentMutationOptions(options));
+    }
+
+export const getAdminListPendingCreditsUrl = () => {
+
+
+
+
+  return `/api/admin/credits/pending`
+}
+
+/**
+ * @summary List all pending admin-initiated credits awaiting release
+ */
+export const adminListPendingCredits = async ( options?: RequestInit): Promise<PendingCredit[]> => {
+
+  return customFetch<PendingCredit[]>(getAdminListPendingCreditsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAdminListPendingCreditsQueryKey = () => {
+    return [
+    `/api/admin/credits/pending`
+    ] as const;
+    }
+
+
+export const getAdminListPendingCreditsQueryOptions = <TData = Awaited<ReturnType<typeof adminListPendingCredits>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminListPendingCredits>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAdminListPendingCreditsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof adminListPendingCredits>>> = ({ signal }) => adminListPendingCredits({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof adminListPendingCredits>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type AdminListPendingCreditsQueryResult = NonNullable<Awaited<ReturnType<typeof adminListPendingCredits>>>
+export type AdminListPendingCreditsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List all pending admin-initiated credits awaiting release
+ */
+
+export function useAdminListPendingCredits<TData = Awaited<ReturnType<typeof adminListPendingCredits>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminListPendingCredits>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getAdminListPendingCreditsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getAdminCreditUserBalanceUrl = (userId: string,) => {
+
+
+
+
+  return `/api/admin/users/${userId}/credit`
+}
+
+/**
+ * @summary Manually credit a user's wallet balance (pending or immediate)
+ */
+export const adminCreditUserBalance = async (userId: string,
+    adminCreditRequest: AdminCreditRequest, options?: RequestInit): Promise<AdminCreditResponse> => {
+
+  return customFetch<AdminCreditResponse>(getAdminCreditUserBalanceUrl(userId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      adminCreditRequest,)
+  }
+);}
+
+
+
+
+export const getAdminCreditUserBalanceMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminCreditUserBalance>>, TError,{userId: string;data: BodyType<AdminCreditRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminCreditUserBalance>>, TError,{userId: string;data: BodyType<AdminCreditRequest>}, TContext> => {
+
+const mutationKey = ['adminCreditUserBalance'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminCreditUserBalance>>, {userId: string;data: BodyType<AdminCreditRequest>}> = (props) => {
+          const {userId,data} = props ?? {};
+
+          return  adminCreditUserBalance(userId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminCreditUserBalanceMutationResult = NonNullable<Awaited<ReturnType<typeof adminCreditUserBalance>>>
+    export type AdminCreditUserBalanceMutationBody = BodyType<AdminCreditRequest>
+    export type AdminCreditUserBalanceMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Manually credit a user's wallet balance (pending or immediate)
+ */
+export const useAdminCreditUserBalance = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminCreditUserBalance>>, TError,{userId: string;data: BodyType<AdminCreditRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminCreditUserBalance>>,
+        TError,
+        {userId: string;data: BodyType<AdminCreditRequest>},
+        TContext
+      > => {
+      return useMutation(getAdminCreditUserBalanceMutationOptions(options));
+    }
+
+export const getAdminReleasePendingTransactionUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/transactions/${id}/release`
+}
+
+/**
+ * @summary Release a pending admin credit into spendable balance
+ */
+export const adminReleasePendingTransaction = async (id: string, options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getAdminReleasePendingTransactionUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getAdminReleasePendingTransactionMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminReleasePendingTransaction>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminReleasePendingTransaction>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['adminReleasePendingTransaction'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminReleasePendingTransaction>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  adminReleasePendingTransaction(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminReleasePendingTransactionMutationResult = NonNullable<Awaited<ReturnType<typeof adminReleasePendingTransaction>>>
+
+    export type AdminReleasePendingTransactionMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Release a pending admin credit into spendable balance
+ */
+export const useAdminReleasePendingTransaction = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminReleasePendingTransaction>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminReleasePendingTransaction>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getAdminReleasePendingTransactionMutationOptions(options));
     }
 
 export const getAdminListFeesUrl = () => {

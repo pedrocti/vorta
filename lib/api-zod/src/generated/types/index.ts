@@ -7,6 +7,9 @@
  */
 
 export * from './activityItem';
+export * from './adminCreditRequest';
+export * from './adminCreditRequestCurrency';
+export * from './adminCreditResponse';
 export * from './adminListCardsParams';
 export * from './adminListCardsStatus';
 export * from './adminListConciergeRequestsCategory';
@@ -117,6 +120,7 @@ export * from './kycRevealTaxIdResponse';
 export * from './kycReviewInput';
 export * from './kycReviewInputStatus';
 export * from './loginInput';
+export * from './pendingCredit';
 export * from './pendingDeposit';
 export * from './postAssistantMessageInput';
 export * from './profileUpdate';

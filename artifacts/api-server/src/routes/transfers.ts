@@ -5,15 +5,16 @@ import {
   walletsTable,
   usersTable,
 } from "@workspace/db";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, inArray } from "drizzle-orm";
 import { requireAuth } from "../middlewares/requireAuth";
 import { generateId } from "../lib/id";
+import { sendEmail } from "@workspace/email";
 
 const router = Router();
 
 const VALID_DEST_TYPES = new Set(["INTERNAL_USER", "CRYPTO_WALLET", "BANK_WIRE", "ACH", "SEPA_INTERNATIONAL", "ONLINE_PAYMENT"]);
-const VALID_CURRENCIES = ["USDT", "EUR", "USD", "GBP"] as const;
-type WalletCurrency = typeof VALID_CURRENCIES[number];
+export const VALID_CURRENCIES = ["USDT", "EUR", "USD", "GBP"] as const;
+export type WalletCurrency = typeof VALID_CURRENCIES[number];
 
 function mapTransfer(t: typeof transferRequestsTable.$inferSelect) {
   return {
@@ -196,6 +197,35 @@ router.post("/", requireAuth, async (req, res) => {
       userMemo: userMemo?.trim() || null,
     })
     .returning();
+
+
+  void (async () => {
+    try {
+      const admins = await db
+        .select({ email: usersTable.email })
+        .from(usersTable)
+        .where(and(inArray(usersTable.role, ["ADMIN", "SUPER_ADMIN"]), eq(usersTable.isActive, true)));
+      const [requestingUser] = await db.select().from(usersTable).where(eq(usersTable.id, req.user!.userId)).limit(1);
+      const adminUrl = `${process.env["APP_BASE_URL"] ?? ""}/admin/transfers/${request.id}`;
+      for (const admin of admins) {
+        await sendEmail(
+          "transferRequestAdmin",
+          admin.email,
+          {
+            userName: requestingUser ? `${requestingUser.firstName} ${requestingUser.lastName}`.trim() : req.user!.email,
+            userEmail: requestingUser?.email ?? req.user!.email,
+            sourceCurrency: request.sourceCurrency,
+            sourceAmount: request.sourceAmount,
+            destinationType: request.destinationType,
+            submittedAt: new Date(),
+            adminUrl,
+          },
+        );
+      }
+    } catch (err) {
+      req.log.error({ err, transferId: request.id }, "Failed to send transfer request admin notification");
+    }
+  })();
 
   res.status(201).json(mapTransfer(request));
 });

@@ -381,7 +381,23 @@ export const GetDashboardSummaryResponse = zod.object({
   "createdAt": zod.string(),
   "completedAt": zod.string().nullish()
 })),
-  "totalBalanceUsdt": zod.string()
+  "pendingTransactions": zod.array(zod.object({
+  "id": zod.string(),
+  "userId": zod.string(),
+  "walletId": zod.string(),
+  "type": zod.enum(['DEPOSIT', 'WITHDRAWAL', 'TRANSFER_IN', 'TRANSFER_OUT', 'INVESTMENT', 'ROI_CREDIT', 'GIFT_SENT', 'GIFT_RECEIVED', 'FLIGHT_PURCHASE', 'TICKET_PURCHASE', 'FEE']),
+  "status": zod.enum(['PENDING', 'PROCESSING', 'COMPLETED', 'FAILED', 'CANCELLED']),
+  "amount": zod.string(),
+  "currency": zod.enum(['USDT', 'EUR', 'USD', 'GBP']),
+  "balanceBefore": zod.string(),
+  "balanceAfter": zod.string(),
+  "reference": zod.string(),
+  "description": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "completedAt": zod.string().nullish()
+})).optional(),
+  "totalBalanceUsdt": zod.string(),
+  "totalLockedUsdt": zod.string().optional()
 })
 
 
@@ -412,6 +428,47 @@ export const GetKycDocumentsResponse = zod.array(GetKycDocumentsResponseItem)
 export const SubmitKycDocumentBody = zod.object({
   "documentType": zod.enum(['ID_FRONT', 'ID_BACK', 'PROOF_OF_ADDRESS', 'SELFIE'])
 }).describe('NOTE: real endpoint accepts multipart\/form-data with \'documentType\' and \'file\' fields. The frontend uses a custom upload client, not the orval-generated hook.')
+
+
+/**
+ * @summary List all pending admin-initiated credits awaiting release
+ */
+export const AdminListPendingCreditsResponseItem = zod.object({
+  "id": zod.string(),
+  "userId": zod.string(),
+  "userEmail": zod.string(),
+  "userName": zod.string(),
+  "currency": zod.string(),
+  "amount": zod.string(),
+  "description": zod.string().nullish(),
+  "createdAt": zod.coerce.date()
+})
+export const AdminListPendingCreditsResponse = zod.array(AdminListPendingCreditsResponseItem)
+
+
+/**
+ * @summary Manually credit a user's wallet balance (pending or immediate)
+ */
+export const AdminCreditUserBalanceParams = zod.object({
+  "userId": zod.coerce.string()
+})
+
+export const adminCreditUserBalanceBodyPendingDefault = true;
+
+export const AdminCreditUserBalanceBody = zod.object({
+  "currency": zod.enum(['USDT', 'EUR', 'USD', 'GBP']),
+  "amount": zod.string(),
+  "source": zod.string(),
+  "pending": zod.boolean().default(adminCreditUserBalanceBodyPendingDefault)
+})
+
+
+/**
+ * @summary Release a pending admin credit into spendable balance
+ */
+export const AdminReleasePendingTransactionParams = zod.object({
+  "id": zod.coerce.string()
+})
 
 
 /**

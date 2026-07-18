@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { format } from "date-fns";
-import { ShieldBan, ShieldCheck, MoreHorizontal, Loader2, Users as UsersIcon } from "lucide-react";
+import { ShieldBan, ShieldCheck, MoreHorizontal, Loader2, Users as UsersIcon, Wallet, Clock } from "lucide-react";
 import { toast } from "sonner";
-import { useGetAdminUsers, useSuspendUser, getGetAdminUsersQueryKey } from "@workspace/api-client-react";
+import { useGetAdminUsers, useSuspendUser, useAdminCreditUserBalance, getGetAdminUsersQueryKey } from "@workspace/api-client-react";
+import type { AdminCreditRequestCurrency } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { StatusBadge } from "@/components/shared/StatusBadge";
@@ -10,6 +11,9 @@ import { EmptyState } from "@/components/shared/EmptyState";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
@@ -47,6 +51,12 @@ export default function AdminUsers() {
   const [selectedUser, setSelectedUser] = useState<any>(null);
   const [suspendReason, setSuspendReason] = useState("");
 
+  const [creditDialogOpen, setCreditDialogOpen] = useState(false);
+  const [creditCurrency, setCreditCurrency] = useState<AdminCreditRequestCurrency>("USDT");
+  const [creditAmount, setCreditAmount] = useState("");
+  const [creditSource, setCreditSource] = useState("");
+  const [creditPending, setCreditPending] = useState(true);
+
   const { data, isLoading } = useGetAdminUsers({
     page,
     limit: 20,
@@ -56,6 +66,47 @@ export default function AdminUsers() {
   });
 
   const suspendMut = useSuspendUser();
+  const creditMut = useAdminCreditUserBalance();
+
+  const openCreditDialog = (user: any) => {
+    setSelectedUser(user);
+    setCreditCurrency("USDT");
+    setCreditAmount("");
+    setCreditSource("");
+    setCreditPending(true);
+    setCreditDialogOpen(true);
+  };
+
+  const handleCredit = () => {
+    if (!selectedUser) return;
+    const amountNum = parseFloat(creditAmount);
+    if (isNaN(amountNum) || amountNum <= 0) {
+      toast.error("Enter a valid positive amount");
+      return;
+    }
+    if (!creditSource.trim()) {
+      toast.error("Source is required — where is this credit coming from?");
+      return;
+    }
+    creditMut.mutate({
+      userId: selectedUser.id,
+      data: {
+        currency: creditCurrency,
+        amount: creditAmount,
+        source: creditSource.trim(),
+        pending: creditPending,
+      },
+    }, {
+      onSuccess: () => {
+        toast.success(`${creditPending ? "Pending" : "Immediate"} credit of ${creditAmount} ${creditCurrency} added`);
+        setCreditDialogOpen(false);
+        queryClient.invalidateQueries({ queryKey: getGetAdminUsersQueryKey() });
+      },
+      onError: (err: any) => {
+        toast.error(err.message || "Failed to credit balance");
+      }
+    });
+  };
 
   const handleSuspendToggle = () => {
     if (!selectedUser) return;
@@ -195,6 +246,11 @@ export default function AdminUsers() {
                         <DropdownMenuContent align="end">
                           <DropdownMenuLabel>Actions</DropdownMenuLabel>
                           <DropdownMenuSeparator />
+                          <DropdownMenuItem onClick={() => openCreditDialog(user)}>
+                            <Wallet className="w-4 h-4 mr-2" />
+                            Credit Balance
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
                           <DropdownMenuItem onClick={() => openSuspendDialog(user)} className={user.isSuspended ? "text-success" : "text-danger"}>
                             {user.isSuspended ? <ShieldCheck className="w-4 h-4 mr-2" /> : <ShieldBan className="w-4 h-4 mr-2" />}
                             {user.isSuspended ? "Unsuspend User" : "Suspend User"}
@@ -258,6 +314,77 @@ export default function AdminUsers() {
             >
               {suspendMut.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
               {selectedUser?.isSuspended ? 'Unsuspend' : 'Suspend'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={creditDialogOpen} onOpenChange={setCreditDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Credit Balance</DialogTitle>
+            <DialogDescription>
+              Add funds to {selectedUser?.email}'s wallet. This creates a real, audit-logged transaction.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-2 space-y-4">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label className="text-[12px]">Currency</Label>
+                <Select value={creditCurrency} onValueChange={(v) => setCreditCurrency(v as AdminCreditRequestCurrency)}>
+                  <SelectTrigger className="bg-background"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="USDT">USDT</SelectItem>
+                    <SelectItem value="EUR">EUR</SelectItem>
+                    <SelectItem value="USD">USD</SelectItem>
+                    <SelectItem value="GBP">GBP</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-[12px]">Amount</Label>
+                <Input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  placeholder="0.00"
+                  value={creditAmount}
+                  onChange={(e) => setCreditAmount(e.target.value)}
+                  className="font-mono"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-[12px]">Source <span className="text-muted-foreground font-normal">(shown to the user)</span></Label>
+              <Textarea
+                placeholder="e.g. Wire transfer — Barclays UK, or Manual correction — support ticket #4"
+                value={creditSource}
+                onChange={(e) => setCreditSource(e.target.value)}
+                className="min-h-[60px] bg-background"
+              />
+              <p className="text-[11px] text-muted-foreground">
+                This text appears in the user's Recent Activity exactly as typed. Be specific — this is not verified against a real bank confirmation, it's a label you're vouching for.
+              </p>
+            </div>
+
+            <div className="flex items-center justify-between rounded-lg border border-border/60 p-3">
+              <div>
+                <div className="text-[13px] font-medium">Hold as pending</div>
+                <div className="text-[11px] text-muted-foreground">
+                  {creditPending
+                    ? "Shows as pending until you release it. Doesn't touch spendable balance yet."
+                    : "Credits the spendable balance immediately."}
+                </div>
+              </div>
+              <Switch checked={creditPending} onCheckedChange={setCreditPending} />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setCreditDialogOpen(false)}>Cancel</Button>
+            <Button onClick={handleCredit} disabled={creditMut.isPending}>
+              {creditMut.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+              {creditPending ? "Add Pending Credit" : "Credit Immediately"}
             </Button>
           </DialogFooter>
         </DialogContent>

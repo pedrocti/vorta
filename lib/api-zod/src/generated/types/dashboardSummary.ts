@@ -11,5 +11,7 @@ import type { Wallet } from './wallet';
 export interface DashboardSummary {
   wallets: Wallet[];
   recentTransactions: Transaction[];
+  pendingTransactions?: Transaction[];
   totalBalanceUsdt: string;
+  totalLockedUsdt?: string;
 }

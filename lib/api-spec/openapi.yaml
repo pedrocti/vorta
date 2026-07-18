@@ -460,6 +460,61 @@ paths:
 
   # Admin
       description: Upload a KYC document. **Real request format is multipart/form-data** with 'documentType' and 'file' fields. This spec declares JSON only to prevent Orval from generating browser-typed body schemas the frontend doesn't use.
+  /admin/credits/pending:
+    get:
+      operationId: adminListPendingCredits
+      tags:
+        - admin
+      summary: List all pending admin-initiated credits awaiting release
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PendingCredit"
+  /admin/users/{userId}/credit:
+    post:
+      operationId: adminCreditUserBalance
+      tags:
+        - admin
+      summary: Manually credit a user's wallet balance (pending or immediate)
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminCreditRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminCreditResponse'
+  /admin/transactions/{id}/release:
+    post:
+      operationId: adminReleasePendingTransaction
+      tags:
+        - admin
+      summary: Release a pending admin credit into spendable balance
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
   /admin/fees:
     get:
       operationId: adminListFees
@@ -3186,6 +3241,54 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
 components:
   schemas:
+    PendingCredit:
+      type: object
+      required: [id, userId, userEmail, userName, currency, amount, createdAt]
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        userEmail:
+          type: string
+        userName:
+          type: string
+        currency:
+          type: string
+        amount:
+          type: string
+        description:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+    AdminCreditRequest:
+      type: object
+      required:
+        - currency
+        - amount
+        - source
+      properties:
+        currency:
+          type: string
+          enum: [USDT, EUR, USD, GBP]
+        amount:
+          type: string
+        source:
+          type: string
+        pending:
+          type: boolean
+          default: true
+    AdminCreditResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        transactionId:
+          type: string
+        pending:
+          type: boolean
     Fee:
       type: object
       required:
@@ -3448,7 +3551,13 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Transaction"
+        pendingTransactions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Transaction"
         totalBalanceUsdt:
+          type: string
+        totalLockedUsdt:
           type: string
 
     # Transactions

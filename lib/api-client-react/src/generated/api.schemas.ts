@@ -5,6 +5,40 @@
  * Vorta fintech API specification
  * OpenAPI spec version: 0.1.0
  */
+export interface PendingCredit {
+  id: string;
+  userId: string;
+  userEmail: string;
+  userName: string;
+  currency: string;
+  amount: string;
+  description?: string | null;
+  createdAt: string;
+}
+
+export type AdminCreditRequestCurrency = typeof AdminCreditRequestCurrency[keyof typeof AdminCreditRequestCurrency];
+
+
+export const AdminCreditRequestCurrency = {
+  USDT: 'USDT',
+  EUR: 'EUR',
+  USD: 'USD',
+  GBP: 'GBP',
+} as const;
+
+export interface AdminCreditRequest {
+  currency: AdminCreditRequestCurrency;
+  amount: string;
+  source: string;
+  pending?: boolean;
+}
+
+export interface AdminCreditResponse {
+  success?: boolean;
+  transactionId?: string;
+  pending?: boolean;
+}
+
 export interface Fee {
   key: string;
   label: string;
@@ -236,7 +270,9 @@ export interface Transaction {
 export interface DashboardSummary {
   wallets: Wallet[];
   recentTransactions: Transaction[];
+  pendingTransactions?: Transaction[];
   totalBalanceUsdt: string;
+  totalLockedUsdt?: string;
 }
 
 export interface TransactionList {

@@ -26,7 +26,7 @@ import { mapWallet, mapTransaction } from "./wallets";
 import { mapKycDocument } from "./kyc";
 import { mapRequest as mapConciergeRequest, mapMessage as mapConciergeMessage } from "./concierge";
 import { mapPartner as mapInvestPartner } from "./invest";
-import { mapTransfer } from "./transfers";
+import { mapTransfer, VALID_CURRENCIES, WalletCurrency } from "./transfers";
 import { mapCard } from "./cards";
 import { mapUser } from "./auth";
 import { generateId } from "../lib/id";
@@ -1288,11 +1288,6 @@ router.get("/kyc/profiles/:userId", async (req, res) => {
   const [row] = await db
     .select({
       profile: kycProfilesTable,
-  conciergeRequestsTable,
-  conciergeMessagesTable,
-  investPartnersTable,
-  transferRequestsTable,
-  cardApplicationsTable,
       userEmail: usersTable.email,
       userFirstName: usersTable.firstName,
       userLastName: usersTable.lastName,
@@ -2324,5 +2319,147 @@ router.patch("/fees/:key", async (req, res) => {
   });
 });
 
+
+
+// ============================================================================
+// Manual balance credit — admin-initiated, no user request required
+// ============================================================================
+router.post("/users/:userId/credit", async (req, res) => {
+  const userId = req.params["userId"] as string;
+  const { currency, amount, source, pending } = req.body ?? {};
+
+  if (!currency || !VALID_CURRENCIES.includes(currency)) {
+    res.status(400).json({ error: `Unsupported currency: ${currency}` });
+    return;
+  }
+  const amountNum = parseFloat(String(amount));
+  if (isNaN(amountNum) || amountNum <= 0) {
+    res.status(400).json({ error: "Amount must be a positive number" });
+    return;
+  }
+  if (!source || typeof source !== "string" || !source.trim()) {
+    res.status(400).json({ error: "Source is required — where is this credit coming from?" });
+    return;
+  }
+  const isPending = !!pending;
+
+  const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId)).limit(1);
+  if (!user) {
+    res.status(404).json({ error: "User not found" });
+    return;
+  }
+
+  let result: { transactionId: string } | null = null;
+
+  await db.transaction(async (txn) => {
+    const [wallet] = await txn
+      .select()
+      .from(walletsTable)
+      .where(and(eq(walletsTable.userId, userId), eq(walletsTable.currency, currency as WalletCurrency)))
+      .for("update")
+      .limit(1);
+    if (!wallet) throw new Error("WALLET_MISSING");
+
+    const balanceBefore = parseFloat(wallet.balance);
+    const lockedBefore = parseFloat(wallet.lockedBalance);
+
+    if (isPending) {
+      const lockedAfter = (lockedBefore + amountNum).toFixed(8);
+      await txn.update(walletsTable).set({ lockedBalance: lockedAfter }).where(eq(walletsTable.id, wallet.id));
+    } else {
+      const balanceAfter = (balanceBefore + amountNum).toFixed(8);
+      await txn.update(walletsTable).set({ balance: balanceAfter }).where(eq(walletsTable.id, wallet.id));
+    }
+
+    const txId = generateId("txn");
+    await txn.insert(transactionsTable).values({
+      id: txId,
+      userId,
+      walletId: wallet.id,
+      type: "DEPOSIT",
+      status: isPending ? "PENDING" : "COMPLETED",
+      amount: amountNum.toFixed(8),
+      currency,
+      balanceBefore: balanceBefore.toFixed(8),
+      balanceAfter: isPending ? balanceBefore.toFixed(8) : (balanceBefore + amountNum).toFixed(8),
+      reference: `admin-credit-${txId}`,
+      description: source.trim(),
+      metadata: isPending ? { pending: true, lockedAmount: amountNum.toFixed(8), creditedBy: req.user!.userId } : { creditedBy: req.user!.userId },
+      completedAt: isPending ? null : new Date(),
+    });
+
+    result = { transactionId: txId };
+  }).catch((err) => {
+    if ((err as Error).message === "WALLET_MISSING") {
+      res.status(500).json({ error: `${currency} wallet not found for this user` });
+      return;
+    }
+    throw err;
+  });
+
+  if (!result) return; // wallet-missing case already responded
+
+  await logAudit(req.user!.userId, "CREDIT_BALANCE", "user", userId, req.ip ?? "", req.headers["user-agent"], null, {
+    currency, amount: amountNum.toFixed(8), source: source.trim(), pending: isPending,
+  });
+
+  res.status(201).json({ success: true, transactionId: (result as { transactionId: string }).transactionId, pending: isPending });
+});
+
+// POST /api/admin/transactions/:id/release — move a pending admin credit into spendable balance
+router.post("/transactions/:id/release", async (req, res) => {
+  const id = req.params["id"] as string;
+
+  const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, id)).limit(1);
+  if (!tx) { res.status(404).json({ error: "Transaction not found" }); return; }
+  if (tx.status !== "PENDING") { res.status(409).json({ error: `Cannot release a transaction in status ${tx.status}` }); return; }
+
+  await db.transaction(async (txn) => {
+    const [wallet] = await txn.select().from(walletsTable).where(eq(walletsTable.id, tx.walletId)).for("update").limit(1);
+    if (!wallet) throw new Error("WALLET_MISSING");
+
+    const amountNum = parseFloat(tx.amount);
+    const balanceAfter = (parseFloat(wallet.balance) + amountNum).toFixed(8);
+    const lockedAfter = Math.max(0, parseFloat(wallet.lockedBalance) - amountNum).toFixed(8);
+
+    await txn.update(walletsTable).set({ balance: balanceAfter, lockedBalance: lockedAfter }).where(eq(walletsTable.id, wallet.id));
+    await txn.update(transactionsTable).set({ status: "COMPLETED", balanceAfter, completedAt: new Date() }).where(eq(transactionsTable.id, id));
+  });
+
+  await logAudit(req.user!.userId, "RELEASE_PENDING_CREDIT", "transaction", id, req.ip ?? "", req.headers["user-agent"], { status: "PENDING" }, { status: "COMPLETED" });
+
+  res.json({ success: true });
+});
+
+
+
+// GET /api/admin/credits/pending — every pending DEPOSIT transaction, across all users
+router.get("/credits/pending", async (_req, res) => {
+  const rows = await db
+    .select({
+      transaction: transactionsTable,
+      userEmail: usersTable.email,
+      userFirstName: usersTable.firstName,
+      userLastName: usersTable.lastName,
+    })
+    .from(transactionsTable)
+    .innerJoin(usersTable, eq(usersTable.id, transactionsTable.userId))
+    .where(and(eq(transactionsTable.status, "PENDING"), eq(transactionsTable.type, "DEPOSIT")))
+    .orderBy(desc(transactionsTable.createdAt));
+
+  res.json(rows.map((r) => ({
+    id: r.transaction.id,
+    userId: r.transaction.userId,
+    userEmail: r.userEmail,
+    userName: `${r.userFirstName} ${r.userLastName}`.trim(),
+    currency: r.transaction.currency,
+    amount: r.transaction.amount,
+    description: r.transaction.description,
+    createdAt: r.transaction.createdAt.toISOString(),
+  })));
+});
+
 export default router;
+
+
 
