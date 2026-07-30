@@ -15,7 +15,6 @@ import {
 
 const mainNavItems = [
   { title: "Dashboard",    url: "/dashboard",    icon: Home },
-  { title: "Assistant", url: "/assistant", icon: Sparkles },
   { title: "Withdraw", url: "/withdraw", icon: ArrowUpRight },
   { title: "Transfers", url: "/transfers", icon: Send },
   { title: "Card", url: "/card", icon: CreditCard },

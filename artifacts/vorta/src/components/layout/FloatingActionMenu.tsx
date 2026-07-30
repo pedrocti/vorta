@@ -20,7 +20,6 @@ const QUICK_ACTIONS: Item[] = [
 
 const SERVICES: Item[] = [
   { title: "Invest",    icon: TrendingUp, href: "/invest" },
-  { title: "Assistant", icon: Sparkles,   href: "/assistant" },
   { title: "Gift",      icon: Gift,       href: "/gift" },
   { title: "Flight",    icon: Plane,      href: "/flight" },
   { title: "Tickets",   icon: Ticket,     href: "/tickets" },

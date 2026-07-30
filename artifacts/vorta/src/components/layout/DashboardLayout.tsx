@@ -6,7 +6,6 @@ import { AppFooter } from "./AppFooter";
 import { MobileNav } from "./MobileNav";
 import { MobileHeader } from "./MobileHeader";
 import { FloatingActionMenu } from "./FloatingActionMenu";
-import { FloatingAssistant } from "@/components/assistant/FloatingAssistant";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { isAuthenticated } from "@/lib/auth";
 
@@ -42,7 +41,6 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
         </main>
         <MobileNav />
         <FloatingActionMenu />
-        <FloatingAssistant />
       </div>
       </SidebarProvider>
   );
