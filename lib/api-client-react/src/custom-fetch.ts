@@ -14,6 +14,12 @@ export const customFetch = async <T>(url: string, options: RequestInit): Promise
   const response = await fetch(url, { ...options, headers });
 
   if (!response.ok) {
+    if (response.status === 401 && typeof window !== "undefined") {
+      localStorage.removeItem("vorta_token");
+      if (!window.location.pathname.startsWith("/login")) {
+        window.location.href = "/login";
+      }
+    }
     const error = await response.json().catch(() => ({ error: response.statusText }));
     throw Object.assign(new Error(error.error || response.statusText), { status: response.status, data: error });
   }
