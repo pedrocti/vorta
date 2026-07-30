@@ -105,7 +105,7 @@ export default function Dashboard() {
             <div className="flex-1 min-w-0 space-y-2.5">
               <div className="flex items-center gap-2">
                 <p className="text-[10px] uppercase tracking-[0.12em] font-medium text-muted-foreground">
-                  Total balance
+                  Wallets
                 </p>
                 <button
                   onClick={() => setHidden(v => !v)}
@@ -115,27 +115,35 @@ export default function Dashboard() {
                   {hidden ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
                 </button>
               </div>
-              {hidden ? (
-                <div className="font-mono text-[34px] md:text-[42px] font-medium tracking-tight leading-none text-foreground">
-                  ••••••
-                </div>
-              ) : (
-                <motion.div
-                  key={summary.totalBalanceUsdt}
-                  initial={{ opacity: 0, y: 4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.3, ease: "easeOut" }}
-                >
-                  <MoneyDisplay
-                    value={summary.totalBalanceUsdt}
-                    currency="USDT"
-                    size="hero"
-                  />
-                </motion.div>
-              )}
-              <p className="text-[11px] text-muted-foreground pt-0.5">
-                USDT equivalent across all your wallets
-              </p>
+              <div className="flex flex-col">
+                {summary.wallets.map((wallet, idx) => (
+                  <div
+                    key={wallet.id}
+                    data-currency={wallet.currency}
+                    className={`flex items-center justify-between py-2 ${idx < summary.wallets.length - 1 ? "border-b border-border/40" : ""}`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="w-1.5 h-1.5 rounded-full"
+                        style={{
+                          backgroundColor:
+                            wallet.currency === "USDT" ? "#00D9FF" :
+                            wallet.currency === "EUR" ? "#3B82F6" :
+                            wallet.currency === "USD" ? "#22C55E" : "#A78BFA",
+                        }}
+                      />
+                      <span className="text-[12px] text-foreground">{wallet.currency}</span>
+                    </div>
+                    <div className="text-right">
+                      {hidden ? (
+                        <span className="font-mono text-[12px] text-foreground">••••</span>
+                      ) : (
+                        <MoneyDisplay value={wallet.balance} currency={wallet.currency} size="sm" />
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
               {summary.pendingTransactions && summary.pendingTransactions.length > 0 && (
                 <div className="space-y-1.5 pt-0.5 w-full">
                   {summary.pendingTransactions.map((tx, i) => {
@@ -152,11 +160,11 @@ export default function Dashboard() {
                         initial={{ opacity: 0, y: 4 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.3, ease: "easeOut", delay: 0.1 + i * 0.05 }}
-                        className="flex items-center justify-between gap-3 text-[11.5px] bg-warning/10 border border-warning/30 rounded-lg px-3 py-2 w-fit max-w-full"
+                        className="flex items-center justify-between gap-3 text-[11.5px] bg-warning/[0.06] border border-warning/15 rounded-lg px-3 py-2 w-full"
                       >
-                        <div className="flex items-center gap-2 min-w-0">
+                        <div className="flex items-center gap-2 min-w-0 flex-1">
                           <Clock className="w-3.5 h-3.5 text-warning shrink-0" strokeWidth={2} />
-                          <div className="min-w-0">
+                          <div className="min-w-0 flex-1">
                             <div className="font-medium text-warning">{label}</div>
                             <div className="text-warning/80 truncate">{tx.description || "No source provided"}</div>
                           </div>
@@ -172,7 +180,6 @@ export default function Dashboard() {
                 </div>
               )}
             </div>
-            <CurrencyBadge currency="USDT" size="md" />
           </div>
 
           <div className="grid grid-cols-3 gap-2.5">
@@ -190,41 +197,10 @@ export default function Dashboard() {
         kycVerified={user?.kycStatus === "APPROVED"}
       />
 
-      {/* Per-currency wallet cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {summary.wallets.map((wallet) => (
-          <Card
-            key={wallet.id}
-            interactive
-            data-currency={wallet.currency}
-            className="surface-tinted"
-          >
-            <CardContent className="p-4 pt-4">
-              <div className="flex items-center justify-between mb-3">
-                <CurrencyBadge currency={wallet.currency} />
-                <span className="text-[9px] uppercase tracking-wider text-muted-foreground/70 font-medium">
-                  {wallet.currency === "USDT" ? "Stable" : "Fiat"}
-                </span>
-              </div>
-              {hidden ? (
-                <div className="font-mono text-lg font-medium tracking-tight text-foreground">••••</div>
-              ) : (
-                <MoneyDisplay value={wallet.balance} currency={wallet.currency} size="lg" />
-              )}
-              {parseFloat(wallet.lockedBalance) > 0 && !hidden && (
-                <p className="text-[10px] text-muted-foreground mt-2">
-                  <MoneyDisplay value={wallet.lockedBalance} currency={wallet.currency} size="sm" className="inline text-muted-foreground" /> locked
-                </p>
-              )}
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      {/* Quick actions rail — slim horizontal above activity */}
       <div className="space-y-2.5">
         <h2 className="text-sm font-semibold tracking-tight text-foreground px-0.5">Services</h2>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        {/* Quick actions rail — slim horizontal above activity */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           {quickActions.map((action) => (
             <Link key={action.title} href={action.href}>
               <Card interactive className="group h-full">
