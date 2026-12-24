@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Switch, Route, Router as WouterRouter, Redirect } from "wouter";
 import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -8,8 +9,6 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { AdminLayout } from "@/components/layout/AdminLayout";
 
-import Login from "@/pages/auth/Login";
-import Register from "@/pages/auth/Register";
 import ForgotPassword from "@/pages/auth/ForgotPassword";
 import Verify2FA from "@/pages/auth/Verify2FA";
 
@@ -58,7 +57,6 @@ import AdminCards from "@/pages/admin/Cards";
 import AdminCardDetail from "@/pages/admin/CardDetail";
 import { RequireAdmin } from "@/components/auth/RequireAdmin";
 import NotFound from "@/pages/not-found";
-import Home from "@/pages/marketing/Home";
 import { isAuthenticated } from "@/lib/auth";
 
 import { useGetMe } from "@workspace/api-client-react";
@@ -69,11 +67,11 @@ function Router() {
     <ErrorBoundary>
       <Switch>
       <Route path="/">
-        {() => isAuthenticated() ? <RootRedirect /> : <Home />}
+        {() => isAuthenticated() ? <RootRedirect /> : <PageRedirect to="index.html" />}
       </Route>
 
-      <Route path="/login" component={Login} />
-      <Route path="/register" component={Register} />
+      <Route path="/login">{() => <PageRedirect to="login.html" />}</Route>
+      <Route path="/register">{() => <PageRedirect to="open-account.html" />}</Route>
       <Route path="/forgot-password" component={ForgotPassword} />
       <Route path="/verify-2fa" component={Verify2FA} />
 
@@ -205,6 +203,14 @@ function Router() {
     </Switch>
       </ErrorBoundary>
   );
+}
+
+// The public pages are static HTML in public/, outside the React app.
+function PageRedirect({ to }: { to: string }) {
+  useEffect(() => {
+    window.location.replace(import.meta.env.BASE_URL + to);
+  }, [to]);
+  return null;
 }
 
 function RootRedirect() {

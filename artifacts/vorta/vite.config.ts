@@ -29,6 +29,19 @@ if (!basePath) {
 export default defineConfig({
   base: basePath,
   plugins: [
+    {
+      // index.html is the public landing page; every app route loads app.html.
+      name: "app-html-fallback",
+      configureServer(server) {
+        server.middlewares.use((req, _res, next) => {
+          const url = (req.url ?? "").split("?")[0];
+          if (req.headers.accept?.includes("text/html") && !url.endsWith(".html")) {
+            req.url = url === basePath ? `${basePath}index.html` : `${basePath}app.html`;
+          }
+          next();
+        });
+      },
+    },
     react(),
     tailwindcss(),
     runtimeErrorOverlay(),
@@ -57,6 +70,9 @@ export default defineConfig({
   build: {
     outDir: path.resolve(import.meta.dirname, "dist/public"),
     emptyOutDir: true,
+    rollupOptions: {
+      input: path.resolve(import.meta.dirname, "app.html"),
+    },
   },
   server: {
     port,

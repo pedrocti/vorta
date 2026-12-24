@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<script>if(localStorage.getItem("vorta_token"))location.replace("/dashboard")</script><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101113">
+<meta name="description" content="VortaHive — a fresh approach to digital banking and savings.">
+<title>VortaHive — Build your hive.</title>
+<link rel="stylesheet" href="style.css?v=6">
+<script defer src="script.js?v=6"></script>
+<link rel="icon" type="image/svg+xml" href="favicon.svg"><script defer src="smartsupp.js"></script></head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="header" id="header"><div class="nav-shell"><a class="brand" href="index.html" aria-label="VortaHive Home"><span class="brand-icon"><i></i></span><span>Vorta<span class="brand-hive">Hive</span></span></a><nav class="desktop-nav" aria-label="Main navigation"><a href="personal.html">Personal</a><a href="business.html">Business</a><a href="savings.html">Save &amp; Invest</a><a href="cards.html">Cards</a><a href="about.html">About</a><a href="contact.html">Contact</a></nav><div class="nav-actions"><a class="btn ghost login" href="login.html" >Log in</a><a class="btn primary nav-cta" href="open-account.html" >Open an account</a><button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="mobileNav" aria-label="Open menu"><span></span><span></span></button></div></div><nav id="mobileNav" class="mobile-nav" aria-label="Mobile navigation" hidden><a href="personal.html">Personal</a><a href="business.html">Business</a><a href="savings.html">Save &amp; Invest</a><a href="cards.html">Cards</a><a href="about.html">About</a><a href="contact.html">Contact</a><a class="btn ghost" href="login.html">Log in</a><a class="btn primary" href="open-account.html">Open an account</a></nav></header><main id="main">
+<section class="hero" id="home">
+  <div class="hero-art" aria-hidden="true">
+    <div class="bee-field">
+      <div class="hero-bee bee-near"><img src="hero-bee.webp" alt="" width="768" height="512" draggable="false"></div>
+      <div class="hero-bee bee-mid"><img src="hero-bee.webp" alt="" width="768" height="512" draggable="false"></div>
+      <div class="hero-bee bee-far"><img src="hero-bee.webp" alt="" width="768" height="512" draggable="false"></div>
+    </div>
+  </div>
+  <button type="button" id="beeMotionToggle" class="bee-motion-toggle" hidden>Animate bees</button>
+  <div class="hero-grid"></div>
+  <div class="hero-layout wrap">
+    <div class="hero-copy">
+      <h1>Bank. Save.<br>Grow <em>together.</em></h1>
+      <p>A new way to manage, save and grow your money. One deposit at a time.</p>
+      <div class="hero-actions"><a class="btn primary big" href="open-account.html">Open an account</a><a class="btn outlined big" href="#how"><span class="play">▶</span> How it works</a></div>
+
+      <section class="hero-trust" aria-label="Illustrative payment brands; no affiliation or acceptance implied">
+        <div class="trust-heading"><span>Payment Patners</span></div>
+        <div class="trust-marquee" id="trustMarquee"><div class="trust-track"><ul class="trust-logos"><li><img src="payment-brands/visa.svg" alt="Visa" width="120" height="80"></li><li><img src="payment-brands/mastercard.svg" alt="Mastercard" width="120" height="80"></li><li><img src="payment-brands/paypal.svg" alt="PayPal" width="120" height="80"></li><li><img src="payment-brands/apple-pay.svg" alt="Apple Pay" width="120" height="80"></li><li><img src="payment-brands/google-pay.svg" alt="Google Pay" width="120" height="80"></li></ul><ul class="trust-logos" aria-hidden="true"><li><img src="payment-brands/visa.svg" alt="" width="120" height="80"></li><li><img src="payment-brands/mastercard.svg" alt="" width="120" height="80"></li><li><img src="payment-brands/paypal.svg" alt="" width="120" height="80"></li><li><img src="payment-brands/apple-pay.svg" alt="" width="120" height="80"></li><li><img src="payment-brands/google-pay.svg" alt="" width="120" height="80"></li></ul></div></div>
+      </section>
+    </div>
+  </div>
+</section>
+<section class="intro wrap" id="personal">
+  <div class="intro-copy reveal"><span class="eyebrow"><i></i> BETTER TOGETHER</span><h2>More than a bank.<br><em>A hive for your money.</em></h2><p>Like bees building a hive, financial progress happens one small step at a time. VortaHive brings everyday spending, saving and your next big goal into one place.</p><a class="text-link" href="savings.html">Explore the hive <span>＋</span></a></div>
+  <div class="intro-visual reveal" id="cards">
+    <div class="card-orbit"></div><div class="orbit-dot"></div>
+    <div class="mock-card back-card"><span class="card-pattern"></span></div>
+    <div class="mock-card front-card"><div class="card-top"><span class="card-brand"><span class="brand-icon"><i></i></span> VortaHive</span><span class="card-tap">)))</span></div><div class="chip"><i></i><i></i><i></i></div><div class="card-bottom"><span>••••  ••••  ••••  2048</span><span class="card-symbol">⬡</span></div><small>VORTAHIVE CONCEPT CARD</small></div>
+    <div class="card-caption">Designed to go wherever life takes you.</div>
+  </div>
+</section>
+<section class="solutions wrap" id="business">
+  <div class="section-heading reveal"><div><span class="eyebrow"><i></i> YOUR MONEY. YOUR WAY.</span><h2>Banking for every<br>part of your life.</h2></div><p>One connected home for your money, whether you’re paying for today or building for tomorrow.</p></div>
+  <div class="product-grid">
+    <article class="product reveal"><div class="product-icon"><span>◈</span></div><div><h3>Personal banking</h3><p>Make everyday spending and money management clearer.</p></div><a class="product-btn" href="personal.html" aria-label="Explore personal banking">+</a></article>
+    <article class="product reveal"><div class="product-icon"><span>▣</span></div><div><h3>Business banking</h3><p>Keep your business finances in their own dedicated space.</p></div><a class="product-btn" href="business.html" aria-label="Explore business banking">+</a></article>
+    <article class="product reveal"><div class="product-icon"><span>⬡</span></div><div><h3>Save &amp; invest</h3><p>Set aside money for what matters. Build your goals over time.</p></div><a class="product-btn" href="savings.html" aria-label="Explore savings">+</a></article>
+    <article class="product reveal"><div class="product-icon"><span>▤</span></div><div><h3>Cards &amp; payments</h3><p>Imagine a smarter way to pay, with control at your fingertips.</p></div><a class="product-btn" href="cards.html" aria-label="Explore cards and payments">+</a></article>
+  </div>
+</section>
+<section class="savings" id="savings">
+  <div class="wrap savings-layout">
+    <div class="savings-copy reveal"><span class="eyebrow"><i></i> SMALL STEPS. BIG GOALS.</span><h2>Build your hive.<br><em>One deposit at a time.</em></h2><p>See what consistent saving could look like. Choose a monthly amount and a timeline to watch your hive grow.</p><div class="honey-visual" aria-hidden="true"><div class="honeycomb" id="honeycomb"></div></div><div class="honey-key"><span></span> The cells fill as you extend your savings timeline.</div></div>
+    <div class="calculator reveal">
+      <div class="calc-head"><h3>Savings planner</h3><span>Illustrative only</span></div>
+      <label for="currency">Currency</label><select id="currency"><option value="USD">USD — US dollar</option><option value="NGN">NGN — Nigerian naira</option><option value="GBP">GBP — British pound</option><option value="EUR">EUR — Euro</option></select>
+      <div class="range-heading"><label for="monthly">Monthly contribution</label><output id="monthlyValue" for="monthly">$250</output></div><input id="monthly" type="range" min="25" max="1000" step="25" value="250"><div class="range-limits"><span id="minLabel">$25</span><span id="maxLabel">$1,000</span></div>
+      <div class="range-heading duration"><label for="months">Savings duration</label><output id="monthsValue" for="months">12 months</output></div><input id="months" type="range" min="3" max="60" step="3" value="12"><div class="range-limits"><span>3 months</span><span>5 years</span></div>
+      <div class="result"><span>Total contributions</span><strong id="total" aria-live="polite">$3,000</strong><p>Excludes interest, fees and investment returns.</p></div><a class="btn primary wide" href="open-account.html">Start building your hive</a>
+    </div>
+  </div>
+</section>
+<section class="how wrap" id="how">
+  <div class="section-heading reveal"><div><span class="eyebrow"><i></i> FROM IDEA TO ACTION</span><h2>Your hive starts here.</h2></div><p>A simple vision for a more intentional financial life.</p></div>
+  <div class="steps">
+    <article class="step reveal"><div class="step-art"><div class="step-shape"><span>◉</span></div></div><h3>Find your place</h3><p>Choose an account that matches the way you live and work.</p></article>
+    <article class="step reveal"><div class="step-art"><div class="step-shape two"><span>＋</span></div></div><h3>Add to your hive</h3><p>Make a contribution, set a savings target and build your routine.</p></article>
+    <article class="step reveal"><div class="step-art"><div class="step-shape three"><span>⬡</span></div></div><h3>Watch it grow</h3><p>See the little things add up as you work toward bigger goals.</p></article>
+  </div>
+</section>
+<section class="faq wrap" id="support"><div class="reveal"><span class="eyebrow"><i></i> HERE TO HELP</span><h2>Good questions.<br>Clear answers.</h2></div><div class="faq-list reveal"><details><summary>What is VortaHive?</summary><p>VortaHive is a concept for a digital banking experience built around everyday money management and goal-based savings.</p></details><details><summary>Can I open a live bank account?</summary><p>Not yet. This website is an interactive front-end prototype. It does not open real accounts, process payments or accept deposits.</p></details><details><summary>Does the savings planner include interest?</summary><p>No. The planner multiplies your selected monthly contribution by the number of months. It is an illustrative planning tool, not a financial offer or guarantee.</p></details><details><summary>How do I access my account?</summary><p>The login experience is a design preview. Authentication and banking services would require a secure backend and an appropriately licensed provider.</p></details></div></section>
+<section class="closing"><div class="closing-glow"></div><div class="wrap reveal"><span class="eyebrow"><i></i> THE NEXT STEP IS YOURS</span><h2>Big things begin<br>with a little <em>hive.</em></h2><a class="btn primary big" href="open-account.html">Open an account</a></div></section>
+</main><footer class="footer wrap"><div class="footer-main"><a class="brand" href="index.html" aria-label="VortaHive Home"><span class="brand-icon"><i></i></span><span>Vorta<span class="brand-hive">Hive</span></span></a><div class="footer-links"><a href="personal.html">Personal</a><a href="business.html">Business</a><a href="savings.html">Save &amp; Invest</a><a href="cards.html">Cards</a><a href="about.html">About</a><a href="contact.html">Contact</a></div></div><div class="footer-bottom"><span>© <span id="year">2026</span> VortaHive.</span><span>Concept website. No live banking services or deposits.</span><a href="#main">Back to top</a></div></footer></body>
+</html>
