@@ -28,6 +28,7 @@ import DepositFiat from "@/pages/dashboard/DepositFiat";
 
 import AdminDashboard from "@/pages/admin/Dashboard";
 import AdminUsers from "@/pages/admin/Users";
+import AdminTransactions from "@/pages/admin/Transactions";
 import AdminKyc from "@/pages/admin/Kyc";
 import AdminKycDetail from "@/pages/admin/KycDetail";
 import Gift from "@/pages/dashboard/Gift";
@@ -113,6 +114,9 @@ function Router() {
 
       <Route path="/admin">
         <RequireAdmin><AdminLayout><AdminDashboard /></AdminLayout></RequireAdmin>
+      </Route>
+      <Route path="/admin/transactions">
+        <RequireAdmin><AdminLayout><AdminTransactions /></AdminLayout></RequireAdmin>
       </Route>
       <Route path="/admin/users">
         <RequireAdmin><AdminLayout><AdminUsers /></AdminLayout></RequireAdmin>
@@ -216,7 +220,7 @@ function PageRedirect({ to }: { to: string }) {
 function RootRedirect() {
   const { data: me, isLoading } = useGetMe();
   if (isLoading) return null;
-  const dest = me?.role === "ADMIN" ? "/admin" : "/dashboard";
+  const dest = me?.role === "ADMIN" || me?.role === "SUPER_ADMIN" ? "/admin" : "/dashboard";
   return <Redirect to={dest} />;
 }
 
