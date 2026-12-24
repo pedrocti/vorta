@@ -42,4 +42,7 @@ jobs:
         run: pnpm run typecheck
 
       - name: Build VORTAHIVE frontend
+        env:
+          PORT: 4173
+          BASE_PATH: /
         run: pnpm --filter @workspace/vorta build
