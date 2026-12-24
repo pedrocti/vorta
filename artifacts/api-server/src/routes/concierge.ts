@@ -8,6 +8,7 @@ import {
 } from "@workspace/db";
 import { eq, and, desc, inArray } from "drizzle-orm";
 import { requireAuth } from "../middlewares/requireAuth";
+import { HttpError, debitWallet } from "../lib/money";
 import { generateId } from "../lib/id";
 import { sendEmail } from "@workspace/email";
 
@@ -206,72 +207,43 @@ router.post("/requests/:id/messages", requireAuth, async (req, res) => {
 router.post("/requests/:id/accept-quote", requireAuth, async (req, res) => {
   const id = req.params["id"] as string;
 
-  const [request] = await db
-    .select()
-    .from(conciergeRequestsTable)
-    .where(and(
-      eq(conciergeRequestsTable.id, id),
-      eq(conciergeRequestsTable.userId, req.user!.userId),
-    ))
-    .limit(1);
-  if (!request) {
-    res.status(404).json({ error: "Request not found" });
-    return;
-  }
-  if (request.status !== "QUOTED") {
-    res.status(409).json({ error: `Cannot accept quote in status ${request.status}` });
-    return;
-  }
-  if (!request.quotedAmount) {
-    res.status(400).json({ error: "No quote to accept" });
-    return;
-  }
+  await db.transaction(async (txn) => {
+    const [request] = await txn
+      .select()
+      .from(conciergeRequestsTable)
+      .where(and(
+        eq(conciergeRequestsTable.id, id),
+        eq(conciergeRequestsTable.userId, req.user!.userId),
+      ))
+      .for("update");
+    if (!request) throw new HttpError(404, "Request not found");
+    if (request.status !== "QUOTED") throw new HttpError(409, `Cannot accept quote in status ${request.status}`);
+    if (!request.quotedAmount) throw new HttpError(400, "No quote to accept");
 
-  try {
-    await db.transaction(async (txn) => {
-      const [wallet] = await txn
-        .select()
-        .from(walletsTable)
-        .where(and(eq(walletsTable.userId, req.user!.userId), eq(walletsTable.currency, "USDT")))
-        .for("update")
-        .limit(1);
-      if (!wallet) throw new Error("WALLET_MISSING");
+    const [wallet] = await txn
+      .select()
+      .from(walletsTable)
+      .where(and(eq(walletsTable.userId, req.user!.userId), eq(walletsTable.currency, "USDT")));
+    if (!wallet) throw new HttpError(500, "USDT wallet not found. Contact support.");
+    if (!(await debitWallet(txn, wallet.id, request.quotedAmount))) {
+      throw new HttpError(400, "Insufficient USDT balance for this quote. Please deposit and try again.");
+    }
 
-      const balance = parseFloat(wallet.balance);
-      const quote = parseFloat(request.quotedAmount!);
-      if (balance < quote) throw new Error("INSUFFICIENT_FUNDS");
+    await txn.update(conciergeRequestsTable).set({
+      status: "PAID_HOLDING",
+      heldAmount: request.quotedAmount,
+      heldAt: new Date(),
+    }).where(eq(conciergeRequestsTable.id, id));
 
-      const balanceAfter = (balance - quote).toFixed(8);
-      await txn.update(walletsTable).set({ balance: balanceAfter }).where(eq(walletsTable.id, wallet.id));
-
-      await txn.update(conciergeRequestsTable).set({
-        status: "PAID_HOLDING",
-        heldAmount: request.quotedAmount!,
-        heldAt: new Date(),
-      }).where(eq(conciergeRequestsTable.id, id));
-
-      await txn.insert(conciergeMessagesTable).values({
-        id: generateId("cncm"),
-        requestId: id,
-        authorId: null,
-        authorRole: "SYSTEM",
-        body: `User accepted quote of ${request.quotedAmount} USDT. Funds held.`,
-        attachments: null,
-      });
+    await txn.insert(conciergeMessagesTable).values({
+      id: generateId("cncm"),
+      requestId: id,
+      authorId: null,
+      authorRole: "SYSTEM",
+      body: `User accepted quote of ${request.quotedAmount} USDT. Funds held.`,
+      attachments: null,
     });
-  } catch (err) {
-    if ((err as Error).message === "WALLET_MISSING") {
-      res.status(500).json({ error: "USDT wallet not found. Contact support." });
-      return;
-    }
-    if ((err as Error).message === "INSUFFICIENT_FUNDS") {
-      res.status(400).json({ error: "Insufficient USDT balance for this quote. Please deposit and try again." });
-      return;
-    }
-    req.log.error({ err, requestId: id }, "Failed to accept concierge quote");
-    res.status(500).json({ error: "Failed to accept quote" });
-    return;
-  }
+  });
 
   res.json({ success: true, message: "Quote accepted. Funds held. Our team will begin fulfilling your request." });
 });
@@ -281,32 +253,28 @@ router.post("/requests/:id/cancel", requireAuth, async (req, res) => {
   const id = req.params["id"] as string;
   const { reason } = req.body as { reason?: string };
 
-  const [request] = await db
-    .select()
-    .from(conciergeRequestsTable)
-    .where(and(
-      eq(conciergeRequestsTable.id, id),
-      eq(conciergeRequestsTable.userId, req.user!.userId),
-    ))
-    .limit(1);
-  if (!request) {
-    res.status(404).json({ error: "Request not found" });
-    return;
-  }
-  if (request.status === "COMPLETED" || request.status === "CANCELLED") {
-    res.status(409).json({ error: `Cannot cancel a ${request.status.toLowerCase()} request` });
-    return;
-  }
-  if (request.status === "PAID_HOLDING" || request.status === "FULFILLING") {
-    res.status(409).json({ error: "Cannot self-cancel after payment. Please contact support." });
-    return;
-  }
-
-  await db.update(conciergeRequestsTable).set({
-    status: "CANCELLED",
-    cancelledAt: new Date(),
-    cancellationReason: reason?.trim() || "User cancelled",
-  }).where(eq(conciergeRequestsTable.id, id));
+  await db.transaction(async (txn) => {
+    const [request] = await txn
+      .select()
+      .from(conciergeRequestsTable)
+      .where(and(
+        eq(conciergeRequestsTable.id, id),
+        eq(conciergeRequestsTable.userId, req.user!.userId),
+      ))
+      .for("update");
+    if (!request) throw new HttpError(404, "Request not found");
+    if (request.status === "COMPLETED" || request.status === "CANCELLED") {
+      throw new HttpError(409, `Cannot cancel a ${request.status.toLowerCase()} request`);
+    }
+    if (request.status === "PAID_HOLDING" || request.status === "FULFILLING") {
+      throw new HttpError(409, "Cannot self-cancel after payment. Please contact support.");
+    }
+    await txn.update(conciergeRequestsTable).set({
+      status: "CANCELLED",
+      cancelledAt: new Date(),
+      cancellationReason: reason?.trim() || "User cancelled",
+    }).where(eq(conciergeRequestsTable.id, id));
+  });
 
   await db.insert(conciergeMessagesTable).values({
     id: generateId("cncm"),

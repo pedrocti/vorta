@@ -7,6 +7,7 @@ import {
 } from "@workspace/db";
 import { eq, and, desc, inArray } from "drizzle-orm";
 import { requireAuth } from "../middlewares/requireAuth";
+import { HttpError, creditWallet, debitWallet } from "../lib/money";
 import { generateId } from "../lib/id";
 import { sendEmail } from "@workspace/email";
 
@@ -106,34 +107,32 @@ router.post("/", requireAuth, async (req, res) => {
     let createdTransfer: typeof transferRequestsTable.$inferSelect | null = null;
     try {
       await db.transaction(async (txn) => {
-        const [senderWallet] = await txn
-          .select()
+        const [sourceWallet] = await txn
+          .select({ id: walletsTable.id })
           .from(walletsTable)
-          .where(and(eq(walletsTable.userId, req.user!.userId), eq(walletsTable.currency, currencyUpper)))
-          .for("update")
-          .limit(1);
-        if (!senderWallet) throw new Error("SENDER_WALLET_MISSING");
-        if (parseFloat(senderWallet.balance) < parseFloat(sourceAmount)) throw new Error("INSUFFICIENT_FUNDS");
+          .where(and(eq(walletsTable.userId, req.user!.userId), eq(walletsTable.currency, currencyUpper)));
+        if (!sourceWallet) throw new Error("SENDER_WALLET_MISSING");
 
-        let [recipientWallet] = await txn
-          .select()
+        await txn
+          .insert(walletsTable)
+          .values({ id: generateId("wal"), userId: recipient.id, currency: currencyUpper, balance: "0" })
+          .onConflictDoNothing();
+        const [recipientWallet] = await txn
+          .select({ id: walletsTable.id })
           .from(walletsTable)
-          .where(and(eq(walletsTable.userId, recipient.id), eq(walletsTable.currency, currencyUpper)))
-          .for("update")
-          .limit(1);
-        if (!recipientWallet) {
-          [recipientWallet] = await txn.insert(walletsTable).values({
-            id: generateId("wal"),
-            userId: recipient.id,
-            currency: currencyUpper,
-            balance: "0",
-          }).returning();
-        }
+          .where(and(eq(walletsTable.userId, recipient.id), eq(walletsTable.currency, currencyUpper)));
 
-        const newSenderBalance = (parseFloat(senderWallet.balance) - parseFloat(sourceAmount)).toFixed(8);
-        const newRecipientBalance = (parseFloat(recipientWallet.balance) + parseFloat(sourceAmount)).toFixed(8);
-        await txn.update(walletsTable).set({ balance: newSenderBalance }).where(eq(walletsTable.id, senderWallet.id));
-        await txn.update(walletsTable).set({ balance: newRecipientBalance }).where(eq(walletsTable.id, recipientWallet.id));
+        // Both wallets are locked in id order, so two users sending to each
+        // other at once wait for one another instead of deadlocking.
+        await txn
+          .select({ id: walletsTable.id })
+          .from(walletsTable)
+          .where(inArray(walletsTable.id, [sourceWallet.id, recipientWallet!.id]))
+          .orderBy(walletsTable.id)
+          .for("update");
+
+        if (!(await debitWallet(txn, sourceWallet.id, sourceAmount))) throw new Error("INSUFFICIENT_FUNDS");
+        await creditWallet(txn, recipientWallet!.id, sourceAmount);
 
         const now = new Date();
         [createdTransfer] = await txn.insert(transferRequestsTable).values({
@@ -259,53 +258,34 @@ router.get("/:id", requireAuth, async (req, res) => {
 router.post("/:id/accept-quote", requireAuth, async (req, res) => {
   const id = req.params["id"] as string;
 
-  const [request] = await db
-    .select()
-    .from(transferRequestsTable)
-    .where(and(
-      eq(transferRequestsTable.id, id),
-      eq(transferRequestsTable.userId, req.user!.userId),
-    ))
-    .limit(1);
-  if (!request) { res.status(404).json({ error: "Request not found" }); return; }
-  if (request.status !== "QUOTED") {
-    res.status(409).json({ error: `Cannot accept quote in status ${request.status}` }); return;
-  }
-  if (!request.quotedTotal) { res.status(400).json({ error: "No quote to accept" }); return; }
+  await db.transaction(async (txn) => {
+    const [request] = await txn
+      .select()
+      .from(transferRequestsTable)
+      .where(and(
+        eq(transferRequestsTable.id, id),
+        eq(transferRequestsTable.userId, req.user!.userId),
+      ))
+      .for("update");
+    if (!request) throw new HttpError(404, "Request not found");
+    if (request.status !== "QUOTED") throw new HttpError(409, `Cannot accept quote in status ${request.status}`);
+    if (!request.quotedTotal) throw new HttpError(400, "No quote to accept");
 
-  try {
-    await db.transaction(async (txn) => {
-      const [wallet] = await txn
-        .select()
-        .from(walletsTable)
-        .where(and(eq(walletsTable.userId, req.user!.userId), eq(walletsTable.currency, request.sourceCurrency as WalletCurrency)))
-        .for("update")
-        .limit(1);
-      if (!wallet) throw new Error("WALLET_MISSING");
-
-      const balance = parseFloat(wallet.balance);
-      const total = parseFloat(request.quotedTotal!);
-      if (balance < total) throw new Error("INSUFFICIENT_FUNDS");
-
-      const balanceAfter = (balance - total).toFixed(8);
-      await txn.update(walletsTable).set({ balance: balanceAfter }).where(eq(walletsTable.id, wallet.id));
-
-      await txn.update(transferRequestsTable).set({
-        status: "PAID_HOLDING",
-        heldAmount: request.quotedTotal!,
-        heldAt: new Date(),
-      }).where(eq(transferRequestsTable.id, id));
-    });
-  } catch (err) {
-    if ((err as Error).message === "WALLET_MISSING") {
-      res.status(500).json({ error: `${request.sourceCurrency} wallet not found. Contact support.` }); return;
+    const [wallet] = await txn
+      .select()
+      .from(walletsTable)
+      .where(and(eq(walletsTable.userId, req.user!.userId), eq(walletsTable.currency, request.sourceCurrency as WalletCurrency)));
+    if (!wallet) throw new HttpError(500, `${request.sourceCurrency} wallet not found. Contact support.`);
+    if (!(await debitWallet(txn, wallet.id, request.quotedTotal))) {
+      throw new HttpError(400, "Insufficient balance for this total. Please top up and try again.");
     }
-    if ((err as Error).message === "INSUFFICIENT_FUNDS") {
-      res.status(400).json({ error: "Insufficient balance for this total. Please top up and try again." }); return;
-    }
-    req.log.error({ err, requestId: id }, "Failed to accept transfer quote");
-    res.status(500).json({ error: "Failed to accept quote" }); return;
-  }
+
+    await txn.update(transferRequestsTable).set({
+      status: "PAID_HOLDING",
+      heldAmount: request.quotedTotal,
+      heldAt: new Date(),
+    }).where(eq(transferRequestsTable.id, id));
+  });
 
   res.json({ success: true, message: "Quote accepted. Funds held. Our team will process shortly." });
 });
@@ -314,26 +294,27 @@ router.post("/:id/accept-quote", requireAuth, async (req, res) => {
 router.post("/:id/cancel", requireAuth, async (req, res) => {
   const id = req.params["id"] as string;
 
-  const [request] = await db
-    .select()
-    .from(transferRequestsTable)
-    .where(and(
-      eq(transferRequestsTable.id, id),
-      eq(transferRequestsTable.userId, req.user!.userId),
-    ))
-    .limit(1);
-  if (!request) { res.status(404).json({ error: "Request not found" }); return; }
-  if (["COMPLETED", "CANCELLED", "REJECTED", "PROCESSING"].includes(request.status)) {
-    res.status(409).json({ error: `Cannot cancel a ${request.status.toLowerCase()} request. Contact support.` }); return;
-  }
-  if (request.status === "PAID_HOLDING") {
-    res.status(409).json({ error: "Cannot self-cancel after payment. Please contact support." }); return;
-  }
-
-  await db.update(transferRequestsTable).set({
-    status: "CANCELLED",
-    cancelledAt: new Date(),
-  }).where(eq(transferRequestsTable.id, id));
+  await db.transaction(async (txn) => {
+    const [request] = await txn
+      .select()
+      .from(transferRequestsTable)
+      .where(and(
+        eq(transferRequestsTable.id, id),
+        eq(transferRequestsTable.userId, req.user!.userId),
+      ))
+      .for("update");
+    if (!request) throw new HttpError(404, "Request not found");
+    if (["COMPLETED", "CANCELLED", "REJECTED", "PROCESSING"].includes(request.status)) {
+      throw new HttpError(409, `Cannot cancel a ${request.status.toLowerCase()} request. Contact support.`);
+    }
+    if (request.status === "PAID_HOLDING") {
+      throw new HttpError(409, "Cannot self-cancel after payment. Please contact support.");
+    }
+    await txn.update(transferRequestsTable).set({
+      status: "CANCELLED",
+      cancelledAt: new Date(),
+    }).where(eq(transferRequestsTable.id, id));
+  });
 
   res.json({ success: true, message: "Request cancelled" });
 });

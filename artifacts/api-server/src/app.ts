@@ -1,10 +1,11 @@
-import express, { type Express } from "express";
+import express, { type Express, type ErrorRequestHandler } from "express";
 import cors from "cors";
 import pinoHttp from "pino-http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import router from "./routes";
 import { logger } from "./lib/logger";
+import { HttpError } from "./lib/money";
 
 const app: Express = express();
 
@@ -32,6 +33,15 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 app.use("/api", router);
+
+const httpErrors: ErrorRequestHandler = (err, _req, res, next) => {
+  if (err instanceof HttpError) {
+    res.status(err.status).json({ error: err.message });
+    return;
+  }
+  next(err);
+};
+app.use(httpErrors);
 
 // The built frontend: static pages first, then app.html for the app's own routes.
 const webRoot = path.resolve(

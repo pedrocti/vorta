@@ -30,6 +30,7 @@ import { mapTransfer, VALID_CURRENCIES, WalletCurrency } from "./transfers";
 import { mapCard } from "./cards";
 import { mapUser } from "./auth";
 import { generateId } from "../lib/id";
+import { HttpError, creditWallet, type Tx } from "../lib/money";
 import { sendEmail, encrypt, invalidateMailerCache, getMailer } from "@workspace/email";
 
 
@@ -622,6 +623,39 @@ function isValidAmount(raw: unknown): raw is string {
   return parseFloat(raw) > 0;
 }
 
+// Each of these locks the record and returns it as it is now. A second request
+// for the same record waits here, then sees what the first one did.
+async function lockPendingDeposit(tx: Tx, id: string) {
+  const [row] = await tx.select().from(transactionsTable).where(eq(transactionsTable.id, id)).for("update");
+  if (!row) throw new HttpError(404, "Transaction not found");
+  if (row.type !== "DEPOSIT") throw new HttpError(400, "Transaction is not a deposit");
+  if (row.status !== "PENDING") throw new HttpError(409, `Deposit already ${row.status.toLowerCase()}`);
+  // Admin credits hold money in lockedBalance and are settled by "release".
+  if ((row.metadata as Record<string, unknown> | null)?.["pending"]) {
+    throw new HttpError(409, "This is a pending admin credit. Release it from Pending credits.");
+  }
+  return row;
+}
+
+async function lockPendingWithdrawal(tx: Tx, id: string) {
+  const [row] = await tx.select().from(withdrawalsTable).where(eq(withdrawalsTable.id, id)).for("update");
+  if (!row) throw new HttpError(404, "Withdrawal not found");
+  if (row.status !== "PENDING") throw new HttpError(409, `Already ${row.status.toLowerCase()}`);
+  return row;
+}
+
+async function lockConciergeRequest(tx: Tx, id: string) {
+  const [row] = await tx.select().from(conciergeRequestsTable).where(eq(conciergeRequestsTable.id, id)).for("update");
+  if (!row) throw new HttpError(404, "Request not found");
+  return row;
+}
+
+async function lockTransfer(tx: Tx, id: string) {
+  const [row] = await tx.select().from(transferRequestsTable).where(eq(transferRequestsTable.id, id)).for("update");
+  if (!row) throw new HttpError(404, "Not found");
+  return row;
+}
+
 // POST /api/admin/deposits/:transactionId/approve
 router.post("/deposits/:transactionId/approve", async (req, res) => {
   const transactionId = req.params["transactionId"] as string;
@@ -632,48 +666,27 @@ router.post("/deposits/:transactionId/approve", async (req, res) => {
     return;
   }
 
-  const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, transactionId)).limit(1);
-  if (!tx) {
-    res.status(404).json({ error: "Transaction not found" });
-    return;
-  }
-  if (tx.type !== "DEPOSIT") {
-    res.status(400).json({ error: "Transaction is not a deposit" });
-    return;
-  }
-  if (tx.status !== "PENDING") {
-    res.status(409).json({ error: `Deposit already ${tx.status.toLowerCase()}` });
-    return;
-  }
+  const { tx, wallet, before, balanceBefore, balanceAfter } = await db.transaction(async (txn) => {
+    const tx = await lockPendingDeposit(txn, transactionId);
+    const [wallet] = await txn.select().from(walletsTable).where(eq(walletsTable.id, tx.walletId));
+    if (!wallet) throw new HttpError(500, "Wallet missing for transaction");
 
-  const [wallet] = await db.select().from(walletsTable).where(eq(walletsTable.id, tx.walletId)).limit(1);
-  if (!wallet) {
-    res.status(500).json({ error: "Wallet missing for transaction" });
-    return;
-  }
+    const before = { status: tx.status, amount: tx.amount, balanceBefore: tx.balanceBefore, balanceAfter: tx.balanceAfter };
+    const { balanceBefore, balanceAfter } = await creditWallet(txn, wallet.id, amount);
 
-  const before = { status: tx.status, amount: tx.amount, balanceBefore: tx.balanceBefore, balanceAfter: tx.balanceAfter };
-  const balanceBefore = wallet.balance;
-  const balanceAfter = (parseFloat(balanceBefore) + parseFloat(amount as string)).toFixed(8);
-  const now = new Date();
-
-  await db.transaction(async (txn) => {
     await txn
       .update(transactionsTable)
       .set({
         status: "COMPLETED",
-        amount: amount as string,
+        amount,
         balanceBefore,
         balanceAfter,
         description: note ? `Deposit approved · ${note}` : tx.description,
-        completedAt: now,
+        completedAt: new Date(),
       })
       .where(eq(transactionsTable.id, transactionId));
 
-    await txn
-      .update(walletsTable)
-      .set({ balance: balanceAfter })
-      .where(eq(walletsTable.id, wallet.id));
+    return { tx, wallet, before, balanceBefore, balanceAfter };
   });
 
   await logAudit(
@@ -731,31 +744,18 @@ router.post("/deposits/:transactionId/reject", async (req, res) => {
     return;
   }
 
-  const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, transactionId)).limit(1);
-  if (!tx) {
-    res.status(404).json({ error: "Transaction not found" });
-    return;
-  }
-  if (tx.type !== "DEPOSIT") {
-    res.status(400).json({ error: "Transaction is not a deposit" });
-    return;
-  }
-  if (tx.status !== "PENDING") {
-    res.status(409).json({ error: `Deposit already ${tx.status.toLowerCase()}` });
-    return;
-  }
-
-  const before = { status: tx.status };
-  const now = new Date();
-
-  await db
-    .update(transactionsTable)
-    .set({
-      status: "FAILED",
-      description: `Deposit rejected · ${reason}`,
-      completedAt: now,
-    })
-    .where(eq(transactionsTable.id, transactionId));
+  const { tx, before } = await db.transaction(async (txn) => {
+    const tx = await lockPendingDeposit(txn, transactionId);
+    await txn
+      .update(transactionsTable)
+      .set({
+        status: "FAILED",
+        description: `Deposit rejected · ${reason}`,
+        completedAt: new Date(),
+      })
+      .where(eq(transactionsTable.id, transactionId));
+    return { tx, before: { status: tx.status } };
+  });
 
   await logAudit(
     req.user!.userId,
@@ -1014,14 +1014,9 @@ router.post("/withdrawals/:id/approve", async (req, res) => {
     res.status(400).json({ error: "txHash is required" });
     return;
   }
-  const [w] = await db.select().from(withdrawalsTable).where(eq(withdrawalsTable.id, id)).limit(1);
-  if (!w) { res.status(404).json({ error: "Withdrawal not found" }); return; }
-  if (w.status !== "PENDING") { res.status(409).json({ error: `Already ${w.status.toLowerCase()}` }); return; }
-
-  const before = { status: w.status };
-  const now = new Date();
-
-  await db.transaction(async (txn) => {
+  const { w, before } = await db.transaction(async (txn) => {
+    const w = await lockPendingWithdrawal(txn, id);
+    const now = new Date();
     await txn
       .update(withdrawalsTable)
       .set({
@@ -1038,6 +1033,7 @@ router.post("/withdrawals/:id/approve", async (req, res) => {
         .set({ status: "COMPLETED", completedAt: now })
         .where(eq(transactionsTable.id, w.transactionId));
     }
+    return { w, before: { status: w.status } };
   });
 
   await logAudit(
@@ -1090,52 +1086,35 @@ router.post("/withdrawals/:id/reject", async (req, res) => {
     res.status(400).json({ error: "reason is required" });
     return;
   }
-  const [w] = await db.select().from(withdrawalsTable).where(eq(withdrawalsTable.id, id)).limit(1);
-  if (!w) { res.status(404).json({ error: "Withdrawal not found" }); return; }
-  if (w.status !== "PENDING") { res.status(409).json({ error: `Already ${w.status.toLowerCase()}` }); return; }
+  const { w, before } = await db.transaction(async (txn) => {
+    const w = await lockPendingWithdrawal(txn, id);
+    const now = new Date();
+    const [wallet] = await txn
+      .select()
+      .from(walletsTable)
+      .where(and(eq(walletsTable.userId, w.userId), eq(walletsTable.currency, "USDT")));
+    if (!wallet) throw new HttpError(500, "User USDT wallet missing — cannot refund");
 
-  const before = { status: w.status };
-  const now = new Date();
+    await creditWallet(txn, wallet.id, w.amount);
 
-  try {
-    await db.transaction(async (txn) => {
-      const [wallet] = await txn
-        .select()
-        .from(walletsTable)
-        .where(and(eq(walletsTable.userId, w.userId), eq(walletsTable.currency, "USDT")))
-        .for("update")
-        .limit(1);
-      if (!wallet) throw new Error("WALLET_MISSING");
+    await txn
+      .update(withdrawalsTable)
+      .set({
+        status: "REJECTED",
+        rejectionReason: reason.trim(),
+        processedAt: now,
+        processedBy: req.user!.userId,
+      })
+      .where(eq(withdrawalsTable.id, id));
 
-      const balanceAfter = (parseFloat(wallet.balance) + parseFloat(w.amount)).toFixed(8);
-      await txn.update(walletsTable).set({ balance: balanceAfter }).where(eq(walletsTable.id, wallet.id));
-
+    if (w.transactionId) {
       await txn
-        .update(withdrawalsTable)
-        .set({
-          status: "REJECTED",
-          rejectionReason: reason.trim(),
-          processedAt: now,
-          processedBy: req.user!.userId,
-        })
-        .where(eq(withdrawalsTable.id, id));
-
-      if (w.transactionId) {
-        await txn
-          .update(transactionsTable)
-          .set({ status: "FAILED", completedAt: now, description: `Withdrawal rejected · ${reason.trim()}` })
-          .where(eq(transactionsTable.id, w.transactionId));
-      }
-    });
-  } catch (err) {
-    if ((err as Error).message === "WALLET_MISSING") {
-      res.status(500).json({ error: "User USDT wallet missing — cannot refund" });
-      return;
+        .update(transactionsTable)
+        .set({ status: "FAILED", completedAt: now, description: `Withdrawal rejected · ${reason.trim()}` })
+        .where(eq(transactionsTable.id, w.transactionId));
     }
-    req.log.error({ err, withdrawalId: id }, "Withdrawal rejection failed");
-    res.status(500).json({ error: "Failed to reject withdrawal" });
-    return;
-  }
+    return { w, before: { status: w.status } };
+  });
 
   await logAudit(
     req.user!.userId,
@@ -1635,23 +1614,24 @@ router.post("/concierge/requests/:id/quote", async (req, res) => {
     res.status(400).json({ error: "Valid positive amount required" });
     return;
   }
-  const [request] = await db.select().from(conciergeRequestsTable).where(eq(conciergeRequestsTable.id, id)).limit(1);
-  if (!request) {
-    res.status(404).json({ error: "Request not found" });
-    return;
-  }
-  if (request.status === "COMPLETED" || request.status === "CANCELLED") {
-    res.status(409).json({ error: "Cannot quote a closed request" });
-    return;
-  }
-
-  await db.update(conciergeRequestsTable).set({
-    status: "QUOTED",
-    quotedAmount: amount,
-    quotedAt: new Date(),
-    quoteNotes: notes?.trim() || null,
-    assignedAdminId: req.user!.userId,
-  }).where(eq(conciergeRequestsTable.id, id));
+  const request = await db.transaction(async (txn) => {
+    const request = await lockConciergeRequest(txn, id);
+    if (request.status === "COMPLETED" || request.status === "CANCELLED") {
+      throw new HttpError(409, "Cannot quote a closed request");
+    }
+    // Re-quoting a paid request would let the user be charged a second time.
+    if (request.heldAmount) {
+      throw new HttpError(409, "Cannot quote a request that is already paid. Cancel and refund it first.");
+    }
+    await txn.update(conciergeRequestsTable).set({
+      status: "QUOTED",
+      quotedAmount: amount,
+      quotedAt: new Date(),
+      quoteNotes: notes?.trim() || null,
+      assignedAdminId: req.user!.userId,
+    }).where(eq(conciergeRequestsTable.id, id));
+    return request;
+  });
 
   await db.insert(conciergeMessagesTable).values({
     id: generateId("cncm"),
@@ -1673,15 +1653,15 @@ router.post("/concierge/requests/:id/quote", async (req, res) => {
 
 router.post("/concierge/requests/:id/start-fulfilling", async (req, res) => {
   const id = req.params["id"] as string;
-  const [request] = await db.select().from(conciergeRequestsTable).where(eq(conciergeRequestsTable.id, id)).limit(1);
-  if (!request) { res.status(404).json({ error: "Not found" }); return; }
-  if (request.status !== "PAID_HOLDING") {
-    res.status(409).json({ error: `Cannot start fulfilling from status ${request.status}` });
-    return;
-  }
-  await db.update(conciergeRequestsTable).set({
-    status: "FULFILLING",
-  }).where(eq(conciergeRequestsTable.id, id));
+  await db.transaction(async (txn) => {
+    const request = await lockConciergeRequest(txn, id);
+    if (request.status !== "PAID_HOLDING") {
+      throw new HttpError(409, `Cannot start fulfilling from status ${request.status}`);
+    }
+    await txn.update(conciergeRequestsTable).set({
+      status: "FULFILLING",
+    }).where(eq(conciergeRequestsTable.id, id));
+  });
   await db.insert(conciergeMessagesTable).values({
     id: generateId("cncm"),
     requestId: id, authorId: req.user!.userId, authorRole: "SYSTEM",
@@ -1693,16 +1673,17 @@ router.post("/concierge/requests/:id/start-fulfilling", async (req, res) => {
 router.post("/concierge/requests/:id/complete", async (req, res) => {
   const id = req.params["id"] as string;
   const { note } = req.body as { note?: string };
-  const [request] = await db.select().from(conciergeRequestsTable).where(eq(conciergeRequestsTable.id, id)).limit(1);
-  if (!request) { res.status(404).json({ error: "Not found" }); return; }
-  if (request.status !== "FULFILLING" && request.status !== "PAID_HOLDING") {
-    res.status(409).json({ error: `Cannot complete from status ${request.status}` });
-    return;
-  }
-  await db.update(conciergeRequestsTable).set({
-    status: "COMPLETED",
-    completedAt: new Date(),
-  }).where(eq(conciergeRequestsTable.id, id));
+  const request = await db.transaction(async (txn) => {
+    const request = await lockConciergeRequest(txn, id);
+    if (request.status !== "FULFILLING" && request.status !== "PAID_HOLDING") {
+      throw new HttpError(409, `Cannot complete from status ${request.status}`);
+    }
+    await txn.update(conciergeRequestsTable).set({
+      status: "COMPLETED",
+      completedAt: new Date(),
+    }).where(eq(conciergeRequestsTable.id, id));
+    return request;
+  });
   await db.insert(conciergeMessagesTable).values({
     id: generateId("cncm"),
     requestId: id, authorId: req.user!.userId, authorRole: "SYSTEM",
@@ -1725,44 +1706,33 @@ router.post("/concierge/requests/:id/cancel-refund", async (req, res) => {
     res.status(400).json({ error: "Reason required" });
     return;
   }
-  const [request] = await db.select().from(conciergeRequestsTable).where(eq(conciergeRequestsTable.id, id)).limit(1);
-  if (!request) { res.status(404).json({ error: "Not found" }); return; }
-  if (request.status === "COMPLETED" || request.status === "CANCELLED") {
-    res.status(409).json({ error: "Already closed" });
-    return;
-  }
-
-  try {
-    await db.transaction(async (txn) => {
-      // Refund held funds if any
-      if (request.heldAmount) {
-        const [wallet] = await txn
-          .select()
-          .from(walletsTable)
-          .where(and(eq(walletsTable.userId, request.userId), eq(walletsTable.currency, "USDT")))
-          .for("update")
-          .limit(1);
-        if (!wallet) throw new Error("WALLET_MISSING");
-        const balanceAfter = (parseFloat(wallet.balance) + parseFloat(request.heldAmount)).toFixed(8);
-        await txn.update(walletsTable).set({ balance: balanceAfter }).where(eq(walletsTable.id, wallet.id));
-      }
-      await txn.update(conciergeRequestsTable).set({
-        status: "CANCELLED",
-        cancelledAt: new Date(),
-        cancellationReason: reason.trim(),
-      }).where(eq(conciergeRequestsTable.id, id));
-      await txn.insert(conciergeMessagesTable).values({
-        id: generateId("cncm"),
-        requestId: id, authorId: req.user!.userId, authorRole: "SYSTEM",
-        body: `Admin cancelled: ${reason.trim()}.${request.heldAmount ? ` Refunded ${request.heldAmount} USDT.` : ""}`,
-        attachments: null,
-      });
+  const request = await db.transaction(async (txn) => {
+    const request = await lockConciergeRequest(txn, id);
+    if (request.status === "COMPLETED" || request.status === "CANCELLED") {
+      throw new HttpError(409, "Already closed");
+    }
+    // Refund held funds if any
+    if (request.heldAmount) {
+      const [wallet] = await txn
+        .select()
+        .from(walletsTable)
+        .where(and(eq(walletsTable.userId, request.userId), eq(walletsTable.currency, "USDT")));
+      if (!wallet) throw new HttpError(500, "Failed to cancel");
+      await creditWallet(txn, wallet.id, request.heldAmount);
+    }
+    await txn.update(conciergeRequestsTable).set({
+      status: "CANCELLED",
+      cancelledAt: new Date(),
+      cancellationReason: reason.trim(),
+    }).where(eq(conciergeRequestsTable.id, id));
+    await txn.insert(conciergeMessagesTable).values({
+      id: generateId("cncm"),
+      requestId: id, authorId: req.user!.userId, authorRole: "SYSTEM",
+      body: `Admin cancelled: ${reason.trim()}.${request.heldAmount ? ` Refunded ${request.heldAmount} USDT.` : ""}`,
+      attachments: null,
     });
-  } catch (err) {
-    req.log.error({ err, requestId: id }, "Failed to cancel+refund concierge request");
-    res.status(500).json({ error: "Failed to cancel" });
-    return;
-  }
+    return request;
+  });
 
   await logAudit(
     req.user!.userId, "CONCIERGE_CANCEL_REFUND", "concierge_request", id,
@@ -1952,13 +1922,14 @@ router.get("/transfers/:id", async (req, res) => {
 // Admin marks under review (NEW → REVIEWING)
 router.post("/transfers/:id/start-review", async (req, res) => {
   const id = req.params["id"] as string;
-  const [t] = await db.select().from(transferRequestsTable).where(eq(transferRequestsTable.id, id)).limit(1);
-  if (!t) { res.status(404).json({ error: "Not found" }); return; }
-  if (t.status !== "NEW") { res.status(409).json({ error: `Cannot start review from ${t.status}` }); return; }
-  await db.update(transferRequestsTable).set({
-    status: "REVIEWING",
-    assignedAdminId: req.user!.userId,
-  }).where(eq(transferRequestsTable.id, id));
+  await db.transaction(async (txn) => {
+    const t = await lockTransfer(txn, id);
+    if (t.status !== "NEW") throw new HttpError(409, `Cannot start review from ${t.status}`);
+    await txn.update(transferRequestsTable).set({
+      status: "REVIEWING",
+      assignedAdminId: req.user!.userId,
+    }).where(eq(transferRequestsTable.id, id));
+  });
   res.json({ success: true });
 });
 
@@ -1969,22 +1940,25 @@ router.post("/transfers/:id/quote", async (req, res) => {
   if (!fee || !/^[0-9]+(\.[0-9]+)?$/.test(fee) || parseFloat(fee) < 0) {
     res.status(400).json({ error: "Valid non-negative fee required" }); return;
   }
-  const [t] = await db.select().from(transferRequestsTable).where(eq(transferRequestsTable.id, id)).limit(1);
-  if (!t) { res.status(404).json({ error: "Not found" }); return; }
-  if (["COMPLETED", "CANCELLED", "REJECTED", "PROCESSING", "PAID_HOLDING"].includes(t.status)) {
-    res.status(409).json({ error: `Cannot quote a ${t.status.toLowerCase()} request` }); return;
-  }
-
-  const total = (parseFloat(t.sourceAmount) + parseFloat(fee)).toFixed(8);
-
-  await db.update(transferRequestsTable).set({
-    status: "QUOTED",
-    quotedFee: fee,
-    quotedTotal: total,
-    quotedAt: new Date(),
-    quoteNotes: notes?.trim() || null,
-    assignedAdminId: req.user!.userId,
-  }).where(eq(transferRequestsTable.id, id));
+  const { t, total } = await db.transaction(async (txn) => {
+    const t = await lockTransfer(txn, id);
+    if (["COMPLETED", "CANCELLED", "REJECTED", "PROCESSING", "PAID_HOLDING"].includes(t.status)) {
+      throw new HttpError(409, `Cannot quote a ${t.status.toLowerCase()} request`);
+    }
+    const [{ total }] = await txn
+      .update(transferRequestsTable)
+      .set({
+        status: "QUOTED",
+        quotedFee: fee,
+        quotedTotal: sql`${transferRequestsTable.sourceAmount} + ${fee}::numeric(18,8)`,
+        quotedAt: new Date(),
+        quoteNotes: notes?.trim() || null,
+        assignedAdminId: req.user!.userId,
+      })
+      .where(eq(transferRequestsTable.id, id))
+      .returning({ total: transferRequestsTable.quotedTotal });
+    return { t, total };
+  });
 
   await logAudit(
     req.user!.userId, "TRANSFER_QUOTE", "transfer_request", id,
@@ -1998,13 +1972,14 @@ router.post("/transfers/:id/quote", async (req, res) => {
 // Admin starts processing (after user accepted quote and funds are held)
 router.post("/transfers/:id/start-processing", async (req, res) => {
   const id = req.params["id"] as string;
-  const [t] = await db.select().from(transferRequestsTable).where(eq(transferRequestsTable.id, id)).limit(1);
-  if (!t) { res.status(404).json({ error: "Not found" }); return; }
-  if (t.status !== "PAID_HOLDING") { res.status(409).json({ error: `Cannot start processing from ${t.status}` }); return; }
-  await db.update(transferRequestsTable).set({
-    status: "PROCESSING",
-    processingStartedAt: new Date(),
-  }).where(eq(transferRequestsTable.id, id));
+  await db.transaction(async (txn) => {
+    const t = await lockTransfer(txn, id);
+    if (t.status !== "PAID_HOLDING") throw new HttpError(409, `Cannot start processing from ${t.status}`);
+    await txn.update(transferRequestsTable).set({
+      status: "PROCESSING",
+      processingStartedAt: new Date(),
+    }).where(eq(transferRequestsTable.id, id));
+  });
   res.json({ success: true });
 });
 
@@ -2015,17 +1990,19 @@ router.post("/transfers/:id/complete", async (req, res) => {
   if (!reference || !reference.trim()) {
     res.status(400).json({ error: "Fulfillment reference is required (tx hash, wire ref, etc.)" }); return;
   }
-  const [t] = await db.select().from(transferRequestsTable).where(eq(transferRequestsTable.id, id)).limit(1);
-  if (!t) { res.status(404).json({ error: "Not found" }); return; }
-  if (t.status !== "PROCESSING" && t.status !== "PAID_HOLDING") {
-    res.status(409).json({ error: `Cannot complete from ${t.status}` }); return;
-  }
-  await db.update(transferRequestsTable).set({
-    status: "COMPLETED",
-    completedAt: new Date(),
-    fulfillmentReference: reference.trim(),
-    fulfillmentNotes: notes?.trim() || null,
-  }).where(eq(transferRequestsTable.id, id));
+  const t = await db.transaction(async (txn) => {
+    const t = await lockTransfer(txn, id);
+    if (t.status !== "PROCESSING" && t.status !== "PAID_HOLDING") {
+      throw new HttpError(409, `Cannot complete from ${t.status}`);
+    }
+    await txn.update(transferRequestsTable).set({
+      status: "COMPLETED",
+      completedAt: new Date(),
+      fulfillmentReference: reference.trim(),
+      fulfillmentNotes: notes?.trim() || null,
+    }).where(eq(transferRequestsTable.id, id));
+    return t;
+  });
 
   await logAudit(
     req.user!.userId, "TRANSFER_COMPLETE", "transfer_request", id,
@@ -2043,35 +2020,26 @@ router.post("/transfers/:id/reject", async (req, res) => {
   if (!reason || reason.trim().length === 0) {
     res.status(400).json({ error: "Rejection reason is required" }); return;
   }
-  const [t] = await db.select().from(transferRequestsTable).where(eq(transferRequestsTable.id, id)).limit(1);
-  if (!t) { res.status(404).json({ error: "Not found" }); return; }
-  if (["COMPLETED", "REJECTED", "CANCELLED"].includes(t.status)) {
-    res.status(409).json({ error: `Already ${t.status.toLowerCase()}` }); return;
-  }
-
-  try {
-    await db.transaction(async (txn) => {
-      if (t.heldAmount) {
-        const [wallet] = await txn
-          .select()
-          .from(walletsTable)
-          .where(and(eq(walletsTable.userId, t.userId), eq(walletsTable.currency, t.sourceCurrency as "USDT" | "EUR" | "USD" | "GBP")))
-          .for("update")
-          .limit(1);
-        if (!wallet) throw new Error("WALLET_MISSING");
-        const balanceAfter = (parseFloat(wallet.balance) + parseFloat(t.heldAmount)).toFixed(8);
-        await txn.update(walletsTable).set({ balance: balanceAfter }).where(eq(walletsTable.id, wallet.id));
-      }
-      await txn.update(transferRequestsTable).set({
-        status: "REJECTED",
-        rejectedAt: new Date(),
-        rejectionReason: reason.trim(),
-      }).where(eq(transferRequestsTable.id, id));
-    });
-  } catch (err) {
-    req.log.error({ err, requestId: id }, "Failed to reject+refund transfer");
-    res.status(500).json({ error: "Failed to reject" }); return;
-  }
+  const t = await db.transaction(async (txn) => {
+    const t = await lockTransfer(txn, id);
+    if (["COMPLETED", "REJECTED", "CANCELLED"].includes(t.status)) {
+      throw new HttpError(409, `Already ${t.status.toLowerCase()}`);
+    }
+    if (t.heldAmount) {
+      const [wallet] = await txn
+        .select()
+        .from(walletsTable)
+        .where(and(eq(walletsTable.userId, t.userId), eq(walletsTable.currency, t.sourceCurrency as "USDT" | "EUR" | "USD" | "GBP")));
+      if (!wallet) throw new HttpError(500, "Failed to reject");
+      await creditWallet(txn, wallet.id, t.heldAmount);
+    }
+    await txn.update(transferRequestsTable).set({
+      status: "REJECTED",
+      rejectedAt: new Date(),
+      rejectionReason: reason.trim(),
+    }).where(eq(transferRequestsTable.id, id));
+    return t;
+  });
 
   await logAudit(
     req.user!.userId, "TRANSFER_REJECT", "transfer_request", id,
@@ -2383,15 +2351,16 @@ router.post("/users/:userId/credit", async (req, res) => {
       .limit(1);
     if (!wallet) throw new Error("WALLET_MISSING");
 
-    const balanceBefore = parseFloat(wallet.balance);
-    const lockedBefore = parseFloat(wallet.lockedBalance);
-
+    const credit = amountNum.toFixed(8);
+    let balanceBefore = wallet.balance;
+    let balanceAfter = wallet.balance;
     if (isPending) {
-      const lockedAfter = (lockedBefore + amountNum).toFixed(8);
-      await txn.update(walletsTable).set({ lockedBalance: lockedAfter }).where(eq(walletsTable.id, wallet.id));
+      await txn
+        .update(walletsTable)
+        .set({ lockedBalance: sql`${walletsTable.lockedBalance} + ${credit}::numeric(18,8)` })
+        .where(eq(walletsTable.id, wallet.id));
     } else {
-      const balanceAfter = (balanceBefore + amountNum).toFixed(8);
-      await txn.update(walletsTable).set({ balance: balanceAfter }).where(eq(walletsTable.id, wallet.id));
+      ({ balanceBefore, balanceAfter } = await creditWallet(txn, wallet.id, credit));
     }
 
     const txId = generateId("txn");
@@ -2403,8 +2372,8 @@ router.post("/users/:userId/credit", async (req, res) => {
       status: isPending ? "PENDING" : "COMPLETED",
       amount: amountNum.toFixed(8),
       currency,
-      balanceBefore: balanceBefore.toFixed(8),
-      balanceAfter: isPending ? balanceBefore.toFixed(8) : (balanceBefore + amountNum).toFixed(8),
+      balanceBefore,
+      balanceAfter,
       reference: `admin-credit-${txId}`,
       description: source.trim(),
       metadata: isPending ? { pending: true, lockedAmount: amountNum.toFixed(8), creditedBy: req.user!.userId } : { creditedBy: req.user!.userId },
@@ -2433,20 +2402,25 @@ router.post("/users/:userId/credit", async (req, res) => {
 router.post("/transactions/:id/release", async (req, res) => {
   const id = req.params["id"] as string;
 
-  const [tx] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, id)).limit(1);
-  if (!tx) { res.status(404).json({ error: "Transaction not found" }); return; }
-  if (tx.status !== "PENDING") { res.status(409).json({ error: `Cannot release a transaction in status ${tx.status}` }); return; }
-
   await db.transaction(async (txn) => {
-    const [wallet] = await txn.select().from(walletsTable).where(eq(walletsTable.id, tx.walletId)).for("update").limit(1);
-    if (!wallet) throw new Error("WALLET_MISSING");
+    const [tx] = await txn.select().from(transactionsTable).where(eq(transactionsTable.id, id)).for("update");
+    if (!tx) throw new HttpError(404, "Transaction not found");
+    if (tx.status !== "PENDING") throw new HttpError(409, `Cannot release a transaction in status ${tx.status}`);
+    // Only admin credits: a user's deposit has no verified amount until it is approved.
+    const isUserDeposit = !!(tx.metadata as Record<string, unknown> | null)?.["depositSessionId"];
+    if (tx.type !== "DEPOSIT" || isUserDeposit) {
+      throw new HttpError(409, "Only pending admin credits can be released");
+    }
 
-    const amountNum = parseFloat(tx.amount);
-    const balanceAfter = (parseFloat(wallet.balance) + amountNum).toFixed(8);
-    const lockedAfter = Math.max(0, parseFloat(wallet.lockedBalance) - amountNum).toFixed(8);
-
-    await txn.update(walletsTable).set({ balance: balanceAfter, lockedBalance: lockedAfter }).where(eq(walletsTable.id, wallet.id));
-    await txn.update(transactionsTable).set({ status: "COMPLETED", balanceAfter, completedAt: new Date() }).where(eq(transactionsTable.id, id));
+    const { balanceBefore, balanceAfter } = await creditWallet(txn, tx.walletId, tx.amount);
+    await txn
+      .update(walletsTable)
+      .set({ lockedBalance: sql`GREATEST(${walletsTable.lockedBalance} - ${tx.amount}::numeric(18,8), 0)` })
+      .where(eq(walletsTable.id, tx.walletId));
+    await txn
+      .update(transactionsTable)
+      .set({ status: "COMPLETED", balanceBefore, balanceAfter, completedAt: new Date() })
+      .where(eq(transactionsTable.id, id));
   });
 
   await logAudit(req.user!.userId, "RELEASE_PENDING_CREDIT", "transaction", id, req.ip ?? "", req.headers["user-agent"], { status: "PENDING" }, { status: "COMPLETED" });
@@ -2467,7 +2441,12 @@ router.get("/credits/pending", async (_req, res) => {
     })
     .from(transactionsTable)
     .innerJoin(usersTable, eq(usersTable.id, transactionsTable.userId))
-    .where(and(eq(transactionsTable.status, "PENDING"), eq(transactionsTable.type, "DEPOSIT")))
+    .where(and(
+      eq(transactionsTable.status, "PENDING"),
+      eq(transactionsTable.type, "DEPOSIT"),
+      // User deposits are reviewed on the Deposits screen, not released from here.
+      sql`${transactionsTable.metadata}->>'depositSessionId' IS NULL`,
+    ))
     .orderBy(desc(transactionsTable.createdAt));
 
   res.json(rows.map((r) => ({
