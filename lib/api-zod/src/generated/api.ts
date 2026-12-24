@@ -312,7 +312,7 @@ export const GetTransactionsResponse = zod.object({
   "id": zod.string(),
   "userId": zod.string(),
   "walletId": zod.string(),
-  "type": zod.enum(['DEPOSIT', 'WITHDRAWAL', 'TRANSFER_IN', 'TRANSFER_OUT', 'INVESTMENT', 'ROI_CREDIT', 'GIFT_SENT', 'GIFT_RECEIVED', 'FLIGHT_PURCHASE', 'TICKET_PURCHASE', 'FEE']),
+  "type": zod.enum(['DEPOSIT', 'WITHDRAWAL', 'TRANSFER_IN', 'TRANSFER_OUT', 'INVESTMENT', 'ROI_CREDIT', 'GIFT_SENT', 'GIFT_RECEIVED', 'FLIGHT_PURCHASE', 'TICKET_PURCHASE', 'FEE', 'REFUND', 'BILL_PAYMENT', 'CONVERSION']),
   "status": zod.enum(['PENDING', 'PROCESSING', 'COMPLETED', 'FAILED', 'CANCELLED']),
   "amount": zod.string(),
   "currency": zod.enum(['USDT', 'EUR', 'USD', 'GBP']),
@@ -340,7 +340,7 @@ export const GetTransactionResponse = zod.object({
   "id": zod.string(),
   "userId": zod.string(),
   "walletId": zod.string(),
-  "type": zod.enum(['DEPOSIT', 'WITHDRAWAL', 'TRANSFER_IN', 'TRANSFER_OUT', 'INVESTMENT', 'ROI_CREDIT', 'GIFT_SENT', 'GIFT_RECEIVED', 'FLIGHT_PURCHASE', 'TICKET_PURCHASE', 'FEE']),
+  "type": zod.enum(['DEPOSIT', 'WITHDRAWAL', 'TRANSFER_IN', 'TRANSFER_OUT', 'INVESTMENT', 'ROI_CREDIT', 'GIFT_SENT', 'GIFT_RECEIVED', 'FLIGHT_PURCHASE', 'TICKET_PURCHASE', 'FEE', 'REFUND', 'BILL_PAYMENT', 'CONVERSION']),
   "status": zod.enum(['PENDING', 'PROCESSING', 'COMPLETED', 'FAILED', 'CANCELLED']),
   "amount": zod.string(),
   "currency": zod.enum(['USDT', 'EUR', 'USD', 'GBP']),
@@ -370,7 +370,7 @@ export const GetDashboardSummaryResponse = zod.object({
   "id": zod.string(),
   "userId": zod.string(),
   "walletId": zod.string(),
-  "type": zod.enum(['DEPOSIT', 'WITHDRAWAL', 'TRANSFER_IN', 'TRANSFER_OUT', 'INVESTMENT', 'ROI_CREDIT', 'GIFT_SENT', 'GIFT_RECEIVED', 'FLIGHT_PURCHASE', 'TICKET_PURCHASE', 'FEE']),
+  "type": zod.enum(['DEPOSIT', 'WITHDRAWAL', 'TRANSFER_IN', 'TRANSFER_OUT', 'INVESTMENT', 'ROI_CREDIT', 'GIFT_SENT', 'GIFT_RECEIVED', 'FLIGHT_PURCHASE', 'TICKET_PURCHASE', 'FEE', 'REFUND', 'BILL_PAYMENT', 'CONVERSION']),
   "status": zod.enum(['PENDING', 'PROCESSING', 'COMPLETED', 'FAILED', 'CANCELLED']),
   "amount": zod.string(),
   "currency": zod.enum(['USDT', 'EUR', 'USD', 'GBP']),
@@ -385,7 +385,7 @@ export const GetDashboardSummaryResponse = zod.object({
   "id": zod.string(),
   "userId": zod.string(),
   "walletId": zod.string(),
-  "type": zod.enum(['DEPOSIT', 'WITHDRAWAL', 'TRANSFER_IN', 'TRANSFER_OUT', 'INVESTMENT', 'ROI_CREDIT', 'GIFT_SENT', 'GIFT_RECEIVED', 'FLIGHT_PURCHASE', 'TICKET_PURCHASE', 'FEE']),
+  "type": zod.enum(['DEPOSIT', 'WITHDRAWAL', 'TRANSFER_IN', 'TRANSFER_OUT', 'INVESTMENT', 'ROI_CREDIT', 'GIFT_SENT', 'GIFT_RECEIVED', 'FLIGHT_PURCHASE', 'TICKET_PURCHASE', 'FEE', 'REFUND', 'BILL_PAYMENT', 'CONVERSION']),
   "status": zod.enum(['PENDING', 'PROCESSING', 'COMPLETED', 'FAILED', 'CANCELLED']),
   "amount": zod.string(),
   "currency": zod.enum(['USDT', 'EUR', 'USD', 'GBP']),
@@ -468,6 +468,18 @@ export const AdminCreditUserBalanceBody = zod.object({
  */
 export const AdminReleasePendingTransactionParams = zod.object({
   "id": zod.coerce.string()
+})
+
+
+/**
+ * @summary Cancel a pending admin credit; the spendable balance is unchanged
+ */
+export const AdminCancelPendingCreditParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AdminCancelPendingCreditBody = zod.object({
+  "reason": zod.string()
 })
 
 
@@ -612,7 +624,7 @@ export const GetAdminUserResponse = zod.object({
   "id": zod.string(),
   "userId": zod.string(),
   "walletId": zod.string(),
-  "type": zod.enum(['DEPOSIT', 'WITHDRAWAL', 'TRANSFER_IN', 'TRANSFER_OUT', 'INVESTMENT', 'ROI_CREDIT', 'GIFT_SENT', 'GIFT_RECEIVED', 'FLIGHT_PURCHASE', 'TICKET_PURCHASE', 'FEE']),
+  "type": zod.enum(['DEPOSIT', 'WITHDRAWAL', 'TRANSFER_IN', 'TRANSFER_OUT', 'INVESTMENT', 'ROI_CREDIT', 'GIFT_SENT', 'GIFT_RECEIVED', 'FLIGHT_PURCHASE', 'TICKET_PURCHASE', 'FEE', 'REFUND', 'BILL_PAYMENT', 'CONVERSION']),
   "status": zod.enum(['PENDING', 'PROCESSING', 'COMPLETED', 'FAILED', 'CANCELLED']),
   "amount": zod.string(),
   "currency": zod.enum(['USDT', 'EUR', 'USD', 'GBP']),
@@ -718,7 +730,7 @@ export const GetAdminTransactionsResponse = zod.object({
   "id": zod.string(),
   "userId": zod.string(),
   "walletId": zod.string(),
-  "type": zod.enum(['DEPOSIT', 'WITHDRAWAL', 'TRANSFER_IN', 'TRANSFER_OUT', 'INVESTMENT', 'ROI_CREDIT', 'GIFT_SENT', 'GIFT_RECEIVED', 'FLIGHT_PURCHASE', 'TICKET_PURCHASE', 'FEE']),
+  "type": zod.enum(['DEPOSIT', 'WITHDRAWAL', 'TRANSFER_IN', 'TRANSFER_OUT', 'INVESTMENT', 'ROI_CREDIT', 'GIFT_SENT', 'GIFT_RECEIVED', 'FLIGHT_PURCHASE', 'TICKET_PURCHASE', 'FEE', 'REFUND', 'BILL_PAYMENT', 'CONVERSION']),
   "status": zod.enum(['PENDING', 'PROCESSING', 'COMPLETED', 'FAILED', 'CANCELLED']),
   "amount": zod.string(),
   "currency": zod.enum(['USDT', 'EUR', 'USD', 'GBP']),

@@ -64,6 +64,9 @@ export default function AdminTransactions() {
             <SelectItem value="FLIGHT_PURCHASE">Flight purchase</SelectItem>
             <SelectItem value="TICKET_PURCHASE">Ticket purchase</SelectItem>
             <SelectItem value="FEE">Fee</SelectItem>
+            <SelectItem value="REFUND">Refund</SelectItem>
+            <SelectItem value="BILL_PAYMENT">Bill payment</SelectItem>
+            <SelectItem value="CONVERSION">Conversion</SelectItem>
           </SelectContent>
         </Select>
         <Select value={status} onValueChange={(value) => { setStatus(value); setPage(1); }}>

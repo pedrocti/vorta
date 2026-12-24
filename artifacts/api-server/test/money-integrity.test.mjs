@@ -381,3 +381,156 @@ test("a paid concierge request cannot be re-quoted and charged twice", async () 
   assert.equal(await call(admin, `/admin/concierge/requests/${r}/quote`, { amount: "10" }), 409);
   assert.equal(await statusOf("concierge_requests", r), "PAID_HOLDING");
 });
+
+// ---- phase 2a: ledger rows, transfer recipients, audit ----------------------
+
+const ledgerOf = (u) =>
+  sql(`select type, status, amount, balance_before, balance_after, metadata
+       from transactions where user_id=$1 order by created_at, id`, [u.id]);
+
+const sendInternal = (from, details, amount = "10") =>
+  call(from, "/transfers", {
+    sourceCurrency: "USDT",
+    sourceAmount: amount,
+    destinationType: "INTERNAL_USER",
+    destinationDetails: details,
+  });
+
+test("the app's transfer body (recipientUsername) is accepted and moves the money", async () => {
+  const a = await makeUser({ balance: "100" });
+  const b = await makeUser();
+  // makeUser gives each user the username equal to their id.
+  assert.equal(await sendInternal(a, { recipientUsername: b.id.toUpperCase() }), 201);
+  assert.equal((await balanceOf(a)).balance, "90.00000000");
+  assert.equal((await balanceOf(b)).balance, "10.00000000");
+});
+
+test("a recipient email works in either field", async () => {
+  const a = await makeUser({ balance: "100" });
+  const b = await makeUser();
+  assert.equal(await sendInternal(a, { recipientUsername: b.email }), 201);
+  assert.equal(await sendInternal(a, { recipientEmail: b.email }), 201);
+  assert.equal((await balanceOf(b)).balance, "20.00000000");
+});
+
+test("an unknown or missing recipient moves nothing", async () => {
+  const a = await makeUser({ balance: "100" });
+  assert.equal(await sendInternal(a, { recipientUsername: "nobody-here" }), 404);
+  assert.equal(await sendInternal(a, {}), 400);
+  assert.equal((await balanceOf(a)).balance, "100.00000000");
+  assert.equal((await ledgerOf(a)).length, 0);
+});
+
+test("an internal transfer writes one TRANSFER_OUT and one TRANSFER_IN row", async () => {
+  const a = await makeUser({ balance: "100" });
+  const b = await makeUser({ balance: "5" });
+  assert.equal(await sendInternal(a, { recipientUsername: b.id }, "12.5"), 201);
+  const [out] = await ledgerOf(a);
+  const [inn] = await ledgerOf(b);
+  assert.deepEqual(
+    [out.type, out.status, out.amount, out.balance_before, out.balance_after],
+    ["TRANSFER_OUT", "COMPLETED", "12.50000000", "100.00000000", "87.50000000"],
+  );
+  assert.deepEqual(
+    [inn.type, inn.status, inn.amount, inn.balance_before, inn.balance_after],
+    ["TRANSFER_IN", "COMPLETED", "12.50000000", "5.00000000", "17.50000000"],
+  );
+  assert.equal(out.metadata.transferRequestId, inn.metadata.transferRequestId);
+});
+
+test("a transfer hold and its refund each write a ledger row", async () => {
+  const u = await makeUser({ balance: "100" });
+  const t = await transfer(u);
+  assert.equal(await call(u, `/transfers/${t}/accept-quote`), 200);
+  assert.equal(await call(admin, `/admin/transfers/${t}/reject`, { reason: "no" }), 200);
+  const rows = await ledgerOf(u);
+  assert.deepEqual(rows.map((r) => [r.type, r.balance_after]), [
+    ["TRANSFER_OUT", "60.00000000"],
+    ["REFUND", "100.00000000"],
+  ]);
+  assert.equal((await balanceOf(u)).balance, "100.00000000");
+});
+
+test("concurrent hold attempts write exactly one ledger row", async () => {
+  const u = await makeUser({ balance: "100" });
+  const t = await transfer(u);
+  noServerErrors(await many(() => call(u, `/transfers/${t}/accept-quote`)));
+  assert.equal((await ledgerOf(u)).length, 1);
+});
+
+test("a concierge payment is recorded by category and its refund as REFUND", async () => {
+  const u = await makeUser({ balance: "100" });
+  const r = await concierge(u);
+  assert.equal(await call(u, `/concierge/requests/${r}/accept-quote`), 200);
+  assert.equal(await call(admin, `/admin/concierge/requests/${r}/cancel-refund`, { reason: "no" }), 200);
+  const rows = await ledgerOf(u);
+  assert.deepEqual(rows.map((x) => [x.type, x.amount, x.balance_after]), [
+    ["GIFT_SENT", "25.00000000", "75.00000000"],
+    ["REFUND", "25.00000000", "100.00000000"],
+  ]);
+});
+
+test("rows written since phase 2a rebuild the balance exactly", async () => {
+  const a = await makeUser({ balance: "100" });
+  const b = await makeUser();
+  await sendInternal(a, { recipientUsername: b.id }, "30");
+  const t = await transfer(a, { amount: "20" });
+  await call(a, `/transfers/${t}/accept-quote`);
+  await call(admin, `/admin/transfers/${t}/reject`, { reason: "no" });
+  const r = await concierge(a);
+  await call(a, `/concierge/requests/${r}/accept-quote`);
+  const rows = await ledgerOf(a);
+  // Each row starts where the previous one ended, and the last one is the balance.
+  for (let i = 1; i < rows.length; i++) assert.equal(rows[i].balance_before, rows[i - 1].balance_after);
+  assert.equal(rows.at(-1).balance_after, (await balanceOf(a)).balance);
+  assert.equal((await balanceOf(a)).balance, "45.00000000");
+});
+
+test("if the audit row cannot be written, the deposit approval rolls back", async () => {
+  const u = await makeUser();
+  const tx = await userDeposit(u);
+  // A valid admin token for a user that does not exist: the audit row's foreign key fails.
+  const ghost = { token: jwt.sign({ userId: id(), role: "SUPER_ADMIN", email: "ghost@test.local" }, SECRET) };
+  assert.equal(await call(ghost, `/admin/deposits/${tx}/approve`, { amount: "50" }), 500);
+  assert.equal((await balanceOf(u)).balance, "0.00000000");
+  assert.equal(await statusOf("transactions", tx), "PENDING");
+});
+
+test("cancelling a pending credit clears the hold and leaves the balance alone", async () => {
+  const u = await makeUser({ balance: "10" });
+  const tx = await adminCredit(u, "50");
+  assert.equal((await balanceOf(u)).locked_balance, "50.00000000");
+  assert.equal(await call(admin, `/admin/transactions/${tx}/cancel`, {}), 400);
+  const res = await many(() => call(admin, `/admin/transactions/${tx}/cancel`, { reason: "mistake" }));
+  noServerErrors(res);
+  assert.equal(successes(res), 1);
+  assert.deepEqual(await balanceOf(u), { balance: "10.00000000", locked_balance: "0.00000000" });
+  assert.equal(await statusOf("transactions", tx), "CANCELLED");
+  assert.equal(await call(admin, `/admin/transactions/${tx}/release`), 409);
+  const [audit] = await sql(`select action from audit_logs where target_id=$1 and action='CANCEL_PENDING_CREDIT'`, [tx]);
+  assert.ok(audit);
+});
+
+test("cancel and release at once: a credit is never both paid and cancelled", async () => {
+  for (let i = 0; i < 8; i++) {
+    const u = await makeUser();
+    const tx = await adminCredit(u, "50");
+    const res = await Promise.all([
+      call(admin, `/admin/transactions/${tx}/cancel`, { reason: "no" }),
+      call(admin, `/admin/transactions/${tx}/release`),
+    ]);
+    assert.equal(successes(res), 1);
+    const released = (await statusOf("transactions", tx)) === "COMPLETED";
+    assert.deepEqual(await balanceOf(u), {
+      balance: released ? "50.00000000" : "0.00000000",
+      locked_balance: "0.00000000",
+    });
+  }
+});
+
+test("a user deposit cannot be cancelled as a pending credit", async () => {
+  const u = await makeUser();
+  const tx = await userDeposit(u);
+  assert.equal(await call(admin, `/admin/transactions/${tx}/cancel`, { reason: "x" }), 409);
+  assert.equal(await statusOf("transactions", tx), "PENDING");
+});

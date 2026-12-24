@@ -7,6 +7,7 @@
  */
 
 export * from './activityItem';
+export * from './adminCancelPendingCreditBody';
 export * from './adminCreditRequest';
 export * from './adminCreditRequestCurrency';
 export * from './adminCreditResponse';

@@ -226,6 +226,9 @@ export const TransactionType = {
   FLIGHT_PURCHASE: 'FLIGHT_PURCHASE',
   TICKET_PURCHASE: 'TICKET_PURCHASE',
   FEE: 'FEE',
+  REFUND: 'REFUND',
+  BILL_PAYMENT: 'BILL_PAYMENT',
+  CONVERSION: 'CONVERSION',
 } as const;
 
 export type TransactionStatus = typeof TransactionStatus[keyof typeof TransactionStatus];
@@ -1391,6 +1394,10 @@ export const SubmitKycDocumentBodyDocumentType = {
  */
 export type SubmitKycDocumentBody = {
   documentType: SubmitKycDocumentBodyDocumentType;
+};
+
+export type AdminCancelPendingCreditBody = {
+  reason: string;
 };
 
 export type GetAdminUsersParams = {

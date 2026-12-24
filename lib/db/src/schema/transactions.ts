@@ -17,6 +17,9 @@ export const transactionTypeEnum = pgEnum("transaction_type", [
   "FLIGHT_PURCHASE",
   "TICKET_PURCHASE",
   "FEE",
+  "REFUND",
+  "BILL_PAYMENT",
+  "CONVERSION",
 ]);
 
 export const transactionStatusEnum = pgEnum("transaction_status", [

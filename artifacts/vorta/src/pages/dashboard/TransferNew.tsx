@@ -480,7 +480,7 @@ function DetailsStep({ destType, fields }: { destType: DestType; fields: Details
       <StepTitle title={`${dt.label} details`} sub={dt.sub} />
       <div className="space-y-4">
         {destType === "INTERNAL_USER" && (
-          <Field label="Recipient username" placeholder="e.g. adalovelace" value={fields.recipientUsername} onChange={fields.setRecipientUsername} />
+          <Field label="Username or email" placeholder="e.g. adalovelace or ada@example.com" value={fields.recipientUsername} onChange={fields.setRecipientUsername} />
         )}
         {destType === "CRYPTO_WALLET" && (
           <>

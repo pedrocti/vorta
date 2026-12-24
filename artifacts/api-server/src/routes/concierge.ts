@@ -8,9 +8,17 @@ import {
 } from "@workspace/db";
 import { eq, and, desc, inArray } from "drizzle-orm";
 import { requireAuth } from "../middlewares/requireAuth";
-import { HttpError, debitWallet } from "../lib/money";
+import { HttpError, debitWallet, writeLedger } from "../lib/money";
 import { generateId } from "../lib/id";
 import { sendEmail } from "@workspace/email";
+
+// How a paid concierge request appears in the user's transaction history.
+const LEDGER_TYPE_BY_CATEGORY = {
+  GIFT: "GIFT_SENT",
+  FLIGHT: "FLIGHT_PURCHASE",
+  EVENT: "TICKET_PURCHASE",
+  BILL_PAYMENT: "BILL_PAYMENT",
+} as const;
 
 const router = Router();
 
@@ -225,9 +233,20 @@ router.post("/requests/:id/accept-quote", requireAuth, async (req, res) => {
       .from(walletsTable)
       .where(and(eq(walletsTable.userId, req.user!.userId), eq(walletsTable.currency, "USDT")));
     if (!wallet) throw new HttpError(500, "USDT wallet not found. Contact support.");
-    if (!(await debitWallet(txn, wallet.id, request.quotedAmount))) {
+    const held = await debitWallet(txn, wallet.id, request.quotedAmount);
+    if (!held) {
       throw new HttpError(400, "Insufficient USDT balance for this quote. Please deposit and try again.");
     }
+    await writeLedger(txn, {
+      userId: req.user!.userId,
+      walletId: wallet.id,
+      type: LEDGER_TYPE_BY_CATEGORY[request.category],
+      amount: request.quotedAmount,
+      currency: wallet.currency,
+      ...held,
+      description: `Concierge · ${request.title}`,
+      metadata: { conciergeRequestId: id, category: request.category, hold: true },
+    });
 
     await txn.update(conciergeRequestsTable).set({
       status: "PAID_HOLDING",
