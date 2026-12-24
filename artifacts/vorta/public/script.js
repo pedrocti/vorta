@@ -1,0 +1,119 @@
+document.documentElement.classList.add('js');
+const $=selector=>document.querySelector(selector);
+const $$=selector=>[...document.querySelectorAll(selector)];
+const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
+if('IntersectionObserver' in window&&!motion.matches){
+ const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('visible');observer.unobserve(entry.target)}}),{threshold:.10});
+ $$('.reveal').forEach(el=>observer.observe(el));
+}else $$('.reveal').forEach(el=>el.classList.add('visible'));
+const art=$('.hero-art');
+if(art){let frame;window.addEventListener('scroll',()=>{if(motion.matches||innerWidth<=580)return;cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{const y=scrollY;if(y<innerHeight)art.style.setProperty('--parallax',Math.min(90,y*.17)+'px')})},{passive:true})}
+const menu=$('#menuBtn'),nav=$('#mobileNav');
+if(menu&&nav){
+ function closeMenu(){menu.setAttribute('aria-expanded','false');menu.setAttribute('aria-label','Open menu');nav.hidden=true}
+ menu.addEventListener('click',()=>{const open=menu.getAttribute('aria-expanded')==='true';if(open)closeMenu();else{menu.setAttribute('aria-expanded','true');menu.setAttribute('aria-label','Close menu');nav.hidden=false}});
+ nav.querySelectorAll('a,button').forEach(el=>el.addEventListener('click',closeMenu));
+ window.addEventListener('resize',()=>{if(innerWidth>1100)closeMenu()});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
+}
+const currency=$('#currency'),monthly=$('#monthly'),months=$('#months'),honeycomb=$('#honeycomb');
+if(currency&&monthly&&months&&honeycomb){
+ for(let i=0;i<18;i++){let cell=document.createElement('div');cell.className='honey-cell';honeycomb.appendChild(cell)}
+ const configs={USD:[25,1000,25,250],GBP:[20,1000,20,200],EUR:[20,1000,20,200],NGN:[5000,500000,5000,50000]};
+ const fmt=n=>new Intl.NumberFormat('en',{style:'currency',currency:currency.value,maximumFractionDigits:0}).format(n);
+ function calculate(){const amount=Number(monthly.value),duration=Number(months.value);$('#monthlyValue').textContent=fmt(amount);$('#monthsValue').textContent=duration+' months';$('#minLabel').textContent=fmt(Number(monthly.min));$('#maxLabel').textContent=fmt(Number(monthly.max));$('#total').textContent=fmt(amount*duration);const count=Math.max(1,Math.round(duration/60*18));[...honeycomb.children].forEach((cell,i)=>cell.classList.toggle('filled',i<count))}
+ currency.addEventListener('change',()=>{const [min,max,step,value]=configs[currency.value];monthly.min=min;monthly.max=max;monthly.step=step;monthly.value=value;calculate()});monthly.addEventListener('input',calculate);months.addEventListener('input',calculate);calculate();
+}
+function choose(selector,button){$$(selector).forEach(el=>{const active=el===button;el.classList.toggle('active',active);el.setAttribute('aria-pressed',String(active))})}
+const spend={essentials:['Essentials','$780','78%','Groceries, utilities and household costs.'],lifestyle:['Lifestyle','$480','48%','Dining, entertainment and personal purchases.'],transport:['Transport','$230','23%','Fuel, transport and everyday travel.']};
+$$('[data-spend]').forEach(btn=>btn.addEventListener('click',()=>{choose('[data-spend]',btn);let [name,amount,percent,desc]=spend[btn.dataset.spend];$('#spendLabel').textContent=name;$('#spendAmount').textContent=amount;$('#spendMeter').style.width=percent;$('#spendDescription').textContent=desc}));
+const flows={month:['$12,600','$7,440','$5,160','59%'],quarter:['$38,400','$22,700','$15,700','59%'],year:['$158,500','$94,000','$64,500','59.3%']};
+$$('[data-period]').forEach(btn=>btn.addEventListener('click',()=>{choose('[data-period]',btn);const [incoming,outgoing,net,percent]=flows[btn.dataset.period];$('#businessIn').textContent=incoming;$('#businessOut').textContent=outgoing;$('#businessNet').textContent=net;$('#businessMeter').style.width=percent}));
+$$('[data-card-type]').forEach(btn=>btn.addEventListener('click',()=>{choose('[data-card-type]',btn);let isVirtual=btn.dataset.cardType==='virtual';$('#interactiveCard').classList.toggle('virtual',isVirtual);$('#cardTypeLabel').textContent=isVirtual?'VIRTUAL CONCEPT CARD':'PHYSICAL CONCEPT CARD'}));
+if($('#freezeCard'))$('#freezeCard').addEventListener('change',e=>{const frozen=e.target.checked;$('#cardStatus').textContent=frozen?'Frozen preview':'Active preview';$('#cardStatus').classList.toggle('frozen',frozen)});
+const contactForm=$('#contactForm');
+if(contactForm){
+ const topic=$('#contactTopic'),message=$('#contactMessage'),draft=$('#contactDraft');
+ function setTopic(val){topic.value=val;$$('[data-topic]').forEach(btn=>btn.classList.toggle('selected',btn.dataset.topic===val))}
+ $$('[data-topic]').forEach(btn=>btn.addEventListener('click',()=>{setTopic(btn.dataset.topic);message.focus()}));
+ topic.addEventListener('change',()=>setTopic(topic.value));
+ contactForm.addEventListener('submit',e=>{e.preventDefault();if(!contactForm.reportValidity())return;draft.value='Subject: VortaHive — '+topic.value+'\n\n'+message.value.trim();$('#contactResult').hidden=false;$('#copyStatus').textContent='';draft.focus()});
+ $('#copyDraft').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(draft.value);$('#copyStatus').textContent='Draft copied to clipboard.'}catch{draft.focus();draft.select();$('#copyStatus').textContent='Select and copy the draft manually.'}})
+}
+if($('#year'))$('#year').textContent=new Date().getFullYear();
+
+const trustMarquee=$('#trustMarquee');
+if(trustMarquee&&!motion.matches){
+ trustMarquee.setAttribute('role','button');
+ trustMarquee.setAttribute('tabindex','0');
+ trustMarquee.setAttribute('aria-label','Pause or resume the carousel of Visa, Mastercard, PayPal, Apple Pay and Google Pay');
+ trustMarquee.setAttribute('aria-pressed','false');
+ const toggleGlide=()=>{
+  const paused=trustMarquee.classList.toggle('paused');
+  trustMarquee.setAttribute('aria-pressed',String(paused));
+ };
+ trustMarquee.addEventListener('click',toggleGlide);
+ trustMarquee.addEventListener('keydown',event=>{
+  if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleGlide();}
+ });
+}
+
+const trackedHero=$('#home');
+const beeField=$('.bee-field');
+if(trackedHero&&beeField){
+ const beeNodes=$$('.hero-bee');
+ const paths=[
+  {period:4.4,phase:0.8,x:.125,y:.115,depth:1.35,tilt:14},
+  {period:5.3,phase:2.5,x:.10,y:.10,depth:.80,tilt:13},
+  {period:6.6,phase:4.3,x:.078,y:.087,depth:.47,tilt:10}
+ ];
+ const toggle=$('#beeMotionToggle');
+ let frame=0,last=0,elapsed=0,px=0,py=0,targetX=0,targetY=0;
+ let width=0,height=0,override=false,enabled=false,inView=true;
+ const resize=()=>{width=beeField.clientWidth;height=beeField.clientHeight};
+ resize();
+ if('ResizeObserver' in window)new ResizeObserver(resize).observe(beeField);
+ else window.addEventListener('resize',resize,{passive:true});
+ function animate(now){
+  frame=0;
+  if(!enabled||!inView)return;
+  const dt=last?Math.min((now-last)/1000,.05):0;
+  last=now;elapsed+=dt;
+  const smoothing=1-Math.exp(-dt*6);
+  px+=(targetX-px)*smoothing;py+=(targetY-py)*smoothing;
+  beeNodes.forEach((bee,i)=>{
+   const p=paths[i],angle=elapsed*Math.PI*2/p.period+p.phase;
+   const x=Math.sin(angle)*Math.min(width*p.x,108)+px*p.depth;
+   const y=Math.sin(angle*2+p.phase)*Math.min(height*p.y,70)+py*p.depth;
+   const rotation=Math.cos(angle)*p.tilt+Math.sin(elapsed*15+p.phase)*1.6;
+   const scale=1+Math.sin(angle+p.phase)*.055;
+   bee.style.transform='translate3d(calc(-50% + '+x.toFixed(2)+'px),calc(-50% + '+y.toFixed(2)+'px),0)';
+   bee.firstElementChild.style.transform='rotate('+rotation.toFixed(2)+'deg) scale('+scale.toFixed(3)+')';
+  });
+  frame=requestAnimationFrame(animate);
+ }
+ function sync(){
+  enabled=!motion.matches||override;
+  beeField.classList.toggle('is-flying',enabled);
+  if(toggle){toggle.hidden=!motion.matches;toggle.textContent=override?'Stop bees':'Animate bees';toggle.setAttribute('aria-pressed',String(override))}
+  if(frame){cancelAnimationFrame(frame);frame=0}
+  last=0;
+  if(enabled&&inView)frame=requestAnimationFrame(animate);
+  if(!enabled){beeNodes.forEach(bee=>{bee.style.transform='';bee.firstElementChild.style.transform=''})}
+ }
+ if(toggle)toggle.addEventListener('click',()=>{override=!override;sync()});
+ motion.addEventListener('change',()=>{override=false;sync()});
+ trackedHero.addEventListener('pointermove',event=>{
+  if(!enabled||event.pointerType==='touch')return;
+  const rect=trackedHero.getBoundingClientRect();
+  targetX=((event.clientX-rect.left)/Math.max(rect.width,1)-.5)*92;
+  targetY=((event.clientY-rect.top)/Math.max(rect.height,1)-.5)*64;
+ },{passive:true});
+ const reset=()=>{targetX=0;targetY=0};
+ trackedHero.addEventListener('pointerleave',reset);
+ trackedHero.addEventListener('pointercancel',reset);
+ if('IntersectionObserver' in window)new IntersectionObserver(entries=>{
+  inView=entries[0].isIntersecting;sync();
+ },{threshold:0}).observe(trackedHero);
+ sync();
+}
