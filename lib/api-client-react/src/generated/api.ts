@@ -21,6 +21,7 @@ import type {
 
 import type {
   ActivityItem,
+  AdminCancelPendingCreditBody,
   AdminCreditRequest,
   AdminCreditResponse,
   AdminListCardsParams,
@@ -1834,6 +1835,78 @@ export const useAdminReleasePendingTransaction = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getAdminReleasePendingTransactionMutationOptions(options));
+    }
+
+export const getAdminCancelPendingCreditUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/transactions/${id}/cancel`
+}
+
+/**
+ * @summary Cancel a pending admin credit; the spendable balance is unchanged
+ */
+export const adminCancelPendingCredit = async (id: string,
+    adminCancelPendingCreditBody: AdminCancelPendingCreditBody, options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getAdminCancelPendingCreditUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      adminCancelPendingCreditBody,)
+  }
+);}
+
+
+
+
+export const getAdminCancelPendingCreditMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminCancelPendingCredit>>, TError,{id: string;data: BodyType<AdminCancelPendingCreditBody>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminCancelPendingCredit>>, TError,{id: string;data: BodyType<AdminCancelPendingCreditBody>}, TContext> => {
+
+const mutationKey = ['adminCancelPendingCredit'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminCancelPendingCredit>>, {id: string;data: BodyType<AdminCancelPendingCreditBody>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  adminCancelPendingCredit(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminCancelPendingCreditMutationResult = NonNullable<Awaited<ReturnType<typeof adminCancelPendingCredit>>>
+    export type AdminCancelPendingCreditMutationBody = BodyType<AdminCancelPendingCreditBody>
+    export type AdminCancelPendingCreditMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Cancel a pending admin credit; the spendable balance is unchanged
+ */
+export const useAdminCancelPendingCredit = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminCancelPendingCredit>>, TError,{id: string;data: BodyType<AdminCancelPendingCreditBody>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminCancelPendingCredit>>,
+        TError,
+        {id: string;data: BodyType<AdminCancelPendingCreditBody>},
+        TContext
+      > => {
+      return useMutation(getAdminCancelPendingCreditMutationOptions(options));
     }
 
 export const getAdminListFeesUrl = () => {

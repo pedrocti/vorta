@@ -5,9 +5,9 @@ import {
   walletsTable,
   usersTable,
 } from "@workspace/db";
-import { eq, and, desc, inArray } from "drizzle-orm";
+import { eq, and, desc, inArray, sql } from "drizzle-orm";
 import { requireAuth } from "../middlewares/requireAuth";
-import { HttpError, creditWallet, debitWallet } from "../lib/money";
+import { HttpError, creditWallet, debitWallet, writeLedger } from "../lib/money";
 import { generateId } from "../lib/id";
 import { sendEmail } from "@workspace/email";
 
@@ -79,20 +79,30 @@ router.post("/", requireAuth, async (req, res) => {
   // INTERNAL_USER special case — atomic user-to-user transfer, no admin needed
   // ==========================================================================
   if (destinationType === "INTERNAL_USER") {
-    const dd = destinationDetails as { recipientEmail?: string; note?: string };
-    if (!dd.recipientEmail || typeof dd.recipientEmail !== "string") {
-      res.status(400).json({ error: "Recipient email is required" }); return;
+    // The app sends recipientUsername; older clients and the API docs use
+    // recipientEmail. Either one may hold a username or an email address.
+    const dd = destinationDetails as { recipientEmail?: unknown; recipientUsername?: unknown; note?: string };
+    const rawRecipient = [dd.recipientEmail, dd.recipientUsername].find(
+      (v): v is string => typeof v === "string" && v.trim().length > 0,
+    );
+    if (!rawRecipient) {
+      res.status(400).json({ error: "Recipient username or email is required" }); return;
     }
-    const recipientEmail = dd.recipientEmail.trim().toLowerCase();
+    const recipientKey = rawRecipient.trim().replace(/^@/, "").toLowerCase();
 
     const [recipient] = await db
       .select()
       .from(usersTable)
-      .where(eq(usersTable.email, recipientEmail))
+      .where(
+        recipientKey.includes("@")
+          ? eq(usersTable.email, recipientKey)
+          : sql`lower(${usersTable.username}) = ${recipientKey}`,
+      )
       .limit(1);
     if (!recipient) {
-      res.status(404).json({ error: "No Vorta user found with that email address" }); return;
+      res.status(404).json({ error: "No Vorta user found with that username or email" }); return;
     }
+    const recipientEmail = recipient.email;
     if (recipient.id === req.user!.userId) {
       res.status(400).json({ error: "You cannot send to yourself" }); return;
     }
@@ -131,21 +141,48 @@ router.post("/", requireAuth, async (req, res) => {
           .orderBy(walletsTable.id)
           .for("update");
 
-        if (!(await debitWallet(txn, sourceWallet.id, sourceAmount))) throw new Error("INSUFFICIENT_FUNDS");
-        await creditWallet(txn, recipientWallet!.id, sourceAmount);
+        const sent = await debitWallet(txn, sourceWallet.id, sourceAmount);
+        if (!sent) throw new Error("INSUFFICIENT_FUNDS");
+        const received = await creditWallet(txn, recipientWallet!.id, sourceAmount);
+
+        const transferId = generateId("tfr");
+        const senderName = `${sender.firstName ?? ""} ${sender.lastName ?? ""}`.trim() || sender.username;
+        const recipientName = `${recipient.firstName ?? ""} ${recipient.lastName ?? ""}`.trim() || recipient.username;
+        const note = dd.note?.trim() || null;
+        await writeLedger(txn, {
+          userId: req.user!.userId,
+          walletId: sourceWallet.id,
+          type: "TRANSFER_OUT",
+          amount: sourceAmount,
+          currency: currencyUpper,
+          ...sent,
+          description: `Sent to ${recipientName}`,
+          metadata: { transferRequestId: transferId, counterpartyUserId: recipient.id, note },
+        });
+        await writeLedger(txn, {
+          userId: recipient.id,
+          walletId: recipientWallet!.id,
+          type: "TRANSFER_IN",
+          amount: sourceAmount,
+          currency: currencyUpper,
+          ...received,
+          description: `Received from ${senderName}`,
+          metadata: { transferRequestId: transferId, counterpartyUserId: req.user!.userId, note },
+        });
 
         const now = new Date();
         [createdTransfer] = await txn.insert(transferRequestsTable).values({
-          id: generateId("tfr"),
+          id: transferId,
           userId: req.user!.userId,
           sourceCurrency: currencyUpper,
           sourceAmount,
           destinationType: "INTERNAL_USER",
           destinationDetails: {
             recipientEmail,
+            recipientUsername: recipient.username,
             recipientUserId: recipient.id,
-            recipientName: `${recipient.firstName ?? ""} ${recipient.lastName ?? ""}`.trim() || recipient.email,
-            note: dd.note?.trim() || null,
+            recipientName,
+            note,
           },
           status: "COMPLETED",
           quotedFee: "0",
@@ -276,9 +313,20 @@ router.post("/:id/accept-quote", requireAuth, async (req, res) => {
       .from(walletsTable)
       .where(and(eq(walletsTable.userId, req.user!.userId), eq(walletsTable.currency, request.sourceCurrency as WalletCurrency)));
     if (!wallet) throw new HttpError(500, `${request.sourceCurrency} wallet not found. Contact support.`);
-    if (!(await debitWallet(txn, wallet.id, request.quotedTotal))) {
+    const held = await debitWallet(txn, wallet.id, request.quotedTotal);
+    if (!held) {
       throw new HttpError(400, "Insufficient balance for this total. Please top up and try again.");
     }
+    await writeLedger(txn, {
+      userId: req.user!.userId,
+      walletId: wallet.id,
+      type: "TRANSFER_OUT",
+      amount: request.quotedTotal,
+      currency: wallet.currency,
+      ...held,
+      description: `Transfer held · ${request.destinationType.replace(/_/g, " ").toLowerCase()}`,
+      metadata: { transferRequestId: id, hold: true, fee: request.quotedFee },
+    });
 
     await txn.update(transferRequestsTable).set({
       status: "PAID_HOLDING",

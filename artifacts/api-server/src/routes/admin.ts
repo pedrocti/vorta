@@ -30,7 +30,7 @@ import { mapTransfer, VALID_CURRENCIES, WalletCurrency } from "./transfers";
 import { mapCard } from "./cards";
 import { mapUser } from "./auth";
 import { generateId } from "../lib/id";
-import { HttpError, creditWallet, type Tx } from "../lib/money";
+import { HttpError, creditWallet, writeLedger, type Tx } from "../lib/money";
 import { sendEmail, encrypt, invalidateMailerCache, getMailer } from "@workspace/email";
 
 
@@ -48,7 +48,23 @@ async function logAudit(
   beforeState?: unknown,
   afterState?: unknown
 ) {
-  await db.insert(auditLogsTable).values({
+  await auditTx(db, adminId, action, targetType, targetId, ipAddress, userAgent, beforeState, afterState);
+}
+
+// Money routes call this with their database transaction, so the balance change
+// and its audit row are committed together or not at all.
+async function auditTx(
+  exec: Tx | typeof db,
+  adminId: string,
+  action: string,
+  targetType: string,
+  targetId: string,
+  ipAddress: string,
+  userAgent?: string,
+  beforeState?: unknown,
+  afterState?: unknown
+) {
+  await exec.insert(auditLogsTable).values({
     id: generateId("aud"),
     adminId,
     action,
@@ -666,7 +682,7 @@ router.post("/deposits/:transactionId/approve", async (req, res) => {
     return;
   }
 
-  const { tx, wallet, before, balanceBefore, balanceAfter } = await db.transaction(async (txn) => {
+  const { tx, wallet } = await db.transaction(async (txn) => {
     const tx = await lockPendingDeposit(txn, transactionId);
     const [wallet] = await txn.select().from(walletsTable).where(eq(walletsTable.id, tx.walletId));
     if (!wallet) throw new HttpError(500, "Wallet missing for transaction");
@@ -686,19 +702,20 @@ router.post("/deposits/:transactionId/approve", async (req, res) => {
       })
       .where(eq(transactionsTable.id, transactionId));
 
-    return { tx, wallet, before, balanceBefore, balanceAfter };
-  });
+    await auditTx(
+      txn,
+      req.user!.userId,
+      "APPROVE_DEPOSIT",
+      "transaction",
+      transactionId,
+      req.ip || "unknown",
+      req.headers["user-agent"],
+      before,
+      { status: "COMPLETED", amount, balanceBefore, balanceAfter, note },
+    );
 
-  await logAudit(
-    req.user!.userId,
-    "APPROVE_DEPOSIT",
-    "transaction",
-    transactionId,
-    req.ip || "unknown",
-    req.headers["user-agent"],
-    before,
-    { status: "COMPLETED", amount, balanceBefore, balanceAfter, note },
-  );
+    return { tx, wallet };
+  });
 
   // Fire-and-forget user email
   void (async () => {
@@ -744,7 +761,7 @@ router.post("/deposits/:transactionId/reject", async (req, res) => {
     return;
   }
 
-  const { tx, before } = await db.transaction(async (txn) => {
+  const { tx } = await db.transaction(async (txn) => {
     const tx = await lockPendingDeposit(txn, transactionId);
     await txn
       .update(transactionsTable)
@@ -754,19 +771,19 @@ router.post("/deposits/:transactionId/reject", async (req, res) => {
         completedAt: new Date(),
       })
       .where(eq(transactionsTable.id, transactionId));
-    return { tx, before: { status: tx.status } };
+    await auditTx(
+      txn,
+      req.user!.userId,
+      "REJECT_DEPOSIT",
+      "transaction",
+      transactionId,
+      req.ip || "unknown",
+      req.headers["user-agent"],
+      { status: tx.status },
+      { status: "FAILED", reason },
+    );
+    return { tx };
   });
-
-  await logAudit(
-    req.user!.userId,
-    "REJECT_DEPOSIT",
-    "transaction",
-    transactionId,
-    req.ip || "unknown",
-    req.headers["user-agent"],
-    before,
-    { status: "FAILED", reason },
-  );
 
   void (async () => {
     try {
@@ -1630,6 +1647,11 @@ router.post("/concierge/requests/:id/quote", async (req, res) => {
       quoteNotes: notes?.trim() || null,
       assignedAdminId: req.user!.userId,
     }).where(eq(conciergeRequestsTable.id, id));
+    await auditTx(
+      txn, req.user!.userId, "CONCIERGE_QUOTE", "concierge_request", id,
+      req.ip || "unknown", req.headers["user-agent"],
+      { prevStatus: request.status }, { amount, notes: notes?.trim() ?? null },
+    );
     return request;
   });
 
@@ -1641,12 +1663,6 @@ router.post("/concierge/requests/:id/quote", async (req, res) => {
     body: `Quote issued: ${amount} USDT.${notes ? ` Note: ${notes.trim()}` : ""}`,
     attachments: null,
   });
-
-  await logAudit(
-    req.user!.userId, "CONCIERGE_QUOTE", "concierge_request", id,
-    req.ip || "unknown", req.headers["user-agent"],
-    { prevStatus: request.status }, { amount, notes: notes?.trim() ?? null },
-  );
 
   res.json({ success: true });
 });
@@ -1682,6 +1698,11 @@ router.post("/concierge/requests/:id/complete", async (req, res) => {
       status: "COMPLETED",
       completedAt: new Date(),
     }).where(eq(conciergeRequestsTable.id, id));
+    await auditTx(
+      txn, req.user!.userId, "CONCIERGE_COMPLETE", "concierge_request", id,
+      req.ip || "unknown", req.headers["user-agent"],
+      { prevStatus: request.status }, { heldAmount: request.heldAmount },
+    );
     return request;
   });
   await db.insert(conciergeMessagesTable).values({
@@ -1690,11 +1711,6 @@ router.post("/concierge/requests/:id/complete", async (req, res) => {
     body: `Completed.${note ? ` Note: ${note.trim()}` : ""}`,
     attachments: null,
   });
-  await logAudit(
-    req.user!.userId, "CONCIERGE_COMPLETE", "concierge_request", id,
-    req.ip || "unknown", req.headers["user-agent"],
-    { prevStatus: request.status }, { heldAmount: request.heldAmount },
-  );
   res.json({ success: true });
 });
 
@@ -1718,7 +1734,17 @@ router.post("/concierge/requests/:id/cancel-refund", async (req, res) => {
         .from(walletsTable)
         .where(and(eq(walletsTable.userId, request.userId), eq(walletsTable.currency, "USDT")));
       if (!wallet) throw new HttpError(500, "Failed to cancel");
-      await creditWallet(txn, wallet.id, request.heldAmount);
+      const balances = await creditWallet(txn, wallet.id, request.heldAmount);
+      await writeLedger(txn, {
+        userId: request.userId,
+        walletId: wallet.id,
+        type: "REFUND",
+        amount: request.heldAmount,
+        currency: wallet.currency,
+        ...balances,
+        description: `Refund · ${request.title}`,
+        metadata: { conciergeRequestId: id, reason: reason.trim(), refundedBy: req.user!.userId },
+      });
     }
     await txn.update(conciergeRequestsTable).set({
       status: "CANCELLED",
@@ -1731,14 +1757,13 @@ router.post("/concierge/requests/:id/cancel-refund", async (req, res) => {
       body: `Admin cancelled: ${reason.trim()}.${request.heldAmount ? ` Refunded ${request.heldAmount} USDT.` : ""}`,
       attachments: null,
     });
+    await auditTx(
+      txn, req.user!.userId, "CONCIERGE_CANCEL_REFUND", "concierge_request", id,
+      req.ip || "unknown", req.headers["user-agent"],
+      { prevStatus: request.status, heldAmount: request.heldAmount }, { reason: reason.trim() },
+    );
     return request;
   });
-
-  await logAudit(
-    req.user!.userId, "CONCIERGE_CANCEL_REFUND", "concierge_request", id,
-    req.ip || "unknown", req.headers["user-agent"],
-    { prevStatus: request.status, heldAmount: request.heldAmount }, { reason: reason.trim() },
-  );
 
   res.json({ success: true });
 });
@@ -1940,7 +1965,7 @@ router.post("/transfers/:id/quote", async (req, res) => {
   if (!fee || !/^[0-9]+(\.[0-9]+)?$/.test(fee) || parseFloat(fee) < 0) {
     res.status(400).json({ error: "Valid non-negative fee required" }); return;
   }
-  const { t, total } = await db.transaction(async (txn) => {
+  await db.transaction(async (txn) => {
     const t = await lockTransfer(txn, id);
     if (["COMPLETED", "CANCELLED", "REJECTED", "PROCESSING", "PAID_HOLDING"].includes(t.status)) {
       throw new HttpError(409, `Cannot quote a ${t.status.toLowerCase()} request`);
@@ -1957,14 +1982,12 @@ router.post("/transfers/:id/quote", async (req, res) => {
       })
       .where(eq(transferRequestsTable.id, id))
       .returning({ total: transferRequestsTable.quotedTotal });
-    return { t, total };
+    await auditTx(
+      txn, req.user!.userId, "TRANSFER_QUOTE", "transfer_request", id,
+      req.ip || "unknown", req.headers["user-agent"],
+      { prevStatus: t.status }, { fee, total, notes: notes?.trim() ?? null },
+    );
   });
-
-  await logAudit(
-    req.user!.userId, "TRANSFER_QUOTE", "transfer_request", id,
-    req.ip || "unknown", req.headers["user-agent"],
-    { prevStatus: t.status }, { fee, total, notes: notes?.trim() ?? null },
-  );
 
   res.json({ success: true });
 });
@@ -1990,7 +2013,7 @@ router.post("/transfers/:id/complete", async (req, res) => {
   if (!reference || !reference.trim()) {
     res.status(400).json({ error: "Fulfillment reference is required (tx hash, wire ref, etc.)" }); return;
   }
-  const t = await db.transaction(async (txn) => {
+  await db.transaction(async (txn) => {
     const t = await lockTransfer(txn, id);
     if (t.status !== "PROCESSING" && t.status !== "PAID_HOLDING") {
       throw new HttpError(409, `Cannot complete from ${t.status}`);
@@ -2001,14 +2024,12 @@ router.post("/transfers/:id/complete", async (req, res) => {
       fulfillmentReference: reference.trim(),
       fulfillmentNotes: notes?.trim() || null,
     }).where(eq(transferRequestsTable.id, id));
-    return t;
+    await auditTx(
+      txn, req.user!.userId, "TRANSFER_COMPLETE", "transfer_request", id,
+      req.ip || "unknown", req.headers["user-agent"],
+      { prevStatus: t.status, heldAmount: t.heldAmount }, { reference: reference.trim() },
+    );
   });
-
-  await logAudit(
-    req.user!.userId, "TRANSFER_COMPLETE", "transfer_request", id,
-    req.ip || "unknown", req.headers["user-agent"],
-    { prevStatus: t.status, heldAmount: t.heldAmount }, { reference: reference.trim() },
-  );
 
   res.json({ success: true });
 });
@@ -2020,7 +2041,7 @@ router.post("/transfers/:id/reject", async (req, res) => {
   if (!reason || reason.trim().length === 0) {
     res.status(400).json({ error: "Rejection reason is required" }); return;
   }
-  const t = await db.transaction(async (txn) => {
+  await db.transaction(async (txn) => {
     const t = await lockTransfer(txn, id);
     if (["COMPLETED", "REJECTED", "CANCELLED"].includes(t.status)) {
       throw new HttpError(409, `Already ${t.status.toLowerCase()}`);
@@ -2031,21 +2052,29 @@ router.post("/transfers/:id/reject", async (req, res) => {
         .from(walletsTable)
         .where(and(eq(walletsTable.userId, t.userId), eq(walletsTable.currency, t.sourceCurrency as "USDT" | "EUR" | "USD" | "GBP")));
       if (!wallet) throw new HttpError(500, "Failed to reject");
-      await creditWallet(txn, wallet.id, t.heldAmount);
+      const balances = await creditWallet(txn, wallet.id, t.heldAmount);
+      await writeLedger(txn, {
+        userId: t.userId,
+        walletId: wallet.id,
+        type: "REFUND",
+        amount: t.heldAmount,
+        currency: wallet.currency,
+        ...balances,
+        description: `Refund · transfer rejected`,
+        metadata: { transferRequestId: id, reason: reason.trim(), refundedBy: req.user!.userId },
+      });
     }
     await txn.update(transferRequestsTable).set({
       status: "REJECTED",
       rejectedAt: new Date(),
       rejectionReason: reason.trim(),
     }).where(eq(transferRequestsTable.id, id));
-    return t;
+    await auditTx(
+      txn, req.user!.userId, "TRANSFER_REJECT", "transfer_request", id,
+      req.ip || "unknown", req.headers["user-agent"],
+      { prevStatus: t.status, heldAmount: t.heldAmount }, { reason: reason.trim() },
+    );
   });
-
-  await logAudit(
-    req.user!.userId, "TRANSFER_REJECT", "transfer_request", id,
-    req.ip || "unknown", req.headers["user-agent"],
-    { prevStatus: t.status, heldAmount: t.heldAmount }, { reason: reason.trim() },
-  );
 
   res.json({ success: true });
 });
@@ -2380,6 +2409,10 @@ router.post("/users/:userId/credit", async (req, res) => {
       completedAt: isPending ? null : new Date(),
     });
 
+    await auditTx(txn, req.user!.userId, "CREDIT_BALANCE", "user", userId, req.ip ?? "", req.headers["user-agent"], null, {
+      currency, amount: amountNum.toFixed(8), source: source.trim(), pending: isPending, transactionId: txId,
+    });
+
     result = { transactionId: txId };
   }).catch((err) => {
     if ((err as Error).message === "WALLET_MISSING") {
@@ -2391,26 +2424,28 @@ router.post("/users/:userId/credit", async (req, res) => {
 
   if (!result) return; // wallet-missing case already responded
 
-  await logAudit(req.user!.userId, "CREDIT_BALANCE", "user", userId, req.ip ?? "", req.headers["user-agent"], null, {
-    currency, amount: amountNum.toFixed(8), source: source.trim(), pending: isPending,
-  });
-
   res.status(201).json({ success: true, transactionId: (result as { transactionId: string }).transactionId, pending: isPending });
 });
 
 // POST /api/admin/transactions/:id/release — move a pending admin credit into spendable balance
+// Locks a pending admin credit and returns it. Anything else is refused.
+async function lockPendingCredit(tx: Tx, id: string, verb: "release" | "cancel") {
+  const [row] = await tx.select().from(transactionsTable).where(eq(transactionsTable.id, id)).for("update");
+  if (!row) throw new HttpError(404, "Transaction not found");
+  if (row.status !== "PENDING") throw new HttpError(409, `Cannot ${verb} a transaction in status ${row.status}`);
+  // Only admin credits: a user's deposit has no verified amount until it is approved.
+  const isUserDeposit = !!(row.metadata as Record<string, unknown> | null)?.["depositSessionId"];
+  if (row.type !== "DEPOSIT" || isUserDeposit) {
+    throw new HttpError(409, `Only pending admin credits can be ${verb === "release" ? "released" : "cancelled"}`);
+  }
+  return row;
+}
+
 router.post("/transactions/:id/release", async (req, res) => {
   const id = req.params["id"] as string;
 
   await db.transaction(async (txn) => {
-    const [tx] = await txn.select().from(transactionsTable).where(eq(transactionsTable.id, id)).for("update");
-    if (!tx) throw new HttpError(404, "Transaction not found");
-    if (tx.status !== "PENDING") throw new HttpError(409, `Cannot release a transaction in status ${tx.status}`);
-    // Only admin credits: a user's deposit has no verified amount until it is approved.
-    const isUserDeposit = !!(tx.metadata as Record<string, unknown> | null)?.["depositSessionId"];
-    if (tx.type !== "DEPOSIT" || isUserDeposit) {
-      throw new HttpError(409, "Only pending admin credits can be released");
-    }
+    const tx = await lockPendingCredit(txn, id, "release");
 
     const { balanceBefore, balanceAfter } = await creditWallet(txn, tx.walletId, tx.amount);
     await txn
@@ -2421,9 +2456,35 @@ router.post("/transactions/:id/release", async (req, res) => {
       .update(transactionsTable)
       .set({ status: "COMPLETED", balanceBefore, balanceAfter, completedAt: new Date() })
       .where(eq(transactionsTable.id, id));
+    await auditTx(txn, req.user!.userId, "RELEASE_PENDING_CREDIT", "transaction", id, req.ip ?? "", req.headers["user-agent"], { status: "PENDING" }, { status: "COMPLETED" });
   });
 
-  await logAudit(req.user!.userId, "RELEASE_PENDING_CREDIT", "transaction", id, req.ip ?? "", req.headers["user-agent"], { status: "PENDING" }, { status: "COMPLETED" });
+  res.json({ success: true });
+});
+
+// POST /api/admin/transactions/:id/cancel — withdraw a pending admin credit that should not be paid.
+// The money was only ever in locked_balance, so the spendable balance does not change.
+router.post("/transactions/:id/cancel", async (req, res) => {
+  const id = req.params["id"] as string;
+  const { reason } = (req.body ?? {}) as { reason?: string };
+  if (!reason || typeof reason !== "string" || !reason.trim()) {
+    res.status(400).json({ error: "reason is required" });
+    return;
+  }
+
+  await db.transaction(async (txn) => {
+    const tx = await lockPendingCredit(txn, id, "cancel");
+    await txn
+      .update(walletsTable)
+      .set({ lockedBalance: sql`GREATEST(${walletsTable.lockedBalance} - ${tx.amount}::numeric(18,8), 0)` })
+      .where(eq(walletsTable.id, tx.walletId));
+    await txn
+      .update(transactionsTable)
+      .set({ status: "CANCELLED", description: `${tx.description ?? "Admin credit"} · cancelled: ${reason.trim()}`, completedAt: new Date() })
+      .where(eq(transactionsTable.id, id));
+    await auditTx(txn, req.user!.userId, "CANCEL_PENDING_CREDIT", "transaction", id, req.ip ?? "", req.headers["user-agent"],
+      { status: "PENDING", amount: tx.amount, currency: tx.currency }, { status: "CANCELLED", reason: reason.trim() });
+  });
 
   res.json({ success: true });
 });

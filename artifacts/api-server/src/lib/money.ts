@@ -1,5 +1,6 @@
-import { db, walletsTable } from "@workspace/db";
+import { db, walletsTable, transactionsTable } from "@workspace/db";
 import { and, eq, sql } from "drizzle-orm";
+import { generateId, generateReference } from "./id";
 
 export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -39,4 +40,35 @@ export async function debitWallet(tx: Tx, walletId: string, amount: string) {
       balanceAfter: walletsTable.balance,
     });
   return row ?? null;
+}
+
+type LedgerType = (typeof transactionsTable.$inferInsert)["type"];
+type LedgerCurrency = (typeof transactionsTable.$inferInsert)["currency"];
+
+// Every balance change writes exactly one completed ledger row, in the same
+// database transaction as the change itself, using the balances the change
+// returned. Call it right after creditWallet or debitWallet.
+export async function writeLedger(
+  tx: Tx,
+  row: {
+    userId: string;
+    walletId: string;
+    type: LedgerType;
+    amount: string;
+    currency: LedgerCurrency;
+    balanceBefore: string;
+    balanceAfter: string;
+    description: string;
+    metadata: Record<string, unknown>;
+  },
+) {
+  const id = generateId("tx");
+  await tx.insert(transactionsTable).values({
+    id,
+    ...row,
+    status: "COMPLETED",
+    reference: generateReference(),
+    completedAt: new Date(),
+  });
+  return id;
 }

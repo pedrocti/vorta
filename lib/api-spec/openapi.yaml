@@ -515,6 +515,31 @@ paths:
       responses:
         '200':
           description: OK
+  /admin/transactions/{id}/cancel:
+    post:
+      operationId: adminCancelPendingCredit
+      tags:
+        - admin
+      summary: Cancel a pending admin credit; the spendable balance is unchanged
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason:
+                  type: string
+      responses:
+        '200':
+          description: OK
   /admin/fees:
     get:
       operationId: adminListFees
@@ -3573,7 +3598,7 @@ components:
           type: string
         type:
           type: string
-          enum: [DEPOSIT, WITHDRAWAL, TRANSFER_IN, TRANSFER_OUT, INVESTMENT, ROI_CREDIT, GIFT_SENT, GIFT_RECEIVED, FLIGHT_PURCHASE, TICKET_PURCHASE, FEE]
+          enum: [DEPOSIT, WITHDRAWAL, TRANSFER_IN, TRANSFER_OUT, INVESTMENT, ROI_CREDIT, GIFT_SENT, GIFT_RECEIVED, FLIGHT_PURCHASE, TICKET_PURCHASE, FEE, REFUND, BILL_PAYMENT, CONVERSION]
         status:
           type: string
           enum: [PENDING, PROCESSING, COMPLETED, FAILED, CANCELLED]
