@@ -61,6 +61,8 @@ export default function AdminTransactions() {
             <SelectItem value="ROI_CREDIT">ROI credit</SelectItem>
             <SelectItem value="GIFT_SENT">Gift sent</SelectItem>
             <SelectItem value="GIFT_RECEIVED">Gift received</SelectItem>
+            <SelectItem value="FLIGHT_PURCHASE">Flight purchase</SelectItem>
+            <SelectItem value="TICKET_PURCHASE">Ticket purchase</SelectItem>
             <SelectItem value="FEE">Fee</SelectItem>
           </SelectContent>
         </Select>
