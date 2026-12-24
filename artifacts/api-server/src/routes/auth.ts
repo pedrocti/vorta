@@ -15,12 +15,13 @@ import {
   verifyPassword,
   validatePassword,
   signToken,
+  signTwoFactorToken,
   verifyToken,
   isRateLimited,
   recordFailedLoginAttempt,
   resetRateLimit,
 } from "../lib/auth";
-import { requireAuth } from "../middlewares/requireAuth";
+import { requireAuth, requireTwoFactorStep } from "../middlewares/requireAuth";
 
 const router = Router();
 
@@ -168,7 +169,7 @@ router.post("/login", async (req, res) => {
   await db.update(usersTable).set({ lastLoginAt: new Date() }).where(eq(usersTable.id, user.id));
 
   if (user.twoFactorEnabled) {
-    const tempToken = signToken({ userId: user.id, role: user.role, email: user.email });
+    const tempToken = signTwoFactorToken({ userId: user.id, role: user.role, email: user.email });
     res.json({ user: mapUser(user), token: tempToken, requiresTwoFactor: true, tempToken });
     return;
   }
@@ -308,8 +309,15 @@ router.post("/2fa/setup", requireAuth, async (req, res) => {
 });
 
 // POST /api/auth/2fa/verify
-router.post("/2fa/verify", requireAuth, async (req, res) => {
+router.post("/2fa/verify", requireTwoFactorStep, async (req, res) => {
   const { code } = req.body;
+
+  // Six digits can be guessed, so wrong codes are limited per account.
+  const limitKey = `2fa:${req.user!.userId}`;
+  if (isRateLimited(limitKey)) {
+    res.status(429).json({ error: "Too many wrong codes. Try again in 15 minutes." });
+    return;
+  }
 
   const [user] = await db.select().from(usersTable).where(eq(usersTable.id, req.user!.userId)).limit(1);
   if (!user || !user.twoFactorSecret) {
@@ -319,9 +327,11 @@ router.post("/2fa/verify", requireAuth, async (req, res) => {
 
   const isValid = speakeasy.totp.verify({ token: code, secret: user.twoFactorSecret!, encoding: "base32" });
   if (!isValid) {
+    recordFailedLoginAttempt(limitKey);
     res.status(401).json({ error: "Invalid 2FA code" });
     return;
   }
+  resetRateLimit(limitKey);
 
   // Enable 2FA if not already enabled
   if (!user.twoFactorEnabled) {

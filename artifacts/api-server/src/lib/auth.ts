@@ -17,9 +17,17 @@ export function signToken(payload: JwtPayload, rememberMe = false): string {
   });
 }
 
-export function verifyToken(token: string): JwtPayload | null {
+// Issued after the password when 2FA is on. It only proves the first step, so it
+// is short-lived and verifyToken rejects it.
+export function signTwoFactorToken(payload: JwtPayload): string {
+  return jwt.sign({ ...payload, purpose: "2fa" }, JWT_SECRET, { expiresIn: "5m" });
+}
+
+export function verifyToken(token: string, { allowTwoFactor = false } = {}): JwtPayload | null {
   try {
-    return jwt.verify(token, JWT_SECRET) as JwtPayload;
+    const payload = jwt.verify(token, JWT_SECRET) as JwtPayload & { purpose?: string };
+    if (payload.purpose && !(allowTwoFactor && payload.purpose === "2fa")) return null;
+    return payload;
   } catch {
     return null;
   }
