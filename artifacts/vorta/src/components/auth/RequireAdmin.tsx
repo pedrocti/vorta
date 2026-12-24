@@ -24,7 +24,7 @@ export function RequireAdmin({ children }: { children: ReactNode }) {
   }
 
   if (isError || !me) return <Redirect to="/login" />;
-  if (me.role !== "ADMIN") return <Redirect to="/dashboard" />;
+  if (me.role !== "ADMIN" && me.role !== "SUPER_ADMIN") return <Redirect to="/dashboard" />;
 
   return <>{children}</>;
 }
