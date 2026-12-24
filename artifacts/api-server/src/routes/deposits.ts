@@ -9,6 +9,7 @@ import {
 } from "@workspace/db";
 import { eq, and, desc, inArray } from "drizzle-orm";
 import { requireAuth } from "../middlewares/requireAuth";
+import { HttpError } from "../lib/money";
 import { generateId, generateReference } from "../lib/id";
 import { sendEmail } from "@workspace/email";
 import QRCode from "qrcode";
@@ -201,10 +202,12 @@ router.post("/sessions/:id/cancel", requireAuth, async (req, res) => {
     return;
   }
 
-  await db
+  const cancelled = await db
     .update(depositSessionsTable)
     .set({ status: "CANCELLED" })
-    .where(eq(depositSessionsTable.id, row.id));
+    .where(and(eq(depositSessionsTable.id, row.id), eq(depositSessionsTable.status, row.status)))
+    .returning({ id: depositSessionsTable.id });
+  if (!cancelled.length) throw new HttpError(409, "Session changed. Refresh and try again.");
 
   res.json({ success: true, message: "Session cancelled" });
 });
@@ -262,6 +265,15 @@ router.post("/sessions/:id/confirm-sent", requireAuth, async (req, res) => {
   const now = new Date();
 
   await db.transaction(async (tx) => {
+    // Lock the session so two confirmations can't each create a deposit.
+    const [current] = await tx
+      .select({ status: depositSessionsTable.status })
+      .from(depositSessionsTable)
+      .where(eq(depositSessionsTable.id, row.id))
+      .for("update");
+    if (current?.status === "CONFIRMED") throw new HttpError(409, "Session already confirmed");
+    if (current?.status === "CANCELLED") throw new HttpError(409, "Session was cancelled");
+
     await tx.insert(transactionsTable).values({
       id: txId,
       userId: req.user!.userId,
