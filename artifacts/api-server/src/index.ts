@@ -1,5 +1,6 @@
 import app from "./app";
 import { logger } from "./lib/logger";
+import { bootstrapAdmin } from "./lib/bootstrap-admin";
 
 const rawPort = process.env["PORT"];
 
@@ -23,3 +24,5 @@ app.listen(port, (err) => {
 
   logger.info({ port }, "Server listening");
 });
+
+bootstrapAdmin().catch((err) => logger.error({ err }, "Admin bootstrap failed"));
