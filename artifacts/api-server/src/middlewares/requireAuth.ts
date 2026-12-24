@@ -9,7 +9,8 @@ declare global {
   }
 }
 
-export function requireAuth(req: Request, res: Response, next: NextFunction): void {
+function authenticate(allowTwoFactor: boolean) {
+  return (req: Request, res: Response, next: NextFunction): void => {
   const authHeader = req.headers.authorization;
   if (!authHeader?.startsWith("Bearer ")) {
     res.status(401).json({ error: "Unauthorized" });
@@ -17,7 +18,7 @@ export function requireAuth(req: Request, res: Response, next: NextFunction): vo
   }
 
   const token = authHeader.slice(7);
-  const payload = verifyToken(token);
+  const payload = verifyToken(token, { allowTwoFactor });
 
   if (!payload) {
     res.status(401).json({ error: "Invalid or expired token" });
@@ -26,7 +27,12 @@ export function requireAuth(req: Request, res: Response, next: NextFunction): vo
 
   req.user = payload;
   next();
+  };
 }
+
+export const requireAuth = authenticate(false);
+// Only for the 2FA code check, which also accepts the password-only token.
+export const requireTwoFactorStep = authenticate(true);
 
 export function requireAdmin(req: Request, res: Response, next: NextFunction): void {
   if (!req.user) {
