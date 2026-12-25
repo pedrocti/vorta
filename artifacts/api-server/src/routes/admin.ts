@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router, type Request, type Response } from "express";
 import { db } from "@workspace/db";
 import {
   usersTable,
@@ -17,6 +17,7 @@ import {
   smtpSettingsTable,
   feeScheduleTable,
   withdrawalsTable,
+  depositConversionsTable,
 } from "@workspace/db";
 import {  eq, and, desc, like, sql, or, isNull, ne, inArray, asc} from "drizzle-orm";
 import { decryptTaxId, maskTaxId } from "@workspace/kyc-crypto";
@@ -31,6 +32,7 @@ import { mapCard } from "./cards";
 import { mapUser } from "./auth";
 import { generateId } from "../lib/id";
 import { HttpError, creditWallet, writeLedger, type Tx } from "../lib/money";
+import { usdAccountingOn, parseConversion, calculateUsdCredit, getUsdWallet } from "../lib/usd";
 import { sendEmail, encrypt, invalidateMailerCache, getMailer } from "@workspace/email";
 
 
@@ -635,8 +637,10 @@ router.get("/deposits/pending", async (_req, res) => {
 
 function isValidAmount(raw: unknown): raw is string {
   if (typeof raw !== "string") return false;
-  if (!/^[0-9]+(\.[0-9]+)?$/.test(raw)) return false;
-  return parseFloat(raw) > 0;
+  // At most 8 decimals: a wallet balance has 8, so more would be rounded away
+  // (0.000000001 would credit nothing and still close the deposit).
+  if (!/^[0-9]+(\.[0-9]{1,8})?$/.test(raw)) return false;
+  return /[1-9]/.test(raw);
 }
 
 // Each of these locks the record and returns it as it is now. A second request
@@ -672,13 +676,140 @@ async function lockTransfer(tx: Tx, id: string) {
   return row;
 }
 
+// The user deposit behind a pending transaction, for conversion. Refuses anything else.
+async function pendingUserDeposit(exec: Tx | typeof db, transactionId: string) {
+  const [row] = await exec
+    .select({ tx: transactionsTable, session: depositSessionsTable })
+    .from(transactionsTable)
+    .innerJoin(depositSessionsTable, eq(depositSessionsTable.transactionId, transactionsTable.id))
+    .where(eq(transactionsTable.id, transactionId))
+    .limit(1);
+  if (!row) throw new HttpError(404, "Pending user deposit not found");
+  if (row.tx.status !== "PENDING") throw new HttpError(409, `Deposit already ${row.tx.status.toLowerCase()}`);
+  return row;
+}
+
+// POST /api/admin/deposits/:transactionId/preview — the USD credit an approval would
+// make, worked out exactly as approval does. Writes nothing.
+router.post("/deposits/:transactionId/preview", async (req, res) => {
+  if (!usdAccountingOn()) throw new HttpError(409, "USD accounting is switched off");
+  const transactionId = req.params["transactionId"] as string;
+  const input = parseConversion((req.body ?? {}) as Record<string, unknown>);
+  const { session } = await pendingUserDeposit(db, transactionId);
+  const usdCredit = await calculateUsdCredit(db, input);
+  res.json({
+    usdCredit,
+    method: input.method,
+    originalAmount: input.originalAmount,
+    usdRate: input.usdRate,
+    asset: session.asset,
+    network: session.network,
+  });
+});
+
+// Approval while USD accounting is on: the verified amount is converted to USD,
+// credited to the USD wallet and recorded in deposit_conversions, all at once.
+async function approveWithConversion(req: Request, res: Response) {
+  const transactionId = req.params["transactionId"] as string;
+  const body = (req.body ?? {}) as Record<string, unknown>;
+  const input = parseConversion(body);
+  const note = typeof body["note"] === "string" && body["note"].trim() ? body["note"].trim() : null;
+
+  const result = await db.transaction(async (txn) => {
+    const tx = await lockPendingDeposit(txn, transactionId);
+    const { session } = await pendingUserDeposit(txn, transactionId);
+    const usdCredit = await calculateUsdCredit(txn, input);
+    const wallet = await getUsdWallet(txn, tx.userId);
+    const { balanceBefore, balanceAfter } = await creditWallet(txn, wallet.id, usdCredit);
+    const conversion = {
+      originalAsset: session.asset,
+      originalNetwork: session.network,
+      originalAmount: input.originalAmount,
+      method: input.method,
+      usdRate: input.usdRate,
+      rateSource: input.rateSource,
+      usdCredit,
+    };
+
+    await txn
+      .update(transactionsTable)
+      .set({
+        // The pending row was a zero-amount placeholder; it now records the USD credit.
+        walletId: wallet.id,
+        currency: "USD",
+        status: "COMPLETED",
+        amount: usdCredit,
+        balanceBefore,
+        balanceAfter,
+        description: `Deposit · ${input.originalAmount} ${session.asset} → $${usdCredit}`,
+        metadata: { ...((tx.metadata as Record<string, unknown> | null) ?? {}), conversion },
+        completedAt: new Date(),
+      })
+      .where(eq(transactionsTable.id, transactionId));
+
+    await txn.insert(depositConversionsTable).values({
+      id: generateId("dcv"),
+      transactionId,
+      userId: tx.userId,
+      depositSessionId: session.id,
+      ...conversion,
+      approvedBy: req.user!.userId,
+      note,
+    });
+
+    await auditTx(
+      txn, req.user!.userId, "APPROVE_DEPOSIT", "transaction", transactionId,
+      req.ip || "unknown", req.headers["user-agent"],
+      { status: tx.status, walletId: tx.walletId, currency: tx.currency },
+      { status: "COMPLETED", ...conversion, walletId: wallet.id, balanceBefore, balanceAfter, note },
+    );
+    return { userId: tx.userId, conversion };
+  });
+
+  void (async () => {
+    try {
+      const [user] = await db
+        .select({ firstName: usersTable.firstName, email: usersTable.email })
+        .from(usersTable)
+        .where(eq(usersTable.id, result.userId))
+        .limit(1);
+      if (!user) return;
+      const c = result.conversion;
+      await sendEmail(
+        "depositApprovedUser",
+        user.email,
+        {
+          userName: user.firstName,
+          amount: c.usdCredit,
+          creditedCurrency: "USD",
+          asset: c.originalAsset,
+          network: c.originalNetwork,
+          originalAmount: c.originalAmount,
+          usdRate: c.usdRate,
+          dashboardUrl: `${process.env["APP_BASE_URL"] ?? ""}/dashboard`,
+          note,
+        },
+        req.log,
+      );
+    } catch (err) {
+      req.log.error({ err, transactionId }, "Failed to send deposit-approved email");
+    }
+  })();
+
+  res.json({ success: true, message: "Deposit approved", usdCredit: result.conversion.usdCredit });
+}
+
 // POST /api/admin/deposits/:transactionId/approve
 router.post("/deposits/:transactionId/approve", async (req, res) => {
+  if (usdAccountingOn()) {
+    await approveWithConversion(req, res);
+    return;
+  }
   const transactionId = req.params["transactionId"] as string;
   const { amount, note } = req.body as { amount?: string; note?: string | null };
 
   if (!isValidAmount(amount)) {
-    res.status(400).json({ error: "amount must be a positive numeric string (e.g. '100.50')" });
+    res.status(400).json({ error: "amount must be a positive number with at most 8 decimals (e.g. '100.50')" });
     return;
   }
 
@@ -736,6 +867,7 @@ router.post("/deposits/:transactionId/approve", async (req, res) => {
         {
           userName: user.firstName,
           amount: amount as string,
+          creditedCurrency: wallet.currency,
           asset: (meta["asset"] as string) ?? wallet.currency,
           network: (meta["network"] as string) ?? "",
           dashboardUrl,

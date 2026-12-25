@@ -10,6 +10,7 @@ import {
 import { eq, and, desc, inArray } from "drizzle-orm";
 import { requireAuth } from "../middlewares/requireAuth";
 import { HttpError } from "../lib/money";
+import { usdAccountingOn, getUsdWallet } from "../lib/usd";
 import { generateId, generateReference } from "../lib/id";
 import { sendEmail } from "@workspace/email";
 import QRCode from "qrcode";
@@ -246,16 +247,18 @@ router.post("/sessions/:id/confirm-sent", requireAuth, async (req, res) => {
 
   // Soft-expire policy: EXPIRED sessions may still confirm (funds-may-still-arrive).
 
-  // Attach pending tx to user's USDT wallet (admin sets the real credit target at approval time).
-  const [creditWallet] = await db
-    .select()
-    .from(walletsTable)
-    .where(
-      and(eq(walletsTable.userId, req.user!.userId), eq(walletsTable.currency, "USDT")),
-    )
-    .limit(1);
+  // The pending deposit is a zero-amount placeholder on the wallet it will be
+  // credited to: USD once USD accounting is on, USDT until then.
+  const usd = usdAccountingOn();
+  const [legacyWallet] = usd
+    ? [undefined]
+    : await db
+        .select()
+        .from(walletsTable)
+        .where(and(eq(walletsTable.userId, req.user!.userId), eq(walletsTable.currency, "USDT")))
+        .limit(1);
 
-  if (!creditWallet) {
+  if (!usd && !legacyWallet) {
     res.status(500).json({ error: "User USDT wallet missing — contact support" });
     return;
   }
@@ -274,6 +277,7 @@ router.post("/sessions/:id/confirm-sent", requireAuth, async (req, res) => {
     if (current?.status === "CONFIRMED") throw new HttpError(409, "Session already confirmed");
     if (current?.status === "CANCELLED") throw new HttpError(409, "Session was cancelled");
 
+    const creditWallet = usd ? await getUsdWallet(tx, req.user!.userId) : legacyWallet!;
     await tx.insert(transactionsTable).values({
       id: txId,
       userId: req.user!.userId,
@@ -281,7 +285,7 @@ router.post("/sessions/:id/confirm-sent", requireAuth, async (req, res) => {
       type: "DEPOSIT",
       status: "PENDING",
       amount: "0",
-      currency: "USDT",
+      currency: creditWallet.currency,
       balanceBefore: creditWallet.balance,
       balanceAfter: creditWallet.balance,
       reference,

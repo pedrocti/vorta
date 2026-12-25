@@ -15,6 +15,13 @@
       "when": 1798155082664,
       "tag": "0001_add_ledger_transaction_types",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798156579682,
+      "tag": "0002_add_deposit_conversions",
+      "breakpoints": true
     }
   ]
 }

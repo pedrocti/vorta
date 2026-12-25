@@ -63,6 +63,43 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /config:
+    get:
+      operationId: getAppConfig
+      tags: [health]
+      summary: Public switches the app needs before rendering
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppConfig"
+  /admin/deposits/{transactionId}/preview:
+    post:
+      operationId: adminPreviewDepositConversion
+      tags:
+        - admin-deposits
+      summary: Work out the USD credit an approval would make; writes nothing
+      parameters:
+        - name: transactionId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DepositConversionInput'
+      responses:
+        '200':
+          description: The USD credit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DepositConversionPreview'
 
   # Auth
   /auth/register:
@@ -4011,8 +4048,9 @@ components:
             - 'null'
     ApproveDepositInput:
       type: object
-      required:
-        - amount
+      description: >-
+        With USD accounting off, send amount (credited to the USDT wallet).
+        With it on, send the DepositConversionInput fields instead.
       properties:
         amount:
           type: string
@@ -4020,6 +4058,60 @@ components:
           type:
             - string
             - 'null'
+        originalAmount:
+          type: string
+        method:
+          type: string
+          enum: [RATE, EXACT_USD]
+        usdRate:
+          type: string
+        usdCredit:
+          type: string
+        rateSource:
+          type: string
+    DepositConversionInput:
+      type: object
+      required: [originalAmount, method, rateSource]
+      properties:
+        originalAmount:
+          type: string
+          description: Verified amount received, in the deposited asset
+        method:
+          type: string
+          enum: [RATE, EXACT_USD]
+        usdRate:
+          type: string
+          description: USD per 1 unit of the asset; required when method is RATE
+        usdCredit:
+          type: string
+          description: Exact USD to credit; required when method is EXACT_USD
+        rateSource:
+          type: string
+    DepositConversionPreview:
+      type: object
+      required: [usdCredit, method, originalAmount, asset, network]
+      properties:
+        usdCredit:
+          type: string
+        method:
+          type: string
+          enum: [RATE, EXACT_USD]
+        originalAmount:
+          type: string
+        usdRate:
+          type:
+            - string
+            - 'null'
+        asset:
+          type: string
+        network:
+          type: string
+    AppConfig:
+      type: object
+      required: [usdAccounting]
+      properties:
+        usdAccounting:
+          type: boolean
     RejectDepositInput:
       type: object
       required:

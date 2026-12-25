@@ -5,9 +5,18 @@
  * Vorta fintech API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { ApproveDepositInputMethod } from './approveDepositInputMethod';
 
+/**
+ * With USD accounting off, send amount (credited to the USDT wallet). With it on, send the DepositConversionInput fields instead.
+ */
 export interface ApproveDepositInput {
-  amount: string;
+  amount?: string;
   /** @nullable */
   note?: string | null;
+  originalAmount?: string;
+  method?: ApproveDepositInputMethod;
+  usdRate?: string;
+  usdCredit?: string;
+  rateSource?: string;
 }

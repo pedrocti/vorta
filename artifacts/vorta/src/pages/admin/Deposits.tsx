@@ -7,9 +7,11 @@ import {
   useAdminListPendingDeposits,
   useAdminApproveDeposit,
   useAdminRejectDeposit,
+  useAdminPreviewDepositConversion,
+  useGetAppConfig,
   getAdminListPendingDepositsQueryKey,
 } from "@workspace/api-client-react";
-import type { PendingDeposit } from "@workspace/api-client-react";
+import type { PendingDeposit, DepositConversionPreview } from "@workspace/api-client-react";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Card, CardContent } from "@/components/ui/card";
@@ -20,6 +22,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
+
+type Method = "RATE" | "EXACT_USD";
+const STABLECOINS = ["USDT", "USDC"];
+const errorText = (err: unknown, fallback: string) => (err instanceof Error ? err.message : fallback);
 
 export default function AdminDeposits() {
   const queryClient = useQueryClient();
@@ -31,6 +38,25 @@ export default function AdminDeposits() {
   });
   const approveMut = useAdminApproveDeposit();
   const rejectMut = useAdminRejectDeposit();
+  const previewMut = useAdminPreviewDepositConversion();
+  const { data: config } = useGetAppConfig();
+  const usdMode = config?.usdAccounting === true;
+
+  // USD conversion form (used only while USD accounting is on).
+  const [originalAmount, setOriginalAmount] = useState("");
+  const [method, setMethod] = useState<Method>("RATE");
+  const [usdRate, setUsdRate] = useState("");
+  const [usdCredit, setUsdCredit] = useState("");
+  const [rateSource, setRateSource] = useState("");
+  const [preview, setPreview] = useState<{ key: string; result: DepositConversionPreview } | null>(null);
+  const conversion = {
+    originalAmount: originalAmount.trim(),
+    method,
+    rateSource: rateSource.trim(),
+    ...(method === "RATE" ? { usdRate: usdRate.trim() } : { usdCredit: usdCredit.trim() }),
+  };
+  const conversionKey = JSON.stringify(conversion);
+  const previewIsCurrent = preview?.key === conversionKey;
 
   const [selected, setSelected] = useState<PendingDeposit | null>(null);
   const [mode, setMode] = useState<"approve" | "reject" | null>(null);
@@ -42,6 +68,31 @@ export default function AdminDeposits() {
 
   const openApprove = (d: PendingDeposit) => {
     setSelected(d); setMode("approve"); setAmount(""); setNote("");
+    setOriginalAmount(""); setMethod("RATE"); setUsdCredit(""); setRateSource(""); setPreview(null);
+    setUsdRate(STABLECOINS.includes(d.asset.toUpperCase()) ? "1.0000" : "");
+  };
+
+  const handlePreview = () => {
+    if (!selected) return;
+    const key = conversionKey;
+    previewMut.mutate(
+      { transactionId: selected.transactionId, data: conversion },
+      {
+        onSuccess: (result) => setPreview({ key, result }),
+        onError: (err) => { setPreview(null); toast.error(errorText(err, "Preview failed")); },
+      },
+    );
+  };
+
+  const handleApproveConversion = () => {
+    if (!selected || !previewIsCurrent) return;
+    approveMut.mutate(
+      { transactionId: selected.transactionId, data: { ...conversion, note: note.trim() || null } },
+      {
+        onSuccess: () => { toast.success(`Deposit approved · $${preview!.result.usdCredit} credited`); close(); refresh(); },
+        onError: (err) => toast.error(errorText(err, "Approve failed")),
+      },
+    );
   };
   const openReject = (d: PendingDeposit) => {
     setSelected(d); setMode("reject"); setReason("");
@@ -50,8 +101,8 @@ export default function AdminDeposits() {
 
   const handleApprove = () => {
     if (!selected) return;
-    if (!amount || !/^[0-9]+(\.[0-9]+)?$/.test(amount) || parseFloat(amount) <= 0) {
-      toast.error("Enter a positive numeric amount (e.g. 100.50)");
+    if (!amount || !/^[0-9]+(\.[0-9]{1,8})?$/.test(amount) || parseFloat(amount) <= 0) {
+      toast.error("Enter a positive amount with at most 8 decimals (e.g. 100.50)");
       return;
     }
     approveMut.mutate(
@@ -162,6 +213,67 @@ export default function AdminDeposits() {
               {selected && <>Credit <span className="font-mono">{selected.userEmail}</span> for the <span className="font-mono">{selected.asset}</span> on <span className="font-mono">{selected.network}</span> deposit.</>}
             </DialogDescription>
           </DialogHeader>
+          {usdMode && selected ? (
+            <div className="space-y-4 py-2">
+              <Field label={`Amount received (${selected.asset})`}>
+                <Input value={originalAmount} onChange={(e) => setOriginalAmount(e.target.value)}
+                  placeholder="0.00123456" className="font-mono" inputMode="decimal" autoFocus />
+                <p className="text-[11px] text-muted-foreground mt-1.5">
+                  The amount you verified on-chain, in {selected.asset}.
+                </p>
+              </Field>
+              <Field label="Convert using">
+                <div className="grid grid-cols-2 gap-2">
+                  {(["RATE", "EXACT_USD"] as const).map((m) => (
+                    <button key={m} type="button" onClick={() => setMethod(m)}
+                      className={cn(
+                        "rounded-lg border px-3 py-2 text-xs font-medium transition-colors",
+                        method === m ? "border-primary/70 bg-primary/10 text-foreground" : "border-border/60 text-muted-foreground hover:text-foreground",
+                      )}>
+                      {m === "RATE" ? "Exchange rate" : "Exact USD amount"}
+                    </button>
+                  ))}
+                </div>
+              </Field>
+              {method === "RATE" ? (
+                <Field label={`USD per 1 ${selected.asset}`}>
+                  <Input value={usdRate} onChange={(e) => setUsdRate(e.target.value)}
+                    placeholder="97123.45" className="font-mono" inputMode="decimal" />
+                </Field>
+              ) : (
+                <Field label="USD to credit">
+                  <Input value={usdCredit} onChange={(e) => setUsdCredit(e.target.value)}
+                    placeholder="119.90" className="font-mono" inputMode="decimal" />
+                </Field>
+              )}
+              <Field label="Rate source (required)">
+                <Input value={rateSource} onChange={(e) => setRateSource(e.target.value)}
+                  placeholder={`e.g. Binance ${selected.asset}/USDT 14:05 WAT`} />
+              </Field>
+              <Field label="Note for user (optional)">
+                <Textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2}
+                  placeholder="Anything they should know?" />
+              </Field>
+              <div className={cn(
+                "rounded-lg border p-3 text-sm",
+                previewIsCurrent ? "border-success/40 bg-success/5" : "border-border/60 bg-secondary/20 text-muted-foreground",
+              )}>
+                {previewIsCurrent ? (
+                  <>
+                    <div className="text-[11px] uppercase tracking-[0.1em] text-muted-foreground">User will be credited</div>
+                    <div className="font-mono text-xl font-semibold text-foreground mt-0.5">${preview!.result.usdCredit}</div>
+                    <div className="text-[11px] text-muted-foreground mt-1 font-mono">
+                      {preview!.result.method === "RATE"
+                        ? `${preview!.result.originalAmount} ${selected.asset} × ${preview!.result.usdRate}, rounded to cents`
+                        : `Exact amount for ${preview!.result.originalAmount} ${selected.asset}`}
+                    </div>
+                  </>
+                ) : (
+                  <span className="text-xs">Preview the USD credit before approving. Any change to the form needs a new preview.</span>
+                )}
+              </div>
+            </div>
+          ) : (
           <div className="space-y-4 py-2">
             <div>
               <label className="text-xs uppercase tracking-[0.1em] text-muted-foreground mb-1.5 block">
@@ -181,11 +293,23 @@ export default function AdminDeposits() {
                 placeholder="Anything they should know?" />
             </div>
           </div>
+          )}
           <DialogFooter>
             <Button variant="ghost" onClick={close}>Cancel</Button>
-            <Button onClick={handleApprove} disabled={approveMut.isPending}>
-              {approveMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Confirm approval"}
-            </Button>
+            {usdMode ? (
+              <>
+                <Button variant="outline" onClick={handlePreview} disabled={previewMut.isPending}>
+                  {previewMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Preview"}
+                </Button>
+                <Button onClick={handleApproveConversion} disabled={!previewIsCurrent || approveMut.isPending}>
+                  {approveMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Approve and credit"}
+                </Button>
+              </>
+            ) : (
+              <Button onClick={handleApprove} disabled={approveMut.isPending}>
+                {approveMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Confirm approval"}
+              </Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -216,6 +340,15 @@ export default function AdminDeposits() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <label className="text-xs uppercase tracking-[0.1em] text-muted-foreground mb-1.5 block">{label}</label>
+      {children}
     </div>
   );
 }
