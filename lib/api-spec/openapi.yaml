@@ -267,6 +267,208 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SupportTicketDetail'
+  /pay/{code}:
+    get:
+      operationId: getPublicPaymentLink
+      tags: [payment-links]
+      summary: A payment link as the client sees it (no login)
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentLinkPublic'
+  /pay/{code}/submit:
+    post:
+      operationId: submitPaymentLink
+      tags: [payment-links]
+      summary: The client says they've paid
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentLinkSubmitInput'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentLinkPublic'
+  /payment-links/mine:
+    get:
+      operationId: listMyPaymentLinks
+      tags: [payment-links]
+      summary: Payment requests attached to my account
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentLinkMineList'
+  /admin/payment-links:
+    get:
+      operationId: adminListPaymentLinks
+      tags: [admin-payment-links]
+      summary: Payment links
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentLinkAdminList'
+    post:
+      operationId: adminCreatePaymentLink
+      tags: [admin-payment-links]
+      summary: Create a payment link
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentLinkCreateInput'
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentLinkAdmin'
+  /admin/payment-links/{id}:
+    get:
+      operationId: adminGetPaymentLink
+      tags: [admin-payment-links]
+      summary: One payment link with its history
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentLinkAdminDetail'
+    patch:
+      operationId: adminUpdatePaymentLink
+      tags: [admin-payment-links]
+      summary: Edit an open payment link
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentLinkUpdateInput'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentLinkAdmin'
+  /admin/payment-links/{id}/confirm:
+    post:
+      operationId: adminConfirmPaymentLink
+      tags: [admin-payment-links]
+      summary: Confirm the payment arrived
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentLinkNoteInput'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentLinkAdmin'
+  /admin/payment-links/{id}/reopen:
+    post:
+      operationId: adminReopenPaymentLink
+      tags: [admin-payment-links]
+      summary: Reopen a link whose reference didn't check out
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentLinkReasonInput'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentLinkAdmin'
+  /admin/payment-links/{id}/cancel:
+    post:
+      operationId: adminCancelPaymentLink
+      tags: [admin-payment-links]
+      summary: Cancel a payment link
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentLinkReasonInput'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentLinkAdmin'
   /admin/support/tickets:
     get:
       operationId: adminListSupportTickets
@@ -4048,6 +4250,308 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
 components:
   schemas:
+    PaymentLinkPublic:
+      type: object
+      required: [reference, code, payUrl, clientName, title, amount, currency, method, expiresAt, status, createdAt]
+      properties:
+        reference:
+          type: string
+        code:
+          type: string
+        payUrl:
+          type: string
+        clientName:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        amount:
+          type: string
+        currency:
+          type: string
+        method:
+          type: string
+          enum: [CRYPTO, MERCHANT]
+        crypto:
+          type: object
+          required: [asset, address]
+          properties:
+            asset:
+              type: string
+            network:
+              type: string
+              nullable: true
+            address:
+              type: string
+            qr:
+              type: string
+              nullable: true
+          nullable: true
+        merchant:
+          type: object
+          required: [details]
+          properties:
+            name:
+              type: string
+              nullable: true
+            details:
+              type: string
+          nullable: true
+        expiresAt:
+          type: string
+        status:
+          type: string
+          enum: [ACTIVE, SUBMITTED, CONFIRMED, CANCELLED, EXPIRED]
+        payerReference:
+          type: string
+          nullable: true
+        submittedAt:
+          type: string
+          nullable: true
+        confirmedAt:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+    PaymentLinkMineList:
+      type: object
+      required: [links]
+      properties:
+        links:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentLinkPublic'
+    PaymentLinkAdmin:
+      type: object
+      required: [id, reference, code, payUrl, clientName, title, amount, currency, method, expiresAt, status, editCount, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+        reference:
+          type: string
+        code:
+          type: string
+        payUrl:
+          type: string
+        userId:
+          type: string
+          nullable: true
+        conciergeRequestId:
+          type: string
+          nullable: true
+        clientName:
+          type: string
+        clientEmail:
+          type: string
+          nullable: true
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        amount:
+          type: string
+        currency:
+          type: string
+        method:
+          type: string
+          enum: [CRYPTO, MERCHANT]
+        cryptoAsset:
+          type: string
+          nullable: true
+        cryptoNetwork:
+          type: string
+          nullable: true
+        cryptoAddress:
+          type: string
+          nullable: true
+        merchantName:
+          type: string
+          nullable: true
+        paymentDetails:
+          type: string
+          nullable: true
+        expiresAt:
+          type: string
+        status:
+          type: string
+          enum: [ACTIVE, SUBMITTED, CONFIRMED, CANCELLED, EXPIRED]
+        payerReference:
+          type: string
+          nullable: true
+        payerNote:
+          type: string
+          nullable: true
+        submittedAt:
+          type: string
+          nullable: true
+        confirmedAt:
+          type: string
+          nullable: true
+        cancelledAt:
+          type: string
+          nullable: true
+        cancelReason:
+          type: string
+          nullable: true
+        editCount:
+          type: integer
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+    PaymentLinkAdminList:
+      type: object
+      required: [links, counts]
+      properties:
+        links:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentLinkAdmin'
+        counts:
+          type: object
+          additionalProperties:
+            type: integer
+    PaymentLinkAdminDetail:
+      allOf:
+        - $ref: '#/components/schemas/PaymentLinkAdmin'
+        - type: object
+          required: [history]
+          properties:
+            history:
+              type: array
+              items:
+                type: object
+                required: [action, at]
+                properties:
+                  action:
+                    type: string
+                  at:
+                    type: string
+                  before:
+                    type: object
+                    nullable: true
+                    additionalProperties: true
+                  after:
+                    type: object
+                    nullable: true
+                    additionalProperties: true
+    PaymentLinkCreateInput:
+      type: object
+      required: [title, amount, currency, method, expiresInMinutes]
+      properties:
+        clientName:
+          type: string
+          nullable: true
+        clientEmail:
+          type: string
+          nullable: true
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        amount:
+          type: string
+        currency:
+          type: string
+          enum: [USD, USDT, USDC, BTC, ETH, EUR, GBP]
+        method:
+          type: string
+          enum: [CRYPTO, MERCHANT]
+        cryptoAsset:
+          type: string
+          nullable: true
+        cryptoNetwork:
+          type: string
+          nullable: true
+        cryptoAddress:
+          type: string
+          nullable: true
+        merchantName:
+          type: string
+          nullable: true
+        paymentDetails:
+          type: string
+          nullable: true
+        expiresInMinutes:
+          type: integer
+        userId:
+          type: string
+          nullable: true
+        conciergeRequestId:
+          type: string
+          nullable: true
+        sendEmail:
+          type: boolean
+    PaymentLinkUpdateInput:
+      type: object
+      required: [reason]
+      properties:
+        clientName:
+          type: string
+          nullable: true
+        clientEmail:
+          type: string
+          nullable: true
+        title:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        amount:
+          type: string
+          nullable: true
+        currency:
+          type: string
+          enum: [USD, USDT, USDC, BTC, ETH, EUR, GBP]
+        method:
+          type: string
+          enum: [CRYPTO, MERCHANT]
+        cryptoAsset:
+          type: string
+          nullable: true
+        cryptoNetwork:
+          type: string
+          nullable: true
+        cryptoAddress:
+          type: string
+          nullable: true
+        merchantName:
+          type: string
+          nullable: true
+        paymentDetails:
+          type: string
+          nullable: true
+        expiresInMinutes:
+          type: integer
+          nullable: true
+        reason:
+          type: string
+    PaymentLinkSubmitInput:
+      type: object
+      required: [reference]
+      properties:
+        reference:
+          type: string
+        note:
+          type: string
+          nullable: true
+    PaymentLinkNoteInput:
+      type: object
+      properties:
+        note:
+          type: string
+          nullable: true
+    PaymentLinkReasonInput:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
     PendingCredit:
       type: object
       required: [id, userId, userEmail, userName, currency, amount, createdAt]

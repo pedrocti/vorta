@@ -4,7 +4,7 @@ import { ThemeToggle } from "@/components/shared/ThemeToggle";
 import { LayoutDashboard, Users, FileCheck, ArrowRightLeft, ScrollText, LogOut, Loader2, Inbox, Wallet, Mail , MessageCircle, BookOpen, Send,
   Percent,
   Clock,
-  CreditCard, Store, Coins, PiggyBank, Globe, LifeBuoy } from "lucide-react";
+  CreditCard, Store, Coins, PiggyBank, Globe, LifeBuoy, Link2 } from "lucide-react";
 import { useGetMe, useLogout } from "@workspace/api-client-react";
 import { clearToken } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
@@ -38,6 +38,7 @@ const navSections = [
       { title: "Users", url: "/admin/users", icon: Users },
       { title: "KYC Queue", url: "/admin/kyc", icon: FileCheck },
       { title: "Support Tickets", url: "/admin/support", icon: LifeBuoy },
+      { title: "Payment Links", url: "/admin/payment-links", icon: Link2 },
       { title: "Audit Log", url: "/admin/audit-log", icon: ScrollText },
     ],
   },

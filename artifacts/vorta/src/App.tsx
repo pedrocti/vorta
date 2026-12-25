@@ -11,6 +11,10 @@ import { AdminLayout } from "@/components/layout/AdminLayout";
 
 import ForgotPassword from "@/pages/auth/ForgotPassword";
 import ResetPassword from "@/pages/auth/ResetPassword";
+import PayLink from "@/pages/pay/PayLink";
+import AdminPaymentLinks from "@/pages/admin/PaymentLinks";
+import AdminPaymentLinkNew from "@/pages/admin/PaymentLinkNew";
+import AdminPaymentLinkDetail from "@/pages/admin/PaymentLinkDetail";
 import Verify2FA from "@/pages/auth/Verify2FA";
 
 import Dashboard from "@/pages/dashboard/Dashboard";
@@ -95,6 +99,7 @@ function Router() {
       <Route path="/register">{() => <PageRedirect to="open-account.html" />}</Route>
       <Route path="/forgot-password" component={ForgotPassword} />
       <Route path="/reset-password" component={ResetPassword} />
+      <Route path="/pay/:code" component={PayLink} />
       <Route path="/verify-2fa" component={Verify2FA} />
 
       <Route path="/dashboard">
@@ -258,6 +263,15 @@ function Router() {
       </Route>
       <Route path="/admin/merchant-deposits">
         <RequireAdmin><AdminLayout><AdminMerchantDeposits /></AdminLayout></RequireAdmin>
+      </Route>
+      <Route path="/admin/payment-links/new">
+        <RequireAdmin><AdminLayout><AdminPaymentLinkNew /></AdminLayout></RequireAdmin>
+      </Route>
+      <Route path="/admin/payment-links/:id">
+        <RequireAdmin><AdminLayout><AdminPaymentLinkDetail /></AdminLayout></RequireAdmin>
+      </Route>
+      <Route path="/admin/payment-links">
+        <RequireAdmin><AdminLayout><AdminPaymentLinks /></AdminLayout></RequireAdmin>
       </Route>
       <Route path="/admin/support">
         <RequireAdmin><AdminLayout><AdminSupport /></AdminLayout></RequireAdmin>

@@ -170,6 +170,12 @@ export default function AdminConciergeDetail() {
         description={`${request.category.replace(/_/g, " ").toLowerCase()} · ${request.userEmail}`}
         actions={
           <div className="flex items-center gap-1.5 flex-wrap">
+            <Button size="sm" variant="outline" className="mr-1" onClick={() => setLocation(`/admin/payment-links/new?${new URLSearchParams({
+              user: request.userId, userLabel: `${request.userName || ""} · ${request.userEmail}`.replace(/^ · /, ""), concierge: request.id,
+              title: request.title, amount: request.quotedAmount ? String(Number(request.quotedAmount)) : "",
+            }).toString()}`)}>
+              Create payment link
+            </Button>
             <span className={cn(
               "inline-flex items-center gap-1 text-[10px] uppercase tracking-[0.1em] px-2 py-0.5 rounded-full border font-medium",
               isVerified ? "bg-success/10 border-success/30 text-success" : "bg-warning/10 border-warning/30 text-warning",
