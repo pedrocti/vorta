@@ -10,7 +10,8 @@ production database.
 | File | What it is | Run on production? |
 | --- | --- | --- |
 | `0000_baseline.sql` | The schema as it stood on `staging` at `ddab15f`, before migrations existed. Production was built with `drizzle-kit push` and already matches it. | **Never.** It is the starting point for diffs only. |
-| `0001_add_ledger_transaction_types.sql` | Adds `REFUND`, `BILL_PAYMENT` and `CONVERSION` to `transaction_type`. Safe to run twice. | Yes, once, **before** the Phase 2a code is deployed. |
+| `0001_add_ledger_transaction_types.sql` | Adds `REFUND`, `BILL_PAYMENT` and `CONVERSION` to `transaction_type`. Safe to run twice. | Yes, once, **before** the Phase 2a code is deployed. Applied to production on 25 Dec 2026. |
+| `0002_add_deposit_conversions.sql` | Creates `deposit_conversions`, one row per deposit converted to USD at approval. Run it with `--single-transaction`; a second run fails with "already exists" and changes nothing. | Yes, once, **before** the Phase 2b deposit-conversion code is deployed. Applied to production on: _(fill in)_ |
 
 ## Applying a migration to production
 

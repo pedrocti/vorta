@@ -33,6 +33,7 @@ import type {
   AdminUserDetail,
   AdminUserList,
   AdminWithdrawalView,
+  AppConfig,
   ApproveDepositInput,
   ApproveWithdrawalInput,
   Asset,
@@ -66,6 +67,8 @@ import type {
   CreateWithdrawalInput,
   CreateWithdrawalResponse,
   DashboardSummary,
+  DepositConversionInput,
+  DepositConversionPreview,
   DepositSession,
   DepositWallet,
   ErrorResponse,
@@ -291,6 +294,155 @@ export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, 
 
 
 
+
+export const getGetAppConfigUrl = () => {
+
+
+
+
+  return `/api/config`
+}
+
+/**
+ * @summary Public switches the app needs before rendering
+ */
+export const getAppConfig = async ( options?: RequestInit): Promise<AppConfig> => {
+
+  return customFetch<AppConfig>(getGetAppConfigUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAppConfigQueryKey = () => {
+    return [
+    `/api/config`
+    ] as const;
+    }
+
+
+export const getGetAppConfigQueryOptions = <TData = Awaited<ReturnType<typeof getAppConfig>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAppConfig>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAppConfigQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAppConfig>>> = ({ signal }) => getAppConfig({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAppConfig>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAppConfigQueryResult = NonNullable<Awaited<ReturnType<typeof getAppConfig>>>
+export type GetAppConfigQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Public switches the app needs before rendering
+ */
+
+export function useGetAppConfig<TData = Awaited<ReturnType<typeof getAppConfig>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAppConfig>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAppConfigQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getAdminPreviewDepositConversionUrl = (transactionId: string,) => {
+
+
+
+
+  return `/api/admin/deposits/${transactionId}/preview`
+}
+
+/**
+ * @summary Work out the USD credit an approval would make; writes nothing
+ */
+export const adminPreviewDepositConversion = async (transactionId: string,
+    depositConversionInput: DepositConversionInput, options?: RequestInit): Promise<DepositConversionPreview> => {
+
+  return customFetch<DepositConversionPreview>(getAdminPreviewDepositConversionUrl(transactionId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      depositConversionInput,)
+  }
+);}
+
+
+
+
+export const getAdminPreviewDepositConversionMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminPreviewDepositConversion>>, TError,{transactionId: string;data: BodyType<DepositConversionInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminPreviewDepositConversion>>, TError,{transactionId: string;data: BodyType<DepositConversionInput>}, TContext> => {
+
+const mutationKey = ['adminPreviewDepositConversion'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminPreviewDepositConversion>>, {transactionId: string;data: BodyType<DepositConversionInput>}> = (props) => {
+          const {transactionId,data} = props ?? {};
+
+          return  adminPreviewDepositConversion(transactionId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminPreviewDepositConversionMutationResult = NonNullable<Awaited<ReturnType<typeof adminPreviewDepositConversion>>>
+    export type AdminPreviewDepositConversionMutationBody = BodyType<DepositConversionInput>
+    export type AdminPreviewDepositConversionMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Work out the USD credit an approval would make; writes nothing
+ */
+export const useAdminPreviewDepositConversion = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminPreviewDepositConversion>>, TError,{transactionId: string;data: BodyType<DepositConversionInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminPreviewDepositConversion>>,
+        TError,
+        {transactionId: string;data: BodyType<DepositConversionInput>},
+        TContext
+      > => {
+      return useMutation(getAdminPreviewDepositConversionMutationOptions(options));
+    }
 
 export const getRegisterUrl = () => {
 

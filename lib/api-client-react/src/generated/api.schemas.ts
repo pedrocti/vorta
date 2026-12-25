@@ -515,10 +515,67 @@ export interface ConfirmSentInput {
   note?: string | null;
 }
 
+export type ApproveDepositInputMethod = typeof ApproveDepositInputMethod[keyof typeof ApproveDepositInputMethod];
+
+
+export const ApproveDepositInputMethod = {
+  RATE: 'RATE',
+  EXACT_USD: 'EXACT_USD',
+} as const;
+
+/**
+ * With USD accounting off, send amount (credited to the USDT wallet). With it on, send the DepositConversionInput fields instead.
+ */
 export interface ApproveDepositInput {
-  amount: string;
+  amount?: string;
   /** @nullable */
   note?: string | null;
+  originalAmount?: string;
+  method?: ApproveDepositInputMethod;
+  usdRate?: string;
+  usdCredit?: string;
+  rateSource?: string;
+}
+
+export type DepositConversionInputMethod = typeof DepositConversionInputMethod[keyof typeof DepositConversionInputMethod];
+
+
+export const DepositConversionInputMethod = {
+  RATE: 'RATE',
+  EXACT_USD: 'EXACT_USD',
+} as const;
+
+export interface DepositConversionInput {
+  /** Verified amount received, in the deposited asset */
+  originalAmount: string;
+  method: DepositConversionInputMethod;
+  /** USD per 1 unit of the asset; required when method is RATE */
+  usdRate?: string;
+  /** Exact USD to credit; required when method is EXACT_USD */
+  usdCredit?: string;
+  rateSource: string;
+}
+
+export type DepositConversionPreviewMethod = typeof DepositConversionPreviewMethod[keyof typeof DepositConversionPreviewMethod];
+
+
+export const DepositConversionPreviewMethod = {
+  RATE: 'RATE',
+  EXACT_USD: 'EXACT_USD',
+} as const;
+
+export interface DepositConversionPreview {
+  usdCredit: string;
+  method: DepositConversionPreviewMethod;
+  originalAmount: string;
+  /** @nullable */
+  usdRate?: string | null;
+  asset: string;
+  network: string;
+}
+
+export interface AppConfig {
+  usdAccounting: boolean;
 }
 
 export interface RejectDepositInput {

@@ -39,9 +39,15 @@ export interface TemplateData {
   };
   depositApprovedUser: {
     userName: string;
+    /** The amount credited to the wallet, in creditedCurrency. */
     amount: string;
+    creditedCurrency: string;
+    /** The asset the user deposited. */
     asset: string;
     network: string;
+    /** Set when the deposit was converted to USD at approval. */
+    originalAmount?: string | null;
+    usdRate?: string | null;
     dashboardUrl: string;
     note?: string | null;
   };

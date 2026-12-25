@@ -534,3 +534,25 @@ test("a user deposit cannot be cancelled as a pending credit", async () => {
   assert.equal(await call(admin, `/admin/transactions/${tx}/cancel`, { reason: "x" }), 409);
   assert.equal(await statusOf("transactions", tx), "PENDING");
 });
+
+// ---- phase 2b with USD accounting off -----------------------------------------
+
+test("with USD accounting off, conversion preview is refused", async () => {
+  const u = await makeUser();
+  const tx = await userDeposit(u);
+  const res = await fetch(`${BASE}/admin/deposits/${tx}/preview`, {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${admin.token}` },
+    body: JSON.stringify({ originalAmount: "1", method: "RATE", usdRate: "1", rateSource: "x" }),
+  });
+  assert.equal(res.status, 409);
+  assert.deepEqual(await (await fetch(`${BASE}/config`)).json(), { usdAccounting: false });
+});
+
+test("an approval amount with more than 8 decimals is refused instead of rounding to zero", async () => {
+  const u = await makeUser();
+  const tx = await userDeposit(u);
+  assert.equal(await call(admin, `/admin/deposits/${tx}/approve`, { amount: "0.000000001" }), 400);
+  assert.equal(await statusOf("transactions", tx), "PENDING");
+  assert.equal((await balanceOf(u)).balance, "0.00000000");
+});

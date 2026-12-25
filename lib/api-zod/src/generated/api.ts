@@ -35,6 +35,39 @@ export const HealthCheckResponse = zod.object({
 
 
 /**
+ * @summary Public switches the app needs before rendering
+ */
+export const GetAppConfigResponse = zod.object({
+  "usdAccounting": zod.boolean()
+})
+
+
+/**
+ * @summary Work out the USD credit an approval would make; writes nothing
+ */
+export const AdminPreviewDepositConversionParams = zod.object({
+  "transactionId": zod.coerce.string()
+})
+
+export const AdminPreviewDepositConversionBody = zod.object({
+  "originalAmount": zod.string().describe('Verified amount received, in the deposited asset'),
+  "method": zod.enum(['RATE', 'EXACT_USD']),
+  "usdRate": zod.string().optional().describe('USD per 1 unit of the asset; required when method is RATE'),
+  "usdCredit": zod.string().optional().describe('Exact USD to credit; required when method is EXACT_USD'),
+  "rateSource": zod.string()
+})
+
+export const AdminPreviewDepositConversionResponse = zod.object({
+  "usdCredit": zod.string(),
+  "method": zod.enum(['RATE', 'EXACT_USD']),
+  "originalAmount": zod.string(),
+  "usdRate": zod.string().nullish(),
+  "asset": zod.string(),
+  "network": zod.string()
+})
+
+
+/**
  * @summary Register a new user
  */
 export const registerBodyPasswordMin = 10;
@@ -1012,9 +1045,14 @@ export const AdminApproveDepositParams = zod.object({
 })
 
 export const AdminApproveDepositBody = zod.object({
-  "amount": zod.string(),
-  "note": zod.string().nullish()
-})
+  "amount": zod.string().optional(),
+  "note": zod.string().nullish(),
+  "originalAmount": zod.string().optional(),
+  "method": zod.enum(['RATE', 'EXACT_USD']).optional(),
+  "usdRate": zod.string().optional(),
+  "usdCredit": zod.string().optional(),
+  "rateSource": zod.string().optional()
+}).describe('With USD accounting off, send amount (credited to the USDT wallet). With it on, send the DepositConversionInput fields instead.')
 
 export const AdminApproveDepositResponse = zod.object({
   "success": zod.boolean(),
