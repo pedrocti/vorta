@@ -30,6 +30,7 @@ import type {
   AdminListMerchantDepositsParams,
   AdminListTransfersParams,
   AdminMerchantDeposit,
+  AdminSavingsOverview,
   AdminStats,
   AdminTransactionList,
   AdminUserDetail,
@@ -51,6 +52,7 @@ import type {
   BalanceMigrationResult,
   BalanceMigrationRun,
   BalanceMigrationStatus,
+  BreakSavingsLockRequest,
   CardAdminApplication,
   CardApplication,
   CardApproveRequest,
@@ -74,6 +76,7 @@ import type {
   CreateDepositSessionInput,
   CreateDepositWalletInput,
   CreateMerchantDepositInput,
+  CreateSavingsPlanRequest,
   CreateWithdrawalInput,
   CreateWithdrawalResponse,
   DashboardSummary,
@@ -108,6 +111,7 @@ import type {
   MarkMerchantDepositPaidInput,
   MerchantDeposit,
   MerchantInstructionsInput,
+  OkResponse,
   PendingCredit,
   PendingDeposit,
   PostAssistantMessageInput,
@@ -116,6 +120,13 @@ import type {
   RejectDepositInput,
   RejectWithdrawalInput,
   ResetPasswordInput,
+  SavingsAmountRequest,
+  SavingsAutosaveRequest,
+  SavingsJobsResult,
+  SavingsOverview,
+  SavingsPlan,
+  SavingsPlanDetail,
+  SavingsSettingsInput,
   SmtpSettings,
   SmtpSettingsInput,
   SubmitKycDocumentBody,
@@ -750,6 +761,807 @@ export const useCancelMerchantDeposit = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getCancelMerchantDepositMutationOptions(options));
+    }
+
+export const getGetSavingsUrl = () => {
+
+
+
+
+  return `/api/savings`
+}
+
+/**
+ * @summary HiveSave settings, the user's plans and totals
+ */
+export const getSavings = async ( options?: RequestInit): Promise<SavingsOverview> => {
+
+  return customFetch<SavingsOverview>(getGetSavingsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSavingsQueryKey = () => {
+    return [
+    `/api/savings`
+    ] as const;
+    }
+
+
+export const getGetSavingsQueryOptions = <TData = Awaited<ReturnType<typeof getSavings>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSavings>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSavingsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSavings>>> = ({ signal }) => getSavings({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSavings>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetSavingsQueryResult = NonNullable<Awaited<ReturnType<typeof getSavings>>>
+export type GetSavingsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary HiveSave settings, the user's plans and totals
+ */
+
+export function useGetSavings<TData = Awaited<ReturnType<typeof getSavings>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSavings>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetSavingsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getCreateSavingsPlanUrl = () => {
+
+
+
+
+  return `/api/savings`
+}
+
+/**
+ * @summary Create a savings plan
+ */
+export const createSavingsPlan = async (createSavingsPlanRequest: CreateSavingsPlanRequest, options?: RequestInit): Promise<SavingsPlan> => {
+
+  return customFetch<SavingsPlan>(getCreateSavingsPlanUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      createSavingsPlanRequest,)
+  }
+);}
+
+
+
+
+export const getCreateSavingsPlanMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSavingsPlan>>, TError,{data: BodyType<CreateSavingsPlanRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createSavingsPlan>>, TError,{data: BodyType<CreateSavingsPlanRequest>}, TContext> => {
+
+const mutationKey = ['createSavingsPlan'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createSavingsPlan>>, {data: BodyType<CreateSavingsPlanRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createSavingsPlan(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateSavingsPlanMutationResult = NonNullable<Awaited<ReturnType<typeof createSavingsPlan>>>
+    export type CreateSavingsPlanMutationBody = BodyType<CreateSavingsPlanRequest>
+    export type CreateSavingsPlanMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Create a savings plan
+ */
+export const useCreateSavingsPlan = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSavingsPlan>>, TError,{data: BodyType<CreateSavingsPlanRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createSavingsPlan>>,
+        TError,
+        {data: BodyType<CreateSavingsPlanRequest>},
+        TContext
+      > => {
+      return useMutation(getCreateSavingsPlanMutationOptions(options));
+    }
+
+export const getGetSavingsPlanUrl = (id: string,) => {
+
+
+
+
+  return `/api/savings/${id}`
+}
+
+/**
+ * @summary One savings plan with its history
+ */
+export const getSavingsPlan = async (id: string, options?: RequestInit): Promise<SavingsPlanDetail> => {
+
+  return customFetch<SavingsPlanDetail>(getGetSavingsPlanUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSavingsPlanQueryKey = (id: string,) => {
+    return [
+    `/api/savings/${id}`
+    ] as const;
+    }
+
+
+export const getGetSavingsPlanQueryOptions = <TData = Awaited<ReturnType<typeof getSavingsPlan>>, TError = ErrorType<unknown>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSavingsPlan>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSavingsPlanQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSavingsPlan>>> = ({ signal }) => getSavingsPlan(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSavingsPlan>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetSavingsPlanQueryResult = NonNullable<Awaited<ReturnType<typeof getSavingsPlan>>>
+export type GetSavingsPlanQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary One savings plan with its history
+ */
+
+export function useGetSavingsPlan<TData = Awaited<ReturnType<typeof getSavingsPlan>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSavingsPlan>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetSavingsPlanQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getDepositToSavingsPlanUrl = (id: string,) => {
+
+
+
+
+  return `/api/savings/${id}/deposit`
+}
+
+/**
+ * @summary Move money from the main balance into a plan
+ */
+export const depositToSavingsPlan = async (id: string,
+    savingsAmountRequest: SavingsAmountRequest, options?: RequestInit): Promise<SavingsPlan> => {
+
+  return customFetch<SavingsPlan>(getDepositToSavingsPlanUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      savingsAmountRequest,)
+  }
+);}
+
+
+
+
+export const getDepositToSavingsPlanMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof depositToSavingsPlan>>, TError,{id: string;data: BodyType<SavingsAmountRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof depositToSavingsPlan>>, TError,{id: string;data: BodyType<SavingsAmountRequest>}, TContext> => {
+
+const mutationKey = ['depositToSavingsPlan'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof depositToSavingsPlan>>, {id: string;data: BodyType<SavingsAmountRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  depositToSavingsPlan(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DepositToSavingsPlanMutationResult = NonNullable<Awaited<ReturnType<typeof depositToSavingsPlan>>>
+    export type DepositToSavingsPlanMutationBody = BodyType<SavingsAmountRequest>
+    export type DepositToSavingsPlanMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Move money from the main balance into a plan
+ */
+export const useDepositToSavingsPlan = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof depositToSavingsPlan>>, TError,{id: string;data: BodyType<SavingsAmountRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof depositToSavingsPlan>>,
+        TError,
+        {id: string;data: BodyType<SavingsAmountRequest>},
+        TContext
+      > => {
+      return useMutation(getDepositToSavingsPlanMutationOptions(options));
+    }
+
+export const getWithdrawFromSavingsPlanUrl = (id: string,) => {
+
+
+
+
+  return `/api/savings/${id}/withdraw`
+}
+
+/**
+ * @summary Move money from a Flex plan to the main balance
+ */
+export const withdrawFromSavingsPlan = async (id: string,
+    savingsAmountRequest: SavingsAmountRequest, options?: RequestInit): Promise<SavingsPlan> => {
+
+  return customFetch<SavingsPlan>(getWithdrawFromSavingsPlanUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      savingsAmountRequest,)
+  }
+);}
+
+
+
+
+export const getWithdrawFromSavingsPlanMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof withdrawFromSavingsPlan>>, TError,{id: string;data: BodyType<SavingsAmountRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof withdrawFromSavingsPlan>>, TError,{id: string;data: BodyType<SavingsAmountRequest>}, TContext> => {
+
+const mutationKey = ['withdrawFromSavingsPlan'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof withdrawFromSavingsPlan>>, {id: string;data: BodyType<SavingsAmountRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  withdrawFromSavingsPlan(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type WithdrawFromSavingsPlanMutationResult = NonNullable<Awaited<ReturnType<typeof withdrawFromSavingsPlan>>>
+    export type WithdrawFromSavingsPlanMutationBody = BodyType<SavingsAmountRequest>
+    export type WithdrawFromSavingsPlanMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Move money from a Flex plan to the main balance
+ */
+export const useWithdrawFromSavingsPlan = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof withdrawFromSavingsPlan>>, TError,{id: string;data: BodyType<SavingsAmountRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof withdrawFromSavingsPlan>>,
+        TError,
+        {id: string;data: BodyType<SavingsAmountRequest>},
+        TContext
+      > => {
+      return useMutation(getWithdrawFromSavingsPlanMutationOptions(options));
+    }
+
+export const getBreakSavingsLockUrl = (id: string,) => {
+
+
+
+
+  return `/api/savings/${id}/break`
+}
+
+/**
+ * @summary End a Lock early; the penalty is kept
+ */
+export const breakSavingsLock = async (id: string,
+    breakSavingsLockRequest: BreakSavingsLockRequest, options?: RequestInit): Promise<SavingsPlan> => {
+
+  return customFetch<SavingsPlan>(getBreakSavingsLockUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      breakSavingsLockRequest,)
+  }
+);}
+
+
+
+
+export const getBreakSavingsLockMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof breakSavingsLock>>, TError,{id: string;data: BodyType<BreakSavingsLockRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof breakSavingsLock>>, TError,{id: string;data: BodyType<BreakSavingsLockRequest>}, TContext> => {
+
+const mutationKey = ['breakSavingsLock'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof breakSavingsLock>>, {id: string;data: BodyType<BreakSavingsLockRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  breakSavingsLock(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BreakSavingsLockMutationResult = NonNullable<Awaited<ReturnType<typeof breakSavingsLock>>>
+    export type BreakSavingsLockMutationBody = BodyType<BreakSavingsLockRequest>
+    export type BreakSavingsLockMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary End a Lock early; the penalty is kept
+ */
+export const useBreakSavingsLock = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof breakSavingsLock>>, TError,{id: string;data: BodyType<BreakSavingsLockRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof breakSavingsLock>>,
+        TError,
+        {id: string;data: BodyType<BreakSavingsLockRequest>},
+        TContext
+      > => {
+      return useMutation(getBreakSavingsLockMutationOptions(options));
+    }
+
+export const getCloseSavingsPlanUrl = (id: string,) => {
+
+
+
+
+  return `/api/savings/${id}/close`
+}
+
+/**
+ * @summary Close a Flex plan, returning its balance
+ */
+export const closeSavingsPlan = async (id: string, options?: RequestInit): Promise<SavingsPlan> => {
+
+  return customFetch<SavingsPlan>(getCloseSavingsPlanUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getCloseSavingsPlanMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof closeSavingsPlan>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof closeSavingsPlan>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['closeSavingsPlan'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof closeSavingsPlan>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  closeSavingsPlan(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CloseSavingsPlanMutationResult = NonNullable<Awaited<ReturnType<typeof closeSavingsPlan>>>
+
+    export type CloseSavingsPlanMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Close a Flex plan, returning its balance
+ */
+export const useCloseSavingsPlan = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof closeSavingsPlan>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof closeSavingsPlan>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getCloseSavingsPlanMutationOptions(options));
+    }
+
+export const getUpdateSavingsAutosaveUrl = (id: string,) => {
+
+
+
+
+  return `/api/savings/${id}/autosave`
+}
+
+/**
+ * @summary Set or stop automatic saving
+ */
+export const updateSavingsAutosave = async (id: string,
+    savingsAutosaveRequest: SavingsAutosaveRequest, options?: RequestInit): Promise<SavingsPlan> => {
+
+  return customFetch<SavingsPlan>(getUpdateSavingsAutosaveUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      savingsAutosaveRequest,)
+  }
+);}
+
+
+
+
+export const getUpdateSavingsAutosaveMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSavingsAutosave>>, TError,{id: string;data: BodyType<SavingsAutosaveRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateSavingsAutosave>>, TError,{id: string;data: BodyType<SavingsAutosaveRequest>}, TContext> => {
+
+const mutationKey = ['updateSavingsAutosave'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateSavingsAutosave>>, {id: string;data: BodyType<SavingsAutosaveRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateSavingsAutosave(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateSavingsAutosaveMutationResult = NonNullable<Awaited<ReturnType<typeof updateSavingsAutosave>>>
+    export type UpdateSavingsAutosaveMutationBody = BodyType<SavingsAutosaveRequest>
+    export type UpdateSavingsAutosaveMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Set or stop automatic saving
+ */
+export const useUpdateSavingsAutosave = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSavingsAutosave>>, TError,{id: string;data: BodyType<SavingsAutosaveRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateSavingsAutosave>>,
+        TError,
+        {id: string;data: BodyType<SavingsAutosaveRequest>},
+        TContext
+      > => {
+      return useMutation(getUpdateSavingsAutosaveMutationOptions(options));
+    }
+
+export const getAdminGetSavingsUrl = () => {
+
+
+
+
+  return `/api/admin/savings`
+}
+
+/**
+ * @summary HiveSave settings, totals and recent plans
+ */
+export const adminGetSavings = async ( options?: RequestInit): Promise<AdminSavingsOverview> => {
+
+  return customFetch<AdminSavingsOverview>(getAdminGetSavingsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAdminGetSavingsQueryKey = () => {
+    return [
+    `/api/admin/savings`
+    ] as const;
+    }
+
+
+export const getAdminGetSavingsQueryOptions = <TData = Awaited<ReturnType<typeof adminGetSavings>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminGetSavings>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAdminGetSavingsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof adminGetSavings>>> = ({ signal }) => adminGetSavings({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof adminGetSavings>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type AdminGetSavingsQueryResult = NonNullable<Awaited<ReturnType<typeof adminGetSavings>>>
+export type AdminGetSavingsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary HiveSave settings, totals and recent plans
+ */
+
+export function useAdminGetSavings<TData = Awaited<ReturnType<typeof adminGetSavings>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminGetSavings>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getAdminGetSavingsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getAdminUpdateSavingsSettingsUrl = () => {
+
+
+
+
+  return `/api/admin/savings/settings`
+}
+
+/**
+ * @summary Update HiveSave rates, penalty and limits
+ */
+export const adminUpdateSavingsSettings = async (savingsSettingsInput: SavingsSettingsInput, options?: RequestInit): Promise<OkResponse> => {
+
+  return customFetch<OkResponse>(getAdminUpdateSavingsSettingsUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      savingsSettingsInput,)
+  }
+);}
+
+
+
+
+export const getAdminUpdateSavingsSettingsMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminUpdateSavingsSettings>>, TError,{data: BodyType<SavingsSettingsInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminUpdateSavingsSettings>>, TError,{data: BodyType<SavingsSettingsInput>}, TContext> => {
+
+const mutationKey = ['adminUpdateSavingsSettings'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminUpdateSavingsSettings>>, {data: BodyType<SavingsSettingsInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  adminUpdateSavingsSettings(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminUpdateSavingsSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof adminUpdateSavingsSettings>>>
+    export type AdminUpdateSavingsSettingsMutationBody = BodyType<SavingsSettingsInput>
+    export type AdminUpdateSavingsSettingsMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Update HiveSave rates, penalty and limits
+ */
+export const useAdminUpdateSavingsSettings = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminUpdateSavingsSettings>>, TError,{data: BodyType<SavingsSettingsInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminUpdateSavingsSettings>>,
+        TError,
+        {data: BodyType<SavingsSettingsInput>},
+        TContext
+      > => {
+      return useMutation(getAdminUpdateSavingsSettingsMutationOptions(options));
+    }
+
+export const getAdminRunSavingsJobsUrl = () => {
+
+
+
+
+  return `/api/admin/savings/run-jobs`
+}
+
+/**
+ * @summary Run interest, maturity and auto-save now (super admin)
+ */
+export const adminRunSavingsJobs = async ( options?: RequestInit): Promise<SavingsJobsResult> => {
+
+  return customFetch<SavingsJobsResult>(getAdminRunSavingsJobsUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getAdminRunSavingsJobsMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminRunSavingsJobs>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminRunSavingsJobs>>, TError,void, TContext> => {
+
+const mutationKey = ['adminRunSavingsJobs'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminRunSavingsJobs>>, void> = () => {
+
+
+          return  adminRunSavingsJobs(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminRunSavingsJobsMutationResult = NonNullable<Awaited<ReturnType<typeof adminRunSavingsJobs>>>
+
+    export type AdminRunSavingsJobsMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Run interest, maturity and auto-save now (super admin)
+ */
+export const useAdminRunSavingsJobs = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminRunSavingsJobs>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminRunSavingsJobs>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getAdminRunSavingsJobsMutationOptions(options));
     }
 
 export const getAdminGetBalanceMigrationUrl = () => {

@@ -54,3 +54,19 @@ export const CURRENCY_NAMES: Record<string, string> = {
   EUR: "Euro",
   GBP: "British Pound",
 };
+
+// Exact sum of decimal strings (8 decimals), for adding balances without floats.
+export function addAmounts(...values: (string | null | undefined)[]): string {
+  const SCALE = 100_000_000n;
+  let total = 0n;
+  for (const v of values) {
+    const raw = (v ?? "0").trim();
+    const negative = raw.startsWith("-");
+    const [w = "0", f = ""] = raw.replace(/^[-+]/, "").split(".");
+    const n = BigInt(w || "0") * SCALE + BigInt((f + "00000000").slice(0, 8));
+    total += negative ? -n : n;
+  }
+  const negative = total < 0n;
+  const abs = negative ? -total : total;
+  return `${negative ? "-" : ""}${abs / SCALE}.${(abs % SCALE).toString().padStart(8, "0")}`;
+}

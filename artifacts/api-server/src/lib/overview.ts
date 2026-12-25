@@ -91,6 +91,8 @@ export async function buildOverview(userId: string, wallets: Wallet[]) {
   const refundsToPlace: Row[] = [];
   for (const row of monthRows) {
     if (!counts(row)) continue;
+    // Moving money into or out of HiveSave is the user's own money changing place.
+    if (row.type === "SAVINGS_DEPOSIT" || row.type === "SAVINGS_WITHDRAWAL") continue;
     const amount = units(row.amount);
     if (row.type === "REFUND") {
       moneyIn += amount;
@@ -192,7 +194,15 @@ export async function buildOverview(userId: string, wallets: Wallet[]) {
       inArray(merchantDepositsTable.status, ["REQUESTED", "INSTRUCTIONS_SENT", "PAID"]),
     ));
 
+  // HiveSave: money the user has put aside. Plans only exist in USD.
+  const { rows: savingsRows } = await db.execute(sql`
+    select coalesce(sum(balance), 0)::text as balance, count(*)::int as plans,
+           coalesce(sum(interest_earned), 0)::text as interest
+    from savings_plans where user_id = ${userId} and status = 'ACTIVE'`);
+  const savingsRow = savingsRows[0] as { balance: string; plans: number; interest: string };
+
   return {
+    savings: { balance: savingsRow.balance, activePlans: savingsRow.plans, interestEarned: savingsRow.interest },
     usdAccounting: usd,
     currency: primaryCurrency,
     balance,

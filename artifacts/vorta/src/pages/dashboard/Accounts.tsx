@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "wouter";
-import { ArrowLeft, MoreHorizontal, Clock } from "lucide-react";
+import { ArrowLeft, DotsThree, Clock } from "@phosphor-icons/react";
 import {
   useGetDashboardSummary,
   useGetMe,
@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatAmount, CURRENCY_NAMES, splitAmount } from "@/lib/money";
 import { openMoreMenu } from "@/components/layout/FloatingActionMenu";
 import {
-  AvailableBalanceCard, QuickActions, ACCOUNT_ACTIONS, SectionHeader, TxList, SpendInsight,
+  AvailableBalanceCard, ActionRow, ACCOUNT_ACTIONS, SectionHeader, TxList, SpendInsight,
   useHiddenBalance, accountName, surface,
 } from "@/components/home/HomeParts";
 import { cn } from "@/lib/utils";
@@ -57,10 +57,10 @@ export default function Accounts() {
   const pendingCredit = !splitAmount(account.lockedBalance, currency).isZero;
 
   return (
-    <div className="page-enter max-w-2xl mx-auto space-y-6">
-      <header className="grid grid-cols-[40px_1fr_40px] items-center">
+    <div className="page-enter mx-auto w-full max-w-[1160px] flex flex-col gap-8">
+      <header className="grid grid-cols-[40px_1fr_40px] items-center lg:max-w-none">
         <Link href="/dashboard" aria-label="Back to home" className="w-10 h-10 -ml-2 flex items-center justify-center text-foreground hover:text-primary">
-          <ArrowLeft className="w-6 h-6" strokeWidth={1.8} />
+          <ArrowLeft size={24} />
         </Link>
         <div className="text-center min-w-0">
           <h1 className="text-[19px] font-semibold tracking-[-0.02em] text-foreground truncate">{accountName(currency, isPrimary)}</h1>
@@ -70,7 +70,7 @@ export default function Accounts() {
         </div>
         <button type="button" onClick={openMoreMenu} aria-label="More options"
           className="w-10 h-10 -mr-2 justify-self-end flex items-center justify-center text-foreground hover:text-primary">
-          <MoreHorizontal className="w-6 h-6" strokeWidth={1.8} />
+          <DotsThree size={26} weight="bold" />
         </button>
       </header>
 
@@ -88,6 +88,8 @@ export default function Accounts() {
         </div>
       )}
 
+      <div className="grid gap-y-8 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-x-12">
+      <div className="flex flex-col gap-8 min-w-0">
       <AvailableBalanceCard value={account.balance} currency={currency} hidden={hidden} onToggle={toggleHidden}>
         {(pendingCredit || (isPrimary && (overview.pending.depositsInReview > 0 || !splitAmount(overview.held.total, currency).isZero))) && (
           <div className="flex flex-wrap gap-2 pt-1">
@@ -102,7 +104,7 @@ export default function Accounts() {
         )}
       </AvailableBalanceCard>
 
-      <QuickActions actions={ACCOUNT_ACTIONS} />
+      <ActionRow actions={ACCOUNT_ACTIONS} />
 
       {isPrimary && overview.held.items.length > 0 && (
         <div className={cn(surface, "p-5 space-y-3")}>
@@ -116,12 +118,17 @@ export default function Accounts() {
         </div>
       )}
 
-      <div className="space-y-3.5">
-        <SectionHeader title="Recent Transactions" href={`/transactions`} />
-        <TxList transactions={txs?.transactions ?? []} hidden={hidden} />
+      {isPrimary && <div className="hidden lg:block"><SpendInsight overview={overview} hidden={hidden} /></div>}
       </div>
 
-      {isPrimary && <SpendInsight overview={overview} hidden={hidden} />}
+      <div className="flex flex-col gap-8 min-w-0">
+        <section>
+          <SectionHeader title="Recent Transactions" href={`/transactions`} />
+          <TxList transactions={txs?.transactions ?? []} hidden={hidden} />
+        </section>
+        {isPrimary && <div className="lg:hidden"><SpendInsight overview={overview} hidden={hidden} /></div>}
+      </div>
+      </div>
     </div>
   );
 }
@@ -129,7 +136,7 @@ export default function Accounts() {
 function Chip({ children }: { children: React.ReactNode }) {
   return (
     <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] px-3 py-1 text-[12.5px] text-muted-foreground">
-      <Clock className="w-3.5 h-3.5 text-primary" /> {children}
+      <Clock size={14} weight="duotone" className="text-primary" /> {children}
     </span>
   );
 }

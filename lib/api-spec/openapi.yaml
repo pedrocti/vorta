@@ -8,6 +8,10 @@ servers:
   - url: /api
     description: Base API path
 tags:
+  - name: savings
+    description: HiveSave
+  - name: admin-savings
+    description: HiveSave administration
   - name: admin-balance-migration
     description: Moving legacy balances into USD
   - name: health
@@ -168,6 +172,245 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MerchantDeposit'
+  /savings:
+    get:
+      operationId: getSavings
+      tags: [savings]
+      summary: HiveSave settings, the user's plans and totals
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavingsOverview'
+    post:
+      operationId: createSavingsPlan
+      tags: [savings]
+      summary: Create a savings plan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSavingsPlanRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavingsPlan'
+        '409':
+          description: Not allowed right now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /savings/{id}:
+    get:
+      operationId: getSavingsPlan
+      tags: [savings]
+      summary: One savings plan with its history
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavingsPlanDetail'
+  /savings/{id}/deposit:
+    post:
+      operationId: depositToSavingsPlan
+      tags: [savings]
+      summary: Move money from the main balance into a plan
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SavingsAmountRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavingsPlan'
+        '409':
+          description: Not allowed right now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /savings/{id}/withdraw:
+    post:
+      operationId: withdrawFromSavingsPlan
+      tags: [savings]
+      summary: Move money from a Flex plan to the main balance
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SavingsAmountRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavingsPlan'
+        '409':
+          description: Not allowed right now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /savings/{id}/break:
+    post:
+      operationId: breakSavingsLock
+      tags: [savings]
+      summary: End a Lock early; the penalty is kept
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BreakSavingsLockRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavingsPlan'
+        '409':
+          description: Not allowed right now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /savings/{id}/close:
+    post:
+      operationId: closeSavingsPlan
+      tags: [savings]
+      summary: Close a Flex plan, returning its balance
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavingsPlan'
+        '409':
+          description: Not allowed right now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /savings/{id}/autosave:
+    put:
+      operationId: updateSavingsAutosave
+      tags: [savings]
+      summary: Set or stop automatic saving
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SavingsAutosaveRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavingsPlan'
+        '409':
+          description: Not allowed right now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/savings:
+    get:
+      operationId: adminGetSavings
+      tags: [admin-savings]
+      summary: HiveSave settings, totals and recent plans
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminSavingsOverview'
+  /admin/savings/settings:
+    put:
+      operationId: adminUpdateSavingsSettings
+      tags: [admin-savings]
+      summary: Update HiveSave rates, penalty and limits
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SavingsSettingsInput'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OkResponse'
+  /admin/savings/run-jobs:
+    post:
+      operationId: adminRunSavingsJobs
+      tags: [admin-savings]
+      summary: Run interest, maturity and auto-save now (super admin)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavingsJobsResult'
   /admin/balance-migration:
     get:
       operationId: adminGetBalanceMigration
@@ -4006,6 +4249,190 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/BalanceMigrationRunItem'
+    SavingsPublicSettings:
+      type: object
+      required: [enabled, flexibleApr, lockedApr, earlyBreakPenaltyPct, minLockDays, maxLockDays]
+      properties:
+        enabled: {type: boolean}
+        flexibleApr: {type: string}
+        lockedApr: {type: string}
+        earlyBreakPenaltyPct: {type: string}
+        minLockDays: {type: integer}
+        maxLockDays: {type: integer}
+    SavingsAutosave:
+      type: object
+      required: [active]
+      properties:
+        active: {type: boolean}
+        amount: {type: string, nullable: true}
+        frequency: {type: string, nullable: true, enum: [DAILY, WEEKLY, MONTHLY, null]}
+        nextAt: {type: string, format: date-time, nullable: true}
+        endsAt: {type: string, format: date-time, nullable: true}
+    SavingsBreakQuote:
+      type: object
+      required: [penalty, payout]
+      properties:
+        penalty: {type: string}
+        payout: {type: string}
+    SavingsPlan:
+      type: object
+      required: [id, name, kind, status, balance, interestEarned, apr, autosave, createdAt]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        kind: {type: string, enum: [FLEX, LOCK]}
+        status: {type: string, enum: [ACTIVE, MATURED, BROKEN, CLOSED]}
+        balance: {type: string}
+        interestEarned: {type: string}
+        targetAmount: {type: string, nullable: true}
+        apr: {type: string}
+        penaltyPct: {type: string, nullable: true}
+        maturesAt: {type: string, format: date-time, nullable: true}
+        breakQuote:
+          allOf:
+            - $ref: '#/components/schemas/SavingsBreakQuote'
+          nullable: true
+        autosave:
+          $ref: '#/components/schemas/SavingsAutosave'
+        endedAt: {type: string, format: date-time, nullable: true}
+        createdAt: {type: string, format: date-time}
+    SavingsEntry:
+      type: object
+      required: [id, type, amount, balanceAfter, createdAt]
+      properties:
+        id: {type: string}
+        type: {type: string, enum: [DEPOSIT, AUTO_DEPOSIT, AUTO_SKIPPED, INTEREST, WITHDRAWAL, PENALTY]}
+        amount: {type: string}
+        balanceAfter: {type: string}
+        note: {type: string, nullable: true}
+        createdAt: {type: string, format: date-time}
+    SavingsPlanDetail:
+      allOf:
+        - $ref: '#/components/schemas/SavingsPlan'
+        - type: object
+          required: [entries]
+          properties:
+            entries:
+              type: array
+              items:
+                $ref: '#/components/schemas/SavingsEntry'
+    SavingsOverview:
+      type: object
+      required: [settings, usdAccounting, plans, totals]
+      properties:
+        settings:
+          $ref: '#/components/schemas/SavingsPublicSettings'
+        usdAccounting: {type: boolean}
+        plans:
+          type: array
+          items:
+            $ref: '#/components/schemas/SavingsPlan'
+        totals:
+          type: object
+          required: [balance, interestEarned, activePlans]
+          properties:
+            balance: {type: string}
+            interestEarned: {type: string}
+            activePlans: {type: integer}
+    SavingsAutosaveInput:
+      type: object
+      required: [amount, frequency]
+      properties:
+        amount: {type: string}
+        frequency: {type: string, enum: [DAILY, WEEKLY, MONTHLY]}
+        endsAt: {type: string, format: date-time, nullable: true}
+    CreateSavingsPlanRequest:
+      type: object
+      required: [name, kind]
+      properties:
+        name: {type: string}
+        kind: {type: string, enum: [FLEX, LOCK]}
+        targetAmount: {type: string, nullable: true}
+        lockDays: {type: integer, nullable: true}
+        initialDeposit: {type: string, nullable: true}
+        autosave:
+          allOf:
+            - $ref: '#/components/schemas/SavingsAutosaveInput'
+          nullable: true
+    SavingsAmountRequest:
+      type: object
+      required: [amount]
+      properties:
+        amount: {type: string}
+    BreakSavingsLockRequest:
+      type: object
+      properties:
+        expectedPenalty: {type: string}
+    SavingsAutosaveRequest:
+      type: object
+      properties:
+        active: {type: boolean}
+        amount: {type: string}
+        frequency: {type: string, enum: [DAILY, WEEKLY, MONTHLY]}
+        endsAt: {type: string, format: date-time, nullable: true}
+    SavingsSettingsInput:
+      type: object
+      required: [enabled, flexibleApr, lockedApr, earlyBreakPenaltyPct, minLockDays, maxLockDays]
+      properties:
+        enabled: {type: boolean}
+        flexibleApr: {type: string}
+        lockedApr: {type: string}
+        earlyBreakPenaltyPct: {type: string}
+        minLockDays: {type: integer}
+        maxLockDays: {type: integer}
+    OkResponse:
+      type: object
+      required: [ok]
+      properties:
+        ok: {type: boolean}
+    SavingsJobsResult:
+      type: object
+      required: [matured, accrued, autosaved]
+      properties:
+        matured: {type: integer}
+        accrued: {type: integer}
+        autosaved: {type: integer}
+    AdminSavingsPlanRow:
+      type: object
+      required: [id, name, kind, status, balance, interestEarned, autosaveActive, createdAt, email]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        kind: {type: string}
+        status: {type: string}
+        balance: {type: string}
+        interestEarned: {type: string}
+        maturesAt: {type: string, format: date-time, nullable: true}
+        autosaveActive: {type: boolean}
+        createdAt: {type: string, format: date-time}
+        email: {type: string}
+    AdminSavingsOverview:
+      type: object
+      required: [usdAccounting, settings, stats, plans]
+      properties:
+        usdAccounting: {type: boolean}
+        settings:
+          allOf:
+            - $ref: '#/components/schemas/SavingsSettingsInput'
+            - type: object
+              required: [updatedAt]
+              properties:
+                updatedAt: {type: string, format: date-time}
+        stats:
+          type: object
+          required: [activePlans, activeLocks, savers, totalBalance, interestPaid, penaltiesKept, autosaving]
+          properties:
+            activePlans: {type: integer}
+            activeLocks: {type: integer}
+            savers: {type: integer}
+            totalBalance: {type: string}
+            interestPaid: {type: string}
+            penaltiesKept: {type: string}
+            autosaving: {type: integer}
+        plans:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminSavingsPlanRow'
     ErrorResponse:
       type: object
       required: [error]
@@ -4206,8 +4633,18 @@ components:
 
     DashboardOverview:
       type: object
-      required: [usdAccounting, currency, balance, lockedBalance, accounts, month, pending, held, spend]
+      required: [usdAccounting, currency, balance, lockedBalance, accounts, month, pending, held, spend, savings]
       properties:
+        savings:
+          type: object
+          required: [balance, activePlans, interestEarned]
+          properties:
+            balance:
+              type: string
+            activePlans:
+              type: integer
+            interestEarned:
+              type: string
         usdAccounting: {type: boolean}
         currency:
           type: string

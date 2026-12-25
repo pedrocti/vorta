@@ -36,6 +36,13 @@
       "when": 1798161090914,
       "tag": "0004_add_balance_migrations",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798163390326,
+      "tag": "0005_add_hivesave",
+      "breakpoints": true
     }
   ]
 }

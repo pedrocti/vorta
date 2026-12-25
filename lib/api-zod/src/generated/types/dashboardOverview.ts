@@ -9,9 +9,11 @@ import type { DashboardOverviewAccountsItem } from './dashboardOverviewAccountsI
 import type { DashboardOverviewHeld } from './dashboardOverviewHeld';
 import type { DashboardOverviewMonth } from './dashboardOverviewMonth';
 import type { DashboardOverviewPending } from './dashboardOverviewPending';
+import type { DashboardOverviewSavings } from './dashboardOverviewSavings';
 import type { DashboardOverviewSpend } from './dashboardOverviewSpend';
 
 export interface DashboardOverview {
+  savings: DashboardOverviewSavings;
   usdAccounting: boolean;
   /** The primary account's currency; USD once USD accounting is on, USDT until then */
   currency: string;

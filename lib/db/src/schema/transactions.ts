@@ -20,6 +20,8 @@ export const transactionTypeEnum = pgEnum("transaction_type", [
   "REFUND",
   "BILL_PAYMENT",
   "CONVERSION",
+  "SAVINGS_DEPOSIT",
+  "SAVINGS_WITHDRAWAL",
 ]);
 
 export const transactionStatusEnum = pgEnum("transaction_status", [
