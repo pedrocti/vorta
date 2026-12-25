@@ -744,3 +744,9 @@ html{scroll-padding-top:90px}
  .h1-rotator>span{transition:transform .7s cubic-bezier(.2,.75,.2,1),opacity .5s ease!important}
  .live-dot{animation:livePulse 2s infinite!important}
 }
+
+/* VH mark replaces the old CSS hexagon and wordmark. */
+.brand-mark{display:block;width:38px;height:auto;flex:none}
+.brand-mark.sm{display:inline-block;width:16px;vertical-align:-3px}
+.footer .brand-mark{width:34px}
+@media(max-width:580px){.brand-mark{width:34px}}
