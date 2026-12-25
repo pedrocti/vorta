@@ -2,7 +2,7 @@ import { Link, useLocation } from "wouter";
 import { VortaLogo } from "@/components/shared/VortaLogo";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
 import {   Home, ArrowRightLeft, UserCircle, FileCheck, LogOut, Loader2, Sparkles, ArrowUpRight , MessageCircle, TrendingUp, Send, CreditCard,
-  ShieldCheck, Wallet, ArrowDownLeft, Receipt, PiggyBank } from "lucide-react";
+  ShieldCheck, Wallet, ArrowDownLeft, Receipt, PiggyBank, Globe } from "lucide-react";
 import { useGetMe, useLogout } from "@workspace/api-client-react";
 import { clearToken } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
@@ -99,6 +99,23 @@ export function AppSidebar() {
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+        <SidebarGroup>
+          <SidebarGroupLabel className="text-[10px] uppercase tracking-[0.1em] text-muted-foreground/80 font-medium px-3 mb-1">
+            Website
+          </SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild tooltip="Back to homepage">
+                  <a href="/index.html">
+                    <Globe strokeWidth={1.75} />
+                    <span>Back to homepage</span>
+                  </a>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>

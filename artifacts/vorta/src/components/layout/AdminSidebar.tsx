@@ -4,7 +4,7 @@ import { ThemeToggle } from "@/components/shared/ThemeToggle";
 import { LayoutDashboard, Users, FileCheck, ArrowRightLeft, ScrollText, LogOut, Loader2, Inbox, Wallet, Mail , MessageCircle, BookOpen, Send,
   Percent,
   Clock,
-  CreditCard, Store, Coins, PiggyBank } from "lucide-react";
+  CreditCard, Store, Coins, PiggyBank, Globe } from "lucide-react";
 import { useGetMe, useLogout } from "@workspace/api-client-react";
 import { clearToken } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
@@ -122,6 +122,17 @@ export function AdminSidebar() {
                   })}
                 </div>
               ))}
+              <div className="mb-2">
+                <div className="px-2 pt-2 pb-1 text-[9.5px] uppercase tracking-[0.15em] font-semibold text-muted-foreground/70">Website</div>
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild>
+                    <a href="/index.html">
+                      <Globe className="w-4 h-4" strokeWidth={1.75} />
+                      <span>Back to homepage</span>
+                    </a>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </div>
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>

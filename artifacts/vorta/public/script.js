@@ -117,3 +117,14 @@ if(trackedHero&&beeField){
  },{threshold:0}).observe(trackedHero);
  sync();
 }
+// Signed in? Offer the way back to the dashboard instead of "Log in" / "Open an account".
+(()=>{
+ let token;try{token=localStorage.getItem('vorta_token')}catch{}
+ if(!token)return;
+ let payload;try{payload=JSON.parse(atob(token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))}catch{return}
+ if(payload.exp&&payload.exp*1000<Date.now())return;
+ const home=['ADMIN','SUPER_ADMIN'].includes(payload.role)?'/admin':'/dashboard';
+ document.querySelectorAll('a[href="login.html"]').forEach(a=>a.remove());
+ document.querySelectorAll('.nav-cta, .mobile-nav a[href="open-account.html"]').forEach(a=>{a.href=home;a.textContent='Go to dashboard'});
+ document.querySelectorAll('a[href="open-account.html"]').forEach(a=>{a.href=home});
+})();
