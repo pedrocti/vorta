@@ -211,6 +211,80 @@ export interface Wallet {
   updatedAt?: string;
 }
 
+export type DashboardOverviewAccountsItem = {
+  walletId: string;
+  currency: string;
+  balance: string;
+  lockedBalance: string;
+  isPrimary: boolean;
+};
+
+export type DashboardOverviewMonth = {
+  moneyIn: string;
+  moneyOut: string;
+  net: string;
+};
+
+export type DashboardOverviewPending = {
+  creditsAmount: string;
+  depositsInReview: number;
+};
+
+export type DashboardOverviewHeldItemsItemKind = typeof DashboardOverviewHeldItemsItemKind[keyof typeof DashboardOverviewHeldItemsItemKind];
+
+
+export const DashboardOverviewHeldItemsItemKind = {
+  WITHDRAWAL: 'WITHDRAWAL',
+  TRANSFER: 'TRANSFER',
+  CONCIERGE: 'CONCIERGE',
+} as const;
+
+export type DashboardOverviewHeldItemsItem = {
+  kind: DashboardOverviewHeldItemsItemKind;
+  id: string;
+  label: string;
+  amount: string;
+};
+
+export type DashboardOverviewHeld = {
+  total: string;
+  items: DashboardOverviewHeldItemsItem[];
+};
+
+export type DashboardOverviewSpendCategoriesItemKey = typeof DashboardOverviewSpendCategoriesItemKey[keyof typeof DashboardOverviewSpendCategoriesItemKey];
+
+
+export const DashboardOverviewSpendCategoriesItemKey = {
+  bills: 'bills',
+  concierge: 'concierge',
+  transfers: 'transfers',
+  other: 'other',
+} as const;
+
+export type DashboardOverviewSpendCategoriesItem = {
+  key: DashboardOverviewSpendCategoriesItemKey;
+  label: string;
+  amount: string;
+};
+
+export type DashboardOverviewSpend = {
+  total: string;
+  categories: DashboardOverviewSpendCategoriesItem[];
+};
+
+export interface DashboardOverview {
+  usdAccounting: boolean;
+  /** The primary account's currency; USD once USD accounting is on, USDT until then */
+  currency: string;
+  balance: string;
+  lockedBalance: string;
+  accounts: DashboardOverviewAccountsItem[];
+  month: DashboardOverviewMonth;
+  pending: DashboardOverviewPending;
+  held: DashboardOverviewHeld;
+  spend: DashboardOverviewSpend;
+}
+
 export type TransactionType = typeof TransactionType[keyof typeof TransactionType];
 
 
@@ -271,6 +345,7 @@ export interface Transaction {
 }
 
 export interface DashboardSummary {
+  overview?: DashboardOverview;
   wallets: Wallet[];
   recentTransactions: Transaction[];
   pendingTransactions?: Transaction[];

@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -45,6 +45,15 @@ export default function TransferWizard() {
   const createMut = useCreateTransfer();
 
   const wallets = summary?.wallets ?? [];
+  // With one account (always, once Vorta is USD-only) there is nothing to pick:
+  // the transfer starts at the amount.
+  const fundedWallets = wallets.filter((w) => parseFloat(w.balance) > 0);
+  const singleAccount = summary?.overview
+    ? summary.overview.usdAccounting || fundedWallets.length <= 1
+    : false;
+  const onlyCurrency = summary?.overview?.usdAccounting
+    ? "USD"
+    : (fundedWallets[0]?.currency ?? summary?.overview?.currency ?? "");
 
   const [step, setStep] = useState(0);
   const [sourceCurrency, setSourceCurrency] = useState<string>("");
@@ -83,8 +92,15 @@ export default function TransferWizard() {
     return true;
   }, [step, sourceCurrency, sourceBalance, amountNum, destType, recipientUsername, cryptoAddress, cryptoNetwork, bankName, accountNumber, routingOrSwift, iban, beneficiaryName, onlineProvider, onlineIdentifier]);
 
+  useEffect(() => {
+    if (singleAccount && step === 0 && !sourceCurrency && onlyCurrency) {
+      setSourceCurrency(onlyCurrency);
+      setStep(1);
+    }
+  }, [singleAccount, step, sourceCurrency, onlyCurrency]);
+
   const goBack = () => {
-    if (step === 0) setLocation("/dashboard");
+    if (step === 0 || (singleAccount && step === 1)) setLocation("/dashboard");
     else setStep(step - 1);
   };
 

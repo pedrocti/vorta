@@ -13,6 +13,8 @@ import ForgotPassword from "@/pages/auth/ForgotPassword";
 import Verify2FA from "@/pages/auth/Verify2FA";
 
 import Dashboard from "@/pages/dashboard/Dashboard";
+import Accounts from "@/pages/dashboard/Accounts";
+import Bills from "@/pages/dashboard/Bills";
 import Transactions from "@/pages/dashboard/Transactions";
 import Profile from "@/pages/dashboard/Profile";
 import Kyc from "@/pages/dashboard/Kyc";
@@ -81,6 +83,12 @@ function Router() {
 
       <Route path="/dashboard">
         <DashboardLayout><Dashboard /></DashboardLayout>
+      </Route>
+      <Route path="/accounts">
+        <DashboardLayout><Accounts /></DashboardLayout>
+      </Route>
+      <Route path="/bills">
+        <DashboardLayout><Bills /></DashboardLayout>
       </Route>
       <Route path="/transactions">
         <DashboardLayout><Transactions /></DashboardLayout>

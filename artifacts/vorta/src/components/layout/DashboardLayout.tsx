@@ -28,9 +28,9 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
     <SidebarProvider>
       <div className="min-h-[100dvh] bg-background text-foreground flex w-full selection:bg-primary/30">
         <AppSidebar />
-        <main className="flex-1 flex flex-col min-w-0 overflow-hidden relative pb-20 md:pb-0">
+        <main className="flex-1 flex flex-col min-w-0 overflow-hidden relative pb-[92px] md:pb-0">
           <MobileHeader />
-          <div className="flex-1 overflow-y-auto p-4 md:p-8 lg:p-10">
+          <div className="flex-1 overflow-y-auto px-4 pt-2 pb-6 md:p-8 lg:p-10">
             <div className="max-w-6xl mx-auto w-full">
               <ErrorBoundary>
                 {children}

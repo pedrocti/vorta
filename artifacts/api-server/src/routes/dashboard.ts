@@ -4,6 +4,7 @@ import { walletsTable, transactionsTable } from "@workspace/db";
 import { eq, desc, and } from "drizzle-orm";
 import { requireAuth } from "../middlewares/requireAuth";
 import { mapWallet, mapTransaction } from "./wallets";
+import { buildOverview } from "../lib/overview";
 
 const router = Router();
 
@@ -19,7 +20,7 @@ router.get("/summary", requireAuth, async (req, res) => {
     .from(transactionsTable)
     .where(eq(transactionsTable.userId, req.user!.userId))
     .orderBy(desc(transactionsTable.createdAt))
-    .limit(5);
+    .limit(8);
 
   const pendingTransactions = await db
     .select()
@@ -37,6 +38,7 @@ router.get("/summary", requireAuth, async (req, res) => {
     pendingTransactions: pendingTransactions.map(mapTransaction),
     totalBalanceUsdt,
     totalLockedUsdt,
+    overview: await buildOverview(req.user!.userId, wallets),
   });
 });
 
