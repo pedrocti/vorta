@@ -16,6 +16,21 @@ const app: Express = express();
 const hops = Number(process.env["TRUST_PROXY"] ?? 1);
 app.set("trust proxy", Number.isInteger(hops) && hops >= 0 ? hops : 1);
 
+// Always HTTPS. Railway's proxy says how the visitor connected in X-Forwarded-Proto:
+// plain-HTTP visits are sent to the same address on https, and secure responses tell
+// the browser to use HTTPS for this site from now on (HSTS), so the "Not secure"
+// warning doesn't come back. Requests without the header (Railway's health checks,
+// local runs) are left alone.
+app.use((req, res, next) => {
+  const proto = String(req.headers["x-forwarded-proto"] ?? "").split(",")[0]!.trim();
+  if (proto === "http" && req.headers.host) {
+    res.redirect(301, `https://${req.headers.host}${req.originalUrl}`);
+    return;
+  }
+  if (proto === "https") res.setHeader("Strict-Transport-Security", "max-age=15552000");
+  next();
+});
+
 app.use(
   pinoHttp({
     logger,
