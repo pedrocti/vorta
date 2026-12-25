@@ -28,10 +28,14 @@ import type {
   AdminListConciergeRequestsParams,
   AdminListKycProfileQueueParams,
   AdminListMerchantDepositsParams,
+  AdminListSupportTicketsParams,
   AdminListTransfersParams,
   AdminMerchantDeposit,
   AdminSavingsOverview,
   AdminStats,
+  AdminSupportQueue,
+  AdminSupportReplyRequest,
+  AdminSupportTicketDetail,
   AdminTransactionList,
   AdminUserDetail,
   AdminUserList,
@@ -77,6 +81,7 @@ import type {
   CreateDepositWalletInput,
   CreateMerchantDepositInput,
   CreateSavingsPlanRequest,
+  CreateSupportTicketRequest,
   CreateWithdrawalInput,
   CreateWithdrawalResponse,
   DashboardSummary,
@@ -131,6 +136,10 @@ import type {
   SmtpSettingsInput,
   SubmitKycDocumentBody,
   SuccessResponse,
+  SupportReplyRequest,
+  SupportStatusRequest,
+  SupportTicket,
+  SupportTicketDetail,
   SuspendUserInput,
   TestSmtpInput,
   TestSmtpResult,
@@ -761,6 +770,678 @@ export const useCancelMerchantDeposit = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getCancelMerchantDepositMutationOptions(options));
+    }
+
+export const getListMySupportTicketsUrl = () => {
+
+
+
+
+  return `/api/support/tickets`
+}
+
+/**
+ * @summary My support tickets
+ */
+export const listMySupportTickets = async ( options?: RequestInit): Promise<SupportTicket[]> => {
+
+  return customFetch<SupportTicket[]>(getListMySupportTicketsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListMySupportTicketsQueryKey = () => {
+    return [
+    `/api/support/tickets`
+    ] as const;
+    }
+
+
+export const getListMySupportTicketsQueryOptions = <TData = Awaited<ReturnType<typeof listMySupportTickets>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listMySupportTickets>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListMySupportTicketsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMySupportTickets>>> = ({ signal }) => listMySupportTickets({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMySupportTickets>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListMySupportTicketsQueryResult = NonNullable<Awaited<ReturnType<typeof listMySupportTickets>>>
+export type ListMySupportTicketsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary My support tickets
+ */
+
+export function useListMySupportTickets<TData = Awaited<ReturnType<typeof listMySupportTickets>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listMySupportTickets>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListMySupportTicketsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getCreateSupportTicketUrl = () => {
+
+
+
+
+  return `/api/support/tickets`
+}
+
+/**
+ * @summary Open a support ticket
+ */
+export const createSupportTicket = async (createSupportTicketRequest: CreateSupportTicketRequest, options?: RequestInit): Promise<SupportTicketDetail> => {
+
+  return customFetch<SupportTicketDetail>(getCreateSupportTicketUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      createSupportTicketRequest,)
+  }
+);}
+
+
+
+
+export const getCreateSupportTicketMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSupportTicket>>, TError,{data: BodyType<CreateSupportTicketRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createSupportTicket>>, TError,{data: BodyType<CreateSupportTicketRequest>}, TContext> => {
+
+const mutationKey = ['createSupportTicket'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createSupportTicket>>, {data: BodyType<CreateSupportTicketRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createSupportTicket(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateSupportTicketMutationResult = NonNullable<Awaited<ReturnType<typeof createSupportTicket>>>
+    export type CreateSupportTicketMutationBody = BodyType<CreateSupportTicketRequest>
+    export type CreateSupportTicketMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Open a support ticket
+ */
+export const useCreateSupportTicket = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSupportTicket>>, TError,{data: BodyType<CreateSupportTicketRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createSupportTicket>>,
+        TError,
+        {data: BodyType<CreateSupportTicketRequest>},
+        TContext
+      > => {
+      return useMutation(getCreateSupportTicketMutationOptions(options));
+    }
+
+export const getGetMySupportTicketUrl = (id: string,) => {
+
+
+
+
+  return `/api/support/tickets/${id}`
+}
+
+/**
+ * @summary One of my tickets with its messages
+ */
+export const getMySupportTicket = async (id: string, options?: RequestInit): Promise<SupportTicketDetail> => {
+
+  return customFetch<SupportTicketDetail>(getGetMySupportTicketUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMySupportTicketQueryKey = (id: string,) => {
+    return [
+    `/api/support/tickets/${id}`
+    ] as const;
+    }
+
+
+export const getGetMySupportTicketQueryOptions = <TData = Awaited<ReturnType<typeof getMySupportTicket>>, TError = ErrorType<unknown>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMySupportTicket>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMySupportTicketQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMySupportTicket>>> = ({ signal }) => getMySupportTicket(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMySupportTicket>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetMySupportTicketQueryResult = NonNullable<Awaited<ReturnType<typeof getMySupportTicket>>>
+export type GetMySupportTicketQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary One of my tickets with its messages
+ */
+
+export function useGetMySupportTicket<TData = Awaited<ReturnType<typeof getMySupportTicket>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMySupportTicket>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetMySupportTicketQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getReplyToMySupportTicketUrl = (id: string,) => {
+
+
+
+
+  return `/api/support/tickets/${id}/messages`
+}
+
+/**
+ * @summary Reply to my ticket
+ */
+export const replyToMySupportTicket = async (id: string,
+    supportReplyRequest: SupportReplyRequest, options?: RequestInit): Promise<SupportTicketDetail> => {
+
+  return customFetch<SupportTicketDetail>(getReplyToMySupportTicketUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      supportReplyRequest,)
+  }
+);}
+
+
+
+
+export const getReplyToMySupportTicketMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof replyToMySupportTicket>>, TError,{id: string;data: BodyType<SupportReplyRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof replyToMySupportTicket>>, TError,{id: string;data: BodyType<SupportReplyRequest>}, TContext> => {
+
+const mutationKey = ['replyToMySupportTicket'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof replyToMySupportTicket>>, {id: string;data: BodyType<SupportReplyRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  replyToMySupportTicket(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReplyToMySupportTicketMutationResult = NonNullable<Awaited<ReturnType<typeof replyToMySupportTicket>>>
+    export type ReplyToMySupportTicketMutationBody = BodyType<SupportReplyRequest>
+    export type ReplyToMySupportTicketMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Reply to my ticket
+ */
+export const useReplyToMySupportTicket = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof replyToMySupportTicket>>, TError,{id: string;data: BodyType<SupportReplyRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof replyToMySupportTicket>>,
+        TError,
+        {id: string;data: BodyType<SupportReplyRequest>},
+        TContext
+      > => {
+      return useMutation(getReplyToMySupportTicketMutationOptions(options));
+    }
+
+export const getCloseMySupportTicketUrl = (id: string,) => {
+
+
+
+
+  return `/api/support/tickets/${id}/close`
+}
+
+/**
+ * @summary Close my ticket
+ */
+export const closeMySupportTicket = async (id: string, options?: RequestInit): Promise<SupportTicketDetail> => {
+
+  return customFetch<SupportTicketDetail>(getCloseMySupportTicketUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getCloseMySupportTicketMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof closeMySupportTicket>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof closeMySupportTicket>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['closeMySupportTicket'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof closeMySupportTicket>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  closeMySupportTicket(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CloseMySupportTicketMutationResult = NonNullable<Awaited<ReturnType<typeof closeMySupportTicket>>>
+
+    export type CloseMySupportTicketMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Close my ticket
+ */
+export const useCloseMySupportTicket = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof closeMySupportTicket>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof closeMySupportTicket>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getCloseMySupportTicketMutationOptions(options));
+    }
+
+export const getAdminListSupportTicketsUrl = (params?: AdminListSupportTicketsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/support/tickets?${stringifiedParams}` : `/api/admin/support/tickets`
+}
+
+/**
+ * @summary Support queue
+ */
+export const adminListSupportTickets = async (params?: AdminListSupportTicketsParams, options?: RequestInit): Promise<AdminSupportQueue> => {
+
+  return customFetch<AdminSupportQueue>(getAdminListSupportTicketsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAdminListSupportTicketsQueryKey = (params?: AdminListSupportTicketsParams,) => {
+    return [
+    `/api/admin/support/tickets`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getAdminListSupportTicketsQueryOptions = <TData = Awaited<ReturnType<typeof adminListSupportTickets>>, TError = ErrorType<unknown>>(params?: AdminListSupportTicketsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminListSupportTickets>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAdminListSupportTicketsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof adminListSupportTickets>>> = ({ signal }) => adminListSupportTickets(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof adminListSupportTickets>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type AdminListSupportTicketsQueryResult = NonNullable<Awaited<ReturnType<typeof adminListSupportTickets>>>
+export type AdminListSupportTicketsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Support queue
+ */
+
+export function useAdminListSupportTickets<TData = Awaited<ReturnType<typeof adminListSupportTickets>>, TError = ErrorType<unknown>>(
+ params?: AdminListSupportTicketsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminListSupportTickets>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getAdminListSupportTicketsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getAdminGetSupportTicketUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/support/tickets/${id}`
+}
+
+/**
+ * @summary One ticket with messages
+ */
+export const adminGetSupportTicket = async (id: string, options?: RequestInit): Promise<AdminSupportTicketDetail> => {
+
+  return customFetch<AdminSupportTicketDetail>(getAdminGetSupportTicketUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAdminGetSupportTicketQueryKey = (id: string,) => {
+    return [
+    `/api/admin/support/tickets/${id}`
+    ] as const;
+    }
+
+
+export const getAdminGetSupportTicketQueryOptions = <TData = Awaited<ReturnType<typeof adminGetSupportTicket>>, TError = ErrorType<unknown>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminGetSupportTicket>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAdminGetSupportTicketQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof adminGetSupportTicket>>> = ({ signal }) => adminGetSupportTicket(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof adminGetSupportTicket>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type AdminGetSupportTicketQueryResult = NonNullable<Awaited<ReturnType<typeof adminGetSupportTicket>>>
+export type AdminGetSupportTicketQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary One ticket with messages
+ */
+
+export function useAdminGetSupportTicket<TData = Awaited<ReturnType<typeof adminGetSupportTicket>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminGetSupportTicket>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getAdminGetSupportTicketQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getAdminReplySupportTicketUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/support/tickets/${id}/messages`
+}
+
+/**
+ * @summary Reply as support
+ */
+export const adminReplySupportTicket = async (id: string,
+    adminSupportReplyRequest: AdminSupportReplyRequest, options?: RequestInit): Promise<AdminSupportTicketDetail> => {
+
+  return customFetch<AdminSupportTicketDetail>(getAdminReplySupportTicketUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      adminSupportReplyRequest,)
+  }
+);}
+
+
+
+
+export const getAdminReplySupportTicketMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminReplySupportTicket>>, TError,{id: string;data: BodyType<AdminSupportReplyRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminReplySupportTicket>>, TError,{id: string;data: BodyType<AdminSupportReplyRequest>}, TContext> => {
+
+const mutationKey = ['adminReplySupportTicket'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminReplySupportTicket>>, {id: string;data: BodyType<AdminSupportReplyRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  adminReplySupportTicket(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminReplySupportTicketMutationResult = NonNullable<Awaited<ReturnType<typeof adminReplySupportTicket>>>
+    export type AdminReplySupportTicketMutationBody = BodyType<AdminSupportReplyRequest>
+    export type AdminReplySupportTicketMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Reply as support
+ */
+export const useAdminReplySupportTicket = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminReplySupportTicket>>, TError,{id: string;data: BodyType<AdminSupportReplyRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminReplySupportTicket>>,
+        TError,
+        {id: string;data: BodyType<AdminSupportReplyRequest>},
+        TContext
+      > => {
+      return useMutation(getAdminReplySupportTicketMutationOptions(options));
+    }
+
+export const getAdminSetSupportTicketStatusUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/support/tickets/${id}/status`
+}
+
+/**
+ * @summary Change ticket status
+ */
+export const adminSetSupportTicketStatus = async (id: string,
+    supportStatusRequest: SupportStatusRequest, options?: RequestInit): Promise<AdminSupportTicketDetail> => {
+
+  return customFetch<AdminSupportTicketDetail>(getAdminSetSupportTicketStatusUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      supportStatusRequest,)
+  }
+);}
+
+
+
+
+export const getAdminSetSupportTicketStatusMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminSetSupportTicketStatus>>, TError,{id: string;data: BodyType<SupportStatusRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminSetSupportTicketStatus>>, TError,{id: string;data: BodyType<SupportStatusRequest>}, TContext> => {
+
+const mutationKey = ['adminSetSupportTicketStatus'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminSetSupportTicketStatus>>, {id: string;data: BodyType<SupportStatusRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  adminSetSupportTicketStatus(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminSetSupportTicketStatusMutationResult = NonNullable<Awaited<ReturnType<typeof adminSetSupportTicketStatus>>>
+    export type AdminSetSupportTicketStatusMutationBody = BodyType<SupportStatusRequest>
+    export type AdminSetSupportTicketStatusMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Change ticket status
+ */
+export const useAdminSetSupportTicketStatus = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminSetSupportTicketStatus>>, TError,{id: string;data: BodyType<SupportStatusRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminSetSupportTicketStatus>>,
+        TError,
+        {id: string;data: BodyType<SupportStatusRequest>},
+        TContext
+      > => {
+      return useMutation(getAdminSetSupportTicketStatusMutationOptions(options));
     }
 
 export const getGetSavingsUrl = () => {

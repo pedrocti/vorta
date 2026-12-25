@@ -20,6 +20,8 @@ import adminMerchantDepositsRouter from "./adminMerchantDeposits";
 import adminBalanceMigrationRouter from "./adminBalanceMigration";
 import savingsRouter from "./savings";
 import adminSavingsRouter from "./adminSavings";
+import supportRouter from "./support";
+import adminSupportRouter from "./adminSupport";
 
 const router: IRouter = Router();
 
@@ -43,6 +45,8 @@ router.use("/admin/merchant-deposits", adminMerchantDepositsRouter);
 router.use("/admin/balance-migration", adminBalanceMigrationRouter);
 router.use("/savings", savingsRouter);
 router.use("/admin/savings", adminSavingsRouter);
+router.use("/support", supportRouter);
+router.use("/admin/support", adminSupportRouter);
 router.use("/admin", adminRouter);
 
 export default router;

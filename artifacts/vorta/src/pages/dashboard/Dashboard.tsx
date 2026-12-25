@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { Link } from "wouter";
-import { ArrowRight, ShieldCheck } from "@phosphor-icons/react";
+import { ArrowRight, ShieldCheck, Lifebuoy } from "@phosphor-icons/react";
 import {
   useGetDashboardSummary,
   useGetMe,
@@ -83,6 +83,15 @@ export default function Dashboard() {
             <SectionHeader title="Services" />
             <ActionRow actions={SERVICE_ACTIONS} highlightFirst={false} size={52} framed />
           </section>
+
+          <Link href="/support" className="-mt-3 flex items-center gap-4 rounded-[22px] bg-white/[0.03] ring-1 ring-inset ring-white/[0.06] px-5 py-4 hover:bg-white/[0.05] transition-colors">
+            <Lifebuoy size={22} weight="duotone" className="text-primary shrink-0" />
+            <span className="flex-1 min-w-0">
+              <span className="block text-[14.5px] font-medium">Need help?</span>
+              <span className="block text-[12.5px] text-muted-foreground">Open a support ticket and our team will reply.</span>
+            </span>
+            <ArrowRight size={16} weight="bold" className="text-primary shrink-0" />
+          </Link>
         </div>
 
         {/* On large screens the account activity sits beside the overview. */}

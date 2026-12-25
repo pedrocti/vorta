@@ -442,6 +442,127 @@ export interface AdminSavingsOverview {
   plans: AdminSavingsPlanRow[];
 }
 
+export type SupportTicketCategory = typeof SupportTicketCategory[keyof typeof SupportTicketCategory];
+
+
+export const SupportTicketCategory = {
+  ACCOUNT: 'ACCOUNT',
+  DEPOSIT: 'DEPOSIT',
+  WITHDRAWAL: 'WITHDRAWAL',
+  TRANSFER: 'TRANSFER',
+  SAVINGS: 'SAVINGS',
+  CARD: 'CARD',
+  KYC: 'KYC',
+  OTHER: 'OTHER',
+} as const;
+
+export type SupportTicketStatus = typeof SupportTicketStatus[keyof typeof SupportTicketStatus];
+
+
+export const SupportTicketStatus = {
+  OPEN: 'OPEN',
+  PENDING_USER: 'PENDING_USER',
+  RESOLVED: 'RESOLVED',
+  CLOSED: 'CLOSED',
+} as const;
+
+export interface SupportTicket {
+  id: string;
+  reference: string;
+  category: SupportTicketCategory;
+  categoryLabel: string;
+  subject: string;
+  status: SupportTicketStatus;
+  lastMessageAt: string;
+  closedAt?: string | null;
+  createdAt: string;
+}
+
+export type SupportMessageAuthorRole = typeof SupportMessageAuthorRole[keyof typeof SupportMessageAuthorRole];
+
+
+export const SupportMessageAuthorRole = {
+  USER: 'USER',
+  ADMIN: 'ADMIN',
+  SYSTEM: 'SYSTEM',
+} as const;
+
+export interface SupportMessage {
+  id: string;
+  authorRole: SupportMessageAuthorRole;
+  authorName: string;
+  body: string;
+  createdAt: string;
+}
+
+export type SupportTicketDetail = SupportTicket & {
+  messages: SupportMessage[];
+};
+
+export interface SupportTicketUser {
+  id: string;
+  email: string;
+  name: string;
+}
+
+export type AdminSupportTicket = SupportTicket & {
+  user: SupportTicketUser;
+};
+
+export type AdminSupportTicketDetail = AdminSupportTicket & {
+  messages: SupportMessage[];
+};
+
+export type AdminSupportQueueCounts = {[key: string]: number};
+
+export interface AdminSupportQueue {
+  tickets: AdminSupportTicket[];
+  counts: AdminSupportQueueCounts;
+}
+
+export type CreateSupportTicketRequestCategory = typeof CreateSupportTicketRequestCategory[keyof typeof CreateSupportTicketRequestCategory];
+
+
+export const CreateSupportTicketRequestCategory = {
+  ACCOUNT: 'ACCOUNT',
+  DEPOSIT: 'DEPOSIT',
+  WITHDRAWAL: 'WITHDRAWAL',
+  TRANSFER: 'TRANSFER',
+  SAVINGS: 'SAVINGS',
+  CARD: 'CARD',
+  KYC: 'KYC',
+  OTHER: 'OTHER',
+} as const;
+
+export interface CreateSupportTicketRequest {
+  category: CreateSupportTicketRequestCategory;
+  subject: string;
+  message: string;
+}
+
+export interface SupportReplyRequest {
+  body: string;
+}
+
+export interface AdminSupportReplyRequest {
+  body: string;
+  resolve?: boolean;
+}
+
+export type SupportStatusRequestStatus = typeof SupportStatusRequestStatus[keyof typeof SupportStatusRequestStatus];
+
+
+export const SupportStatusRequestStatus = {
+  OPEN: 'OPEN',
+  PENDING_USER: 'PENDING_USER',
+  RESOLVED: 'RESOLVED',
+  CLOSED: 'CLOSED',
+} as const;
+
+export interface SupportStatusRequest {
+  status: SupportStatusRequestStatus;
+}
+
 export interface ErrorResponse {
   error: string;
 }
@@ -1983,6 +2104,10 @@ export interface CardDeclineRequest {
 export interface CardCloseRequest {
   reason: string;
 }
+
+export type AdminListSupportTicketsParams = {
+status?: string;
+};
 
 export type AdminListMerchantDepositsParams = {
 /**

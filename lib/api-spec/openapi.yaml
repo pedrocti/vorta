@@ -8,6 +8,10 @@ servers:
   - url: /api
     description: Base API path
 tags:
+  - name: support
+    description: Support tickets
+  - name: admin-support
+    description: Support queue
   - name: savings
     description: HiveSave
   - name: admin-savings
@@ -172,6 +176,181 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MerchantDeposit'
+  /support/tickets:
+    get:
+      operationId: listMySupportTickets
+      tags: [support]
+      summary: My support tickets
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SupportTicket'
+    post:
+      operationId: createSupportTicket
+      tags: [support]
+      summary: Open a support ticket
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSupportTicketRequest'
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupportTicketDetail'
+  /support/tickets/{id}:
+    get:
+      operationId: getMySupportTicket
+      tags: [support]
+      summary: One of my tickets with its messages
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupportTicketDetail'
+  /support/tickets/{id}/messages:
+    post:
+      operationId: replyToMySupportTicket
+      tags: [support]
+      summary: Reply to my ticket
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupportReplyRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupportTicketDetail'
+  /support/tickets/{id}/close:
+    post:
+      operationId: closeMySupportTicket
+      tags: [support]
+      summary: Close my ticket
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupportTicketDetail'
+  /admin/support/tickets:
+    get:
+      operationId: adminListSupportTickets
+      tags: [admin-support]
+      summary: Support queue
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminSupportQueue'
+  /admin/support/tickets/{id}:
+    get:
+      operationId: adminGetSupportTicket
+      tags: [admin-support]
+      summary: One ticket with messages
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminSupportTicketDetail'
+  /admin/support/tickets/{id}/messages:
+    post:
+      operationId: adminReplySupportTicket
+      tags: [admin-support]
+      summary: Reply as support
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminSupportReplyRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminSupportTicketDetail'
+  /admin/support/tickets/{id}/status:
+    post:
+      operationId: adminSetSupportTicketStatus
+      tags: [admin-support]
+      summary: Change ticket status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupportStatusRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminSupportTicketDetail'
   /savings:
     get:
       operationId: getSavings
@@ -4433,6 +4612,97 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AdminSavingsPlanRow'
+    SupportTicket:
+      type: object
+      required: [id, reference, category, categoryLabel, subject, status, lastMessageAt, createdAt]
+      properties:
+        id: {type: string}
+        reference: {type: string}
+        category: {type: string, enum: [ACCOUNT, DEPOSIT, WITHDRAWAL, TRANSFER, SAVINGS, CARD, KYC, OTHER]}
+        categoryLabel: {type: string}
+        subject: {type: string}
+        status: {type: string, enum: [OPEN, PENDING_USER, RESOLVED, CLOSED]}
+        lastMessageAt: {type: string, format: date-time}
+        closedAt: {type: string, format: date-time, nullable: true}
+        createdAt: {type: string, format: date-time}
+    SupportMessage:
+      type: object
+      required: [id, authorRole, authorName, body, createdAt]
+      properties:
+        id: {type: string}
+        authorRole: {type: string, enum: [USER, ADMIN, SYSTEM]}
+        authorName: {type: string}
+        body: {type: string}
+        createdAt: {type: string, format: date-time}
+    SupportTicketDetail:
+      allOf:
+        - $ref: '#/components/schemas/SupportTicket'
+        - type: object
+          required: [messages]
+          properties:
+            messages:
+              type: array
+              items:
+                $ref: '#/components/schemas/SupportMessage'
+    SupportTicketUser:
+      type: object
+      required: [id, email, name]
+      properties:
+        id: {type: string}
+        email: {type: string}
+        name: {type: string}
+    AdminSupportTicket:
+      allOf:
+        - $ref: '#/components/schemas/SupportTicket'
+        - type: object
+          required: [user]
+          properties:
+            user:
+              $ref: '#/components/schemas/SupportTicketUser'
+    AdminSupportTicketDetail:
+      allOf:
+        - $ref: '#/components/schemas/AdminSupportTicket'
+        - type: object
+          required: [messages]
+          properties:
+            messages:
+              type: array
+              items:
+                $ref: '#/components/schemas/SupportMessage'
+    AdminSupportQueue:
+      type: object
+      required: [tickets, counts]
+      properties:
+        tickets:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminSupportTicket'
+        counts:
+          type: object
+          additionalProperties: {type: integer}
+    CreateSupportTicketRequest:
+      type: object
+      required: [category, subject, message]
+      properties:
+        category: {type: string, enum: [ACCOUNT, DEPOSIT, WITHDRAWAL, TRANSFER, SAVINGS, CARD, KYC, OTHER]}
+        subject: {type: string}
+        message: {type: string}
+    SupportReplyRequest:
+      type: object
+      required: [body]
+      properties:
+        body: {type: string}
+    AdminSupportReplyRequest:
+      type: object
+      required: [body]
+      properties:
+        body: {type: string}
+        resolve: {type: boolean}
+    SupportStatusRequest:
+      type: object
+      required: [status]
+      properties:
+        status: {type: string, enum: [OPEN, PENDING_USER, RESOLVED, CLOSED]}
     ErrorResponse:
       type: object
       required: [error]

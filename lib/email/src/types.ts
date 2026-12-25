@@ -24,7 +24,9 @@ export type TemplateKey =
   | "kycApprovedUser"
   | "kycRejectedUser"
   | "merchantDepositAdmin"
-  | "merchantDepositInstructionsUser";
+  | "merchantDepositInstructionsUser"
+  | "supportTicketAdmin"
+  | "supportReplyUser";
 
 export interface TemplateData {
   merchantDepositAdmin: {
@@ -161,6 +163,24 @@ export interface TemplateData {
     userName: string;
     reason: string;
     supportUrl: string;
+  };
+  supportTicketAdmin: {
+    event: "NEW" | "REPLY";
+    reference: string;
+    userName: string;
+    userEmail: string;
+    category: string;
+    subject: string;
+    message: string;
+    adminUrl: string;
+  };
+  supportReplyUser: {
+    userName: string;
+    reference: string;
+    subject: string;
+    message: string;
+    resolved: boolean;
+    ticketUrl: string;
   };
 }
 
