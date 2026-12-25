@@ -3,13 +3,14 @@ import { Link, useLocation } from "wouter";
 import { formatDistanceToNow } from "date-fns";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Lifebuoy, CaretRight, CircleNotch, EnvelopeSimple, Check } from "@phosphor-icons/react";
-import { useListMySupportTickets, useCreateSupportTicket, getListMySupportTicketsQueryKey } from "@workspace/api-client-react";
+import { ArrowLeft, Lifebuoy, CaretRight, CircleNotch, EnvelopeSimple, Check, ChatsCircle } from "@phosphor-icons/react";
+import { useListMySupportTickets, useCreateSupportTicket, getListMySupportTicketsQueryKey, useGetMe } from "@workspace/api-client-react";
 import type { CreateSupportTicketRequestCategory } from "@workspace/api-client-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { surface, IconChip, SectionHeader } from "@/components/home/HomeParts";
 import { CATEGORIES, StatusPill } from "@/components/support/SupportParts";
 import { cn } from "@/lib/utils";
+import { openLiveChat } from "@/lib/liveChat";
 
 const errorText = (err: unknown, fallback: string) => (err instanceof Error ? err.message : fallback);
 const inputCls = "w-full rounded-2xl bg-[hsl(220_9%_13%)] ring-1 ring-inset ring-white/[0.07] px-4 text-[15px] text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-primary/60";
@@ -19,6 +20,7 @@ export default function Support() {
   const qc = useQueryClient();
   const { data: tickets, isLoading } = useListMySupportTickets({ query: { queryKey: getListMySupportTicketsQueryKey(), refetchInterval: 30000 } });
   const createMut = useCreateSupportTicket();
+  const { data: me } = useGetMe();
   const [category, setCategory] = useState<string>("");
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
@@ -114,6 +116,12 @@ export default function Support() {
               ))}
             </div>
           )}
+          <button type="button" onClick={() => openLiveChat({ name: me ? `${me.firstName} ${me.lastName}`.trim() : undefined, email: me?.email })}
+            className={cn(surface, "mt-4 w-full flex items-center gap-4 px-5 py-4 text-left hover:ring-white/[0.1]")}>
+            <IconChip icon={ChatsCircle} tone="plain" size={42} />
+            <span className="flex-1"><span className="block text-[14.5px] font-medium">Urgent? Chat now</span><span className="block text-[12.5px] text-muted-foreground">Talk to our team live.</span></span>
+            <span className="w-2.5 h-2.5 rounded-full bg-success" aria-hidden="true" />
+          </button>
           <a href="mailto:support@thevorta.com" className="mt-4 flex items-center gap-2 px-1 text-[13px] text-muted-foreground hover:text-foreground">
             <EnvelopeSimple size={16} /> Prefer email? support@thevorta.com
           </a>
