@@ -118,3 +118,15 @@ test("audit logs record the visitor's real IP from Railway's proxy, and it can't
   const ips = (await sql(`select ip_address from audit_logs where target_id=$1 and action='SUPPORT_STATUS' order by created_at`, [t.id])).map((r) => r.ip_address);
   assert.deepEqual(ips, ["203.0.113.7", "198.51.100.9"]);
 });
+
+test("plain-HTTP visits are sent to HTTPS, and HTTPS answers carry HSTS", async () => {
+  const plain = await fetch(`${BASE}/healthz?x=1`, { redirect: "manual", headers: { "x-forwarded-proto": "http" } });
+  assert.equal(plain.status, 301);
+  assert.equal(plain.headers.get("location"), `https://127.0.0.1:${PORT}/api/healthz?x=1`);
+  const secure = await fetch(`${BASE}/healthz`, { headers: { "x-forwarded-proto": "https" } });
+  assert.equal(secure.status, 200);
+  assert.match(secure.headers.get("strict-transport-security") ?? "", /max-age=\d+/);
+  const direct = await fetch(`${BASE}/healthz`);
+  assert.equal(direct.status, 200, "health checks without the header still work");
+  assert.equal(direct.headers.get("strict-transport-security"), null);
+});
