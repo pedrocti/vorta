@@ -14,15 +14,15 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { MerchantDepositPanel } from "@/components/deposit/MerchantDepositPanel";
-import { ComingSoonMethod } from "@/components/deposit/ComingSoonMethod";
+import { UnavailableMethod } from "@/components/deposit/UnavailableMethod";
 
 type Method = "crypto" | "merchant" | "card" | "bank";
 
-const METHODS: { id: Method; title: string; sub: string; icon: React.ElementType; soon?: boolean }[] = [
+const METHODS: { id: Method; title: string; sub: string; icon: React.ElementType }[] = [
   { id: "crypto", title: "Crypto", sub: "Send from any wallet", icon: Coins },
   { id: "merchant", title: "Merchant", sub: "Pay through a nominated merchant", icon: Store },
-  { id: "card", title: "Card", sub: "Debit or credit card", icon: CreditCard, soon: true },
-  { id: "bank", title: "Bank transfer", sub: "Transfer from your bank account", icon: Landmark, soon: true },
+  { id: "card", title: "Card", sub: "Debit or credit card", icon: CreditCard },
+  { id: "bank", title: "Bank transfer", sub: "Transfer from your bank account", icon: Landmark },
 ];
 
 function initialMethod(): Method {
@@ -57,11 +57,6 @@ export default function Deposit() {
               method === m.id ? "border-primary ring-2 ring-primary/30" : "border-border/50",
             )}
           >
-            {m.soon && (
-              <span className="absolute top-2.5 right-2.5 text-[9px] uppercase tracking-[0.12em] font-medium text-muted-foreground bg-secondary/60 border border-border/50 rounded-full px-1.5 py-0.5">
-                Soon
-              </span>
-            )}
             <div className={cn(
               "w-8 h-8 rounded-lg flex items-center justify-center mb-2.5",
               method === m.id ? "bg-primary/15 text-primary" : "bg-muted/50 text-foreground",
@@ -76,8 +71,8 @@ export default function Deposit() {
 
       {method === "crypto" && <CryptoDeposit />}
       {method === "merchant" && <MerchantDepositPanel />}
-      {method === "card" && <ComingSoonMethod kind="card" />}
-      {method === "bank" && <ComingSoonMethod kind="bank" />}
+      {method === "card" && <UnavailableMethod kind="card" onChoose={choose} />}
+      {method === "bank" && <UnavailableMethod kind="bank" onChoose={choose} />}
     </div>
   );
 }
