@@ -3,19 +3,20 @@ import { cn } from "@/lib/utils";
 
 type Props = {
   size?: "sm" | "md" | "lg";
-  /** Show "VortaHive" beside the mark. Off by default: the VH mark stands alone. */
+  /** Show "VortaHive" beside the mark (default). */
   showWordmark?: boolean;
   className?: string;
 };
 
 /** VortaHive brand: the gold VH hexagon mark. */
-export function VortaLogo({ size = "md", showWordmark = false, className }: Props) {
-  const mark = size === "sm" ? 26 : size === "lg" ? 46 : 32;
+export function VortaLogo({ size = "md", showWordmark = true, className }: Props) {
+  const mark = size === "sm" ? 24 : size === "lg" ? 40 : 30;
+  const text = size === "sm" ? "text-[17px]" : size === "lg" ? "text-[26px]" : "text-[21px]";
   return (
     <div className={cn("flex items-center gap-2.5", className)}>
       <VortaMark size={mark} />
       {showWordmark && (
-        <span className="font-extrabold tracking-[-0.05em] leading-none whitespace-nowrap text-[20px]">
+        <span className={cn("font-extrabold tracking-[-0.05em] leading-none whitespace-nowrap", text)}>
           <span className="text-foreground">Vorta</span>
           <span className="text-primary">Hive</span>
         </span>
