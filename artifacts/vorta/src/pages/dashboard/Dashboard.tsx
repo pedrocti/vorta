@@ -59,58 +59,58 @@ export default function Dashboard() {
         <p className="text-[15px] text-muted-foreground mt-1">Here's your account overview.</p>
       </header>
 
-      <div className="grid gap-y-9 lg:grid-cols-[minmax(0,1fr)_380px] xl:grid-cols-[minmax(0,1fr)_420px] lg:gap-x-10 xl:gap-x-12">
-        <div className="flex flex-col gap-9 min-w-0">
-          {nextAction && (
-            <Link href={nextAction.href}
-              className="-mb-3 flex items-center gap-3 rounded-2xl bg-primary/[0.08] ring-1 ring-inset ring-primary/20 px-4 py-3.5 text-[13.5px] text-foreground hover:bg-primary/[0.12] transition-colors">
-              <ShieldCheck size={18} weight="duotone" className="text-primary shrink-0" />
-              <span className="flex-1">{nextAction.label}</span>
-              <ArrowRight size={16} weight="bold" className="text-primary shrink-0" />
+      <div className="flex flex-col gap-9 min-w-0">
+        {nextAction && (
+          <Link href={nextAction.href}
+            className="-mb-3 flex items-center gap-3 rounded-2xl bg-primary/[0.08] ring-1 ring-inset ring-primary/20 px-4 py-3.5 text-[13.5px] text-foreground hover:bg-primary/[0.12] transition-colors">
+            <ShieldCheck size={18} weight="duotone" className="text-primary shrink-0" />
+            <span className="flex-1">{nextAction.label}</span>
+            <ArrowRight size={16} weight="bold" className="text-primary shrink-0" />
+          </Link>
+        )}
+
+        <BalanceCard overview={overview} hidden={hidden} onToggle={toggleHidden} />
+        <ActionRow actions={HOME_ACTIONS} framed />
+
+        <section>
+          <SectionHeader title="My Accounts" href="/accounts" />
+          <AccountsList overview={overview} hidden={hidden} username={user?.username} />
+        </section>
+
+        <PromoCard promo={promo} />
+
+        <section>
+          <SectionHeader title="Services" />
+          <ActionRow actions={SERVICE_ACTIONS} highlightFirst={false} size={52} framed />
+        </section>
+
+        <section className="-mt-3 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[22px] bg-white/[0.03] ring-1 ring-inset ring-white/[0.06] px-5 py-4">
+          <Lifebuoy size={22} weight="duotone" className="text-primary shrink-0" />
+          <span className="flex-1 min-w-[160px]">
+            <span className="block text-[14.5px] font-medium">Need help?</span>
+            <span className="block text-[12.5px] text-muted-foreground">Chat with us now if it's urgent, or open a ticket.</span>
+          </span>
+          <span className="flex gap-2">
+            <button type="button" onClick={() => openLiveChat({ name: user ? `${user.firstName} ${user.lastName}`.trim() : undefined, email: user?.email })}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[linear-gradient(135deg,#f8cd74,#eaa935)] px-4 py-2 text-[13px] font-semibold text-[#1d180d]">
+              <span className="w-2 h-2 rounded-full bg-[#1f8f4e]" aria-hidden="true" /> Chat now
+            </button>
+            <Link href="/support" className="inline-flex items-center rounded-full ring-1 ring-inset ring-white/[0.12] px-4 py-2 text-[13px] font-medium hover:bg-white/[0.05]">
+              Open a ticket
             </Link>
-          )}
+          </span>
+        </section>
 
-          <BalanceCard overview={overview} hidden={hidden} onToggle={toggleHidden} />
-          <ActionRow actions={HOME_ACTIONS} framed />
-
-          <section>
-            <SectionHeader title="My Accounts" href="/accounts" />
-            <AccountsList overview={overview} hidden={hidden} username={user?.username} />
-          </section>
-
-          <PromoCard promo={promo} />
-
-          <section>
-            <SectionHeader title="Services" />
-            <ActionRow actions={SERVICE_ACTIONS} highlightFirst={false} size={52} framed />
-          </section>
-
-          <section className="-mt-3 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[22px] bg-white/[0.03] ring-1 ring-inset ring-white/[0.06] px-5 py-4">
-            <Lifebuoy size={22} weight="duotone" className="text-primary shrink-0" />
-            <span className="flex-1 min-w-[160px]">
-              <span className="block text-[14.5px] font-medium">Need help?</span>
-              <span className="block text-[12.5px] text-muted-foreground">Chat with us now if it's urgent, or open a ticket.</span>
-            </span>
-            <span className="flex gap-2">
-              <button type="button" onClick={() => openLiveChat({ name: user ? `${user.firstName} ${user.lastName}`.trim() : undefined, email: user?.email })}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[linear-gradient(135deg,#f8cd74,#eaa935)] px-4 py-2 text-[13px] font-semibold text-[#1d180d]">
-                <span className="w-2 h-2 rounded-full bg-[#1f8f4e]" aria-hidden="true" /> Chat now
-              </button>
-              <Link href="/support" className="inline-flex items-center rounded-full ring-1 ring-inset ring-white/[0.12] px-4 py-2 text-[13px] font-medium hover:bg-white/[0.05]">
-                Open a ticket
-              </Link>
-            </span>
-          </section>
-        </div>
-
-        {/* On large screens the account activity sits beside the overview. */}
-        <aside className="hidden lg:flex flex-col gap-9 min-w-0">
-          <section>
+        {/* Account activity at the bottom: side by side on large screens, stacked on phones. */}
+        <div className="grid gap-9 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-x-10 xl:gap-x-12 lg:items-start">
+          <section className="min-w-0">
             <SectionHeader title="Recent Transactions" href="/transactions" />
             <TxList transactions={summary.recentTransactions.slice(0, 6)} hidden={hidden} />
           </section>
-          <SpendInsight overview={overview} hidden={hidden} />
-        </aside>
+          <div className="min-w-0">
+            <SpendInsight overview={overview} hidden={hidden} />
+          </div>
+        </div>
       </div>
     </div>
   );
