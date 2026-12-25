@@ -388,7 +388,7 @@ router.patch("/profile", requireAuth, async (req, res) => {
       (update as Record<string, unknown>)["taxIdLast4"] = last4;
     } catch (err) {
       req.log.error({ err }, "Failed to encrypt tax ID");
-      res.status(500).json({ error: "Failed to secure tax ID. Please try again or contact support." });
+      res.status(503).json({ error: "We can't save tax IDs right now. Please try again later or contact support; your earlier steps are saved." });
       return;
     }
   } else if (b.taxId === null) {

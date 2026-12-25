@@ -701,7 +701,7 @@ html{scroll-padding-top:90px}
 .market-item b{color:#f3f1ec;font-weight:650;letter-spacing:.01em}
 .market-item .px{color:#c9c7c2;font-variant-numeric:tabular-nums}
 .market-item .chg{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
-.market-item .up{color:#3ddc84}.market-item .down{color:#ff6b6b}
+.market-item .up{color:#3ddc84}.market-item .down{color:#ff6b6b}.market-item .flat{color:#8f9196}
 .market-item .kind{font-size:10px;color:#8f9196;text-transform:uppercase;letter-spacing:.08em}
 .market-item.flash{animation:marketFlash 1s ease}
 @keyframes marketFlash{0%{background:#f3b94730}100%{background:#ffffff08}}
@@ -735,6 +735,7 @@ html{scroll-padding-top:90px}
  .hero .market-head{flex-direction:row;align-items:center}
  .hero .market-marquee{margin-top:10px}
  .hero-layout{padding-bottom:0}
+ .hero .market-head small{display:block;margin-left:auto;font-size:9.5px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 }
 .mh-title{display:flex;align-items:center;gap:8px}
 /* The hero's moving parts stay on even with reduce-motion (owner's request); the rest of the site still calms down. */

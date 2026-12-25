@@ -104,20 +104,10 @@ export function KycWizard({ profile: initialProfile }: KycWizardProps) {
     }
   };
 
-  const canSubmit = () => {
-    // Basic client-side check; the server enforces the real rules
-    const p = displayProfile;
-    if (!p.legalFirstName || !p.legalLastName || !p.dateOfBirth) return false;
-    if (!p.addressLine1 || !p.addressCity || !p.addressCountry) return false;
-    if (!p.phoneCountryCode || !p.phoneNumber) return false;
-    if (!p.occupation || !p.employmentStatus || !p.sourceOfFunds) return false;
-    if (!p.monthlyVolumeBand || !p.accountPurpose) return false;
-    if (!p.primaryTaxResidency || !p.taxIdLast4) return false;
-    if (!p.consentTermsAt || !p.consentPrivacyAt || !p.consentKycProcessingAt || !p.truthAttestationAt) return false;
-    if (p.isPep === null || p.isSanctioned === null || p.isBeneficialOwner === null) return false;
-    if (!docs || docs.length < 4) return false;
-    return true;
-  };
+  // Everything the server needs before it accepts a submission, with the step
+  // where each item is filled in, so the review step can say exactly what's left.
+  const missing = missingItems(displayProfile, docs);
+  const canSubmit = () => missing.length === 0;
 
   const doSubmit = async () => {
     const ok = await flushPatch();
@@ -205,13 +195,62 @@ export function KycWizard({ profile: initialProfile }: KycWizardProps) {
       </div>
 
       {!canSubmit() && stepIndex === STEPS.length - 1 && (
-        <div className="text-center text-xs text-muted-foreground flex items-center justify-center gap-1.5">
-          <CircleDashed className="w-3 h-3" />
-          Some required fields or documents are missing. Use the step indicator above to go back and complete them.
+        <div className="rounded-2xl border border-warning/30 bg-warning/5 p-4" role="alert">
+          <div className="flex items-center gap-2 text-sm font-medium text-foreground">
+            <CircleDashed className="w-4 h-4 text-warning" />
+            {missing.length === 1 ? "1 thing left before you can submit" : `${missing.length} things left before you can submit`}
+          </div>
+          <ul className="mt-3 space-y-1.5">
+            {missing.map((m) => (
+              <li key={m.label} className="flex items-center justify-between gap-3 text-[13px]">
+                <span className="text-muted-foreground">{m.label}</span>
+                <button type="button" onClick={() => jumpTo(m.step)}
+                  className="shrink-0 text-primary font-medium hover:underline">
+                  Fix in {STEPS[m.step].label}
+                </button>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
     </div>
   );
+}
+
+type Missing = { label: string; step: number };
+
+// Mirrors the server's submit checks (routes/kyc.ts → POST /profile/submit).
+export function missingItems(p: KycProfile, docs: { documentType: string }[] | undefined): Missing[] {
+  const out: Missing[] = [];
+  const need = (ok: unknown, label: string, step: number) => { if (!ok) out.push({ label, step }); };
+  need(p.legalFirstName, "Legal first name", 0);
+  need(p.legalLastName, "Legal last name", 0);
+  need(p.dateOfBirth, "Date of birth", 0);
+  need(p.nationality, "Nationality", 0);
+  need(p.countryOfResidence, "Country of residence", 0);
+  need(p.addressLine1, "Address line 1", 0);
+  need(p.addressCity, "City", 0);
+  need(p.addressCountry, "Address country", 0);
+  need(p.phoneCountryCode, "Phone country code", 0);
+  need(p.phoneNumber, "Phone number", 0);
+  need(p.occupation, "Occupation", 1);
+  need(p.employmentStatus, "Employment status", 1);
+  need(p.sourceOfFunds, "Source of funds", 1);
+  need(p.monthlyVolumeBand, "Monthly transaction volume", 1);
+  need(p.accountPurpose, "Purpose of account", 1);
+  need(p.primaryTaxResidency, "Primary tax residency", 2);
+  need(p.taxIdLast4, "Tax ID number", 2);
+  need(p.isPep !== null && p.isPep !== undefined, "PEP question", 3);
+  need(p.isSanctioned !== null && p.isSanctioned !== undefined, "Sanctions question", 3);
+  need(p.isBeneficialOwner !== null && p.isBeneficialOwner !== undefined, "Beneficial owner question", 3);
+  need(p.consentTermsAt, "Agree to the Terms", 3);
+  need(p.consentPrivacyAt, "Agree to the Privacy Policy", 3);
+  need(p.consentKycProcessingAt, "Consent to identity checks", 3);
+  need(p.truthAttestationAt, "Confirm the information is true", 3);
+  const have = new Set((docs ?? []).map((d) => d.documentType));
+  const DOCS: [string, string][] = [["ID_FRONT", "ID (front)"], ["ID_BACK", "ID (back)"], ["PROOF_OF_ADDRESS", "Proof of address"], ["SELFIE", "Selfie"]];
+  for (const [t, label] of DOCS) need(have.has(t), label, 4);
+  return out;
 }
 
 // Loading skeleton for when the profile is being fetched

@@ -16,7 +16,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 
-export const MERCHANT_CURRENCIES = ["USD", "EUR", "GBP", "NGN", "CAD", "AUD", "GHS", "KES", "ZAR"];
+// Must match the API list in routes/merchantDeposits.ts. NGN is not offered.
+export const MERCHANT_CURRENCIES = ["USD", "EUR", "GBP", "CAD", "AUD", "GHS", "KES", "ZAR"];
 
 export function MerchantDepositPanel() {
   const [, setLocation] = useLocation();

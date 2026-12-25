@@ -71,9 +71,9 @@ const post = (u, path, body = {}) => call(u, "POST", path, body);
 const get = (u, path) => call(u, "GET", path);
 
 const instructions = { merchantName: "Acme Pay", merchantDetails: "Acct 0123456789\nAcme Bank", instructions: "Use reference VRT-1. Up to 1 hour." };
-const ngnRate = { originalAmount: "400000", method: "RATE", usdRate: "0.00065", rateSource: "Merchant settlement" };
+const gbpRate = { originalAmount: "200", method: "RATE", usdRate: "1.3", rateSource: "Merchant settlement" };
 
-async function request(u, amount = "400000", currency = "NGN") {
+async function request(u, amount = "200", currency = "GBP") {
   const res = await post(u, "/merchant-deposits", { amount, currency, note: "Prefer bank app" });
   assert.equal(res.status, 201, JSON.stringify(res.body));
   return res.body.id;
@@ -103,11 +103,11 @@ test("the full merchant flow credits USD once, with a complete record", async ()
   assert.equal((await post(u, `/merchant-deposits/${md}/paid`, { paymentReference: "RCPT-77" })).status, 200);
   assert.equal((await post(u, `/merchant-deposits/${md}/paid`, { paymentReference: "again" })).status, 409, "only once");
 
-  const preview = await post(admin, `/admin/merchant-deposits/${md}/preview`, ngnRate);
+  const preview = await post(admin, `/admin/merchant-deposits/${md}/preview`, gbpRate);
   assert.equal(preview.body.usdCredit, "260.00");
   assert.equal(await statusOf(md), "PAID", "preview writes nothing");
 
-  const approved = await post(admin, `/admin/merchant-deposits/${md}/approve`, { ...ngnRate, note: "welcome" });
+  const approved = await post(admin, `/admin/merchant-deposits/${md}/approve`, { ...gbpRate, note: "welcome" });
   assert.equal(approved.status, 200);
   assert.equal(approved.body.usdCredit, "260.00");
   assert.equal(await usdOf(u), "260.00000000");
@@ -120,12 +120,12 @@ test("the full merchant flow credits USD once, with a complete record", async ()
   const c = await one(`select original_asset, original_network, original_amount, usd_rate, usd_credit, approved_by from deposit_conversions where transaction_id=$1`, [row.transaction_id]);
   assert.deepEqual(
     [c.original_asset, c.original_network, c.original_amount, c.usd_rate, c.usd_credit, c.approved_by],
-    ["NGN", "MERCHANT", "400000.000000000000000000", "0.0006500000", "260.00", admin.id],
+    ["GBP", "MERCHANT", "200.000000000000000000", "1.3000000000", "260.00", admin.id],
   );
   const actions = (await sql(`select action from audit_logs where target_id=$1 order by created_at`, [md])).map((a) => a.action);
   assert.deepEqual(actions, ["MERCHANT_DEPOSIT_INSTRUCTIONS", "APPROVE_MERCHANT_DEPOSIT"]);
 
-  assert.equal((await post(admin, `/admin/merchant-deposits/${md}/approve`, ngnRate)).status, 409);
+  assert.equal((await post(admin, `/admin/merchant-deposits/${md}/approve`, gbpRate)).status, 409);
   const detail = await get(admin, `/admin/merchant-deposits/${md}`);
   assert.equal(detail.body.conversion.usdCredit, "260.00");
 });
@@ -133,7 +133,7 @@ test("the full merchant flow credits USD once, with a complete record", async ()
 test("approving one merchant deposit many times at once credits it once", async () => {
   const u = await makeUser();
   const md = await readyToApprove(u);
-  const res = await Promise.all(Array.from({ length: 8 }, () => post(admin, `/admin/merchant-deposits/${md}/approve`, ngnRate)));
+  const res = await Promise.all(Array.from({ length: 8 }, () => post(admin, `/admin/merchant-deposits/${md}/approve`, gbpRate)));
   assert.ok(res.every((r) => r.status < 500), res.map((r) => r.status).join(","));
   assert.equal(res.filter((r) => r.status === 200).length, 1);
   assert.equal(await usdOf(u), "260.00000000");
@@ -145,7 +145,7 @@ test("approve and reject at once: only one wins", async () => {
     const u = await makeUser();
     const md = await readyToApprove(u);
     const res = await Promise.all([
-      post(admin, `/admin/merchant-deposits/${md}/approve`, ngnRate),
+      post(admin, `/admin/merchant-deposits/${md}/approve`, gbpRate),
       post(admin, `/admin/merchant-deposits/${md}/reject`, { reason: "no record" }),
     ]);
     assert.equal(res.filter((r) => r.status === 200).length, 1);
@@ -160,7 +160,7 @@ test("a rejected merchant deposit credits nothing and stays closed", async () =>
   const res = await post(admin, `/admin/merchant-deposits/${md}/reject`, { reason: "Merchant has no record" });
   assert.equal(res.body.status, "REJECTED");
   assert.equal(await usdOf(u), undefined);
-  assert.equal((await post(admin, `/admin/merchant-deposits/${md}/approve`, ngnRate)).status, 409);
+  assert.equal((await post(admin, `/admin/merchant-deposits/${md}/approve`, gbpRate)).status, 409);
   assert.equal((await post(u, `/merchant-deposits/${md}/cancel`)).status, 409);
 });
 
@@ -178,12 +178,13 @@ test("bad requests are refused", async () => {
   assert.equal((await post(u, "/merchant-deposits", { amount: "10.005", currency: "USD" })).status, 400);
   assert.equal((await post(u, "/merchant-deposits", { amount: "0", currency: "USD" })).status, 400);
   assert.equal((await post(u, "/merchant-deposits", { amount: "10", currency: "naira" })).status, 400);
+  assert.equal((await post(u, "/merchant-deposits", { amount: "10", currency: "NGN" })).status, 400, "naira is not offered");
   const md = await request(u);
   assert.equal((await post(admin, `/admin/merchant-deposits/${md}/instructions`, { merchantName: "x" })).status, 400);
   assert.equal((await post(admin, `/admin/merchant-deposits/${md}/reject`, {})).status, 400);
   await post(admin, `/admin/merchant-deposits/${md}/instructions`, instructions);
   assert.equal((await post(u, `/merchant-deposits/${md}/paid`, {})).status, 400, "reference required");
-  assert.equal((await post(admin, `/admin/merchant-deposits/${md}/approve`, { ...ngnRate, usdRate: "0" })).status, 400);
+  assert.equal((await post(admin, `/admin/merchant-deposits/${md}/approve`, { ...gbpRate, usdRate: "0" })).status, 400);
 });
 
 test("a user can have at most three merchant deposits in progress", async () => {
