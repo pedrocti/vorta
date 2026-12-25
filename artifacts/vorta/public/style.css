@@ -719,6 +719,28 @@ html{scroll-padding-top:90px}
 }
 @media(prefers-reduced-motion:reduce){
  .hero-slide{transition:opacity .6s ease;transform:none!important}
- .market-track{--market-duration:90s}
  .hero h1 em{animation:none}
+}
+
+/* Markets v8: a full-width moving band along the bottom of the hero. */
+.hero .market{position:absolute;left:0;right:0;bottom:0;z-index:3;margin:0;max-width:none;display:flex;align-items:center;gap:20px;padding:12px clamp(20px,4vw,56px) 13px;border-top:1px solid #ffffff14;background:linear-gradient(0deg,#0f1012f2,#0f101299);backdrop-filter:blur(10px)}
+.hero .market[hidden]{display:none}
+.hero .market-head{flex:0 0 auto;flex-direction:column;align-items:flex-start;gap:2px}
+.hero .market-head small{margin-left:16px;font-size:10px}
+.hero .market-marquee{flex:1;min-width:0;margin-top:0}
+.hero-layout{padding-bottom:120px}
+.hero-dots{bottom:96px}
+@media(max-width:580px){
+ .hero .market{position:relative;left:auto;right:auto;bottom:auto;display:block;margin:26px 18px 0;padding:12px 0 0;background:none;backdrop-filter:none;border-top:1px solid #ffffff1c}
+ .hero .market-head{flex-direction:row;align-items:center}
+ .hero .market-marquee{margin-top:10px}
+ .hero-layout{padding-bottom:0}
+}
+.mh-title{display:flex;align-items:center;gap:8px}
+/* The hero's moving parts stay on even with reduce-motion (owner's request); the rest of the site still calms down. */
+@media(prefers-reduced-motion:reduce){
+ .market-track{animation:marketGlide var(--market-duration,40s) linear infinite!important}
+ .hero-slide{transition:opacity 1s ease!important}
+ .h1-rotator>span{transition:transform .7s cubic-bezier(.2,.75,.2,1),opacity .5s ease!important}
+ .live-dot{animation:livePulse 2s infinite!important}
 }

@@ -3,7 +3,7 @@
 // Sources (fetched on the server, cached for 60 s, so visitors never hit them directly
 // and any API key stays secret):
 //   Crypto  CoinGecko simple/price           no key needed
-//   FX      open.er-api.com latest USD       no key needed, updates daily
+//   FX      open.er-api.com latest USD       no key needed, updates daily (EUR/USD, GBP/USD)
 //   Stocks  Finnhub quote                    only when FINNHUB_API_KEY is set
 // A source that fails is simply left out; the strip shows what it has.
 import { Router } from "express";
@@ -51,7 +51,6 @@ async function fx(): Promise<Item[]> {
   const r = data.rates;
   if (data.result !== "success" || !r) throw new Error("FX source returned no rates");
   const items: Item[] = [];
-  if (r["NGN"]) items.push({ symbol: "USD/NGN", name: "Dollar to Naira", kind: "fx", price: r["NGN"], changePct: null, currency: "NGN" });
   if (r["EUR"]) items.push({ symbol: "EUR/USD", name: "Euro", kind: "fx", price: 1 / r["EUR"], changePct: null, currency: "USD" });
   if (r["GBP"]) items.push({ symbol: "GBP/USD", name: "Pound", kind: "fx", price: 1 / r["GBP"], changePct: null, currency: "USD" });
   return items;
@@ -78,7 +77,10 @@ function fixture(): Item[] {
     { symbol: "TSLA", name: "Tesla", kind: "stock", price: 412.55, changePct: 2.41, currency: "USD" },
     { symbol: "BTC", name: "Bitcoin", kind: "crypto", price: 96420.12, changePct: 0.92, currency: "USD" },
     { symbol: "ETH", name: "Ethereum", kind: "crypto", price: 3388.4, changePct: -1.35, currency: "USD" },
-    { symbol: "USD/NGN", name: "Dollar to Naira", kind: "fx", price: 1538.2, changePct: null, currency: "NGN" },
+    { symbol: "MSFT", name: "Microsoft", kind: "stock", price: 452.1, changePct: 0.37, currency: "USD" },
+    { symbol: "AMZN", name: "Amazon", kind: "stock", price: 229.64, changePct: -0.52, currency: "USD" },
+    { symbol: "SOL", name: "Solana", kind: "crypto", price: 191.08, changePct: 3.12, currency: "USD" },
+    { symbol: "EUR/USD", name: "Euro", kind: "fx", price: 1.1562, changePct: null, currency: "USD" },
     { symbol: "GBP/USD", name: "Pound", kind: "fx", price: 1.3412, changePct: null, currency: "USD" },
   ];
 }
