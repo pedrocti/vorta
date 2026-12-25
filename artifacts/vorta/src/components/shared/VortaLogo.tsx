@@ -3,48 +3,43 @@ import { cn } from "@/lib/utils";
 
 type Props = {
   size?: "sm" | "md" | "lg";
+  /** Show "VortaHive" beside the mark. Off by default: the VH mark stands alone. */
   showWordmark?: boolean;
   className?: string;
 };
 
-/**
- * VortaHive brand: the nested gold hexagon and the "VortaHive" wordmark,
- * matching the public site (thevorta.com).
- */
-export function VortaLogo({ size = "md", showWordmark = true, className }: Props) {
-  const mark = size === "sm" ? 22 : size === "lg" ? 32 : 26;
-  const text = size === "sm" ? "text-[17px]" : size === "lg" ? "text-[24px]" : "text-[20px]";
+/** VortaHive brand: the gold VH hexagon mark. */
+export function VortaLogo({ size = "md", showWordmark = false, className }: Props) {
+  const mark = size === "sm" ? 26 : size === "lg" ? 46 : 32;
   return (
-    <div className={cn("flex items-center gap-2", className)}>
+    <div className={cn("flex items-center gap-2.5", className)}>
       <VortaMark size={mark} />
       {showWordmark && (
-        <span className={cn("font-extrabold tracking-[-0.05em] leading-none whitespace-nowrap", text)}>
+        <span className="font-extrabold tracking-[-0.05em] leading-none whitespace-nowrap text-[20px]">
           <span className="text-foreground">Vorta</span>
-          <span className="text-foreground/75">Hive</span>
+          <span className="text-primary">Hive</span>
         </span>
       )}
     </div>
   );
 }
 
-const HEX = "M50 2 L92 26 L92 74 L50 98 L8 74 L8 26 Z";
+// The VH monogram inside a hexagon (same geometry as public/logo-mark.svg).
+const VH =
+  "M48 1L0 25V78L47.5 101.5L38 83L12.5 70.25V32.75L48 15ZM18.5 33.5H25.5L48.5 68V87L18.5 42.5ZM52.5 1.25L66.25 8.1V94.9L52.5 101.75ZM62 45.55L90 38.6V51.6L62 58.55ZM86.5 18.25L100 25V78L73 91.5V77.5L86.5 70.75Z";
 
-export function VortaMark({ size = 26, className }: { size?: number; className?: string }) {
+export function VortaMark({ size = 32, className }: { size?: number; className?: string }) {
   const id = useId().replace(/:/g, "");
   return (
-    <svg width={size} height={size * 1.12} viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet"
-      className={className} role="img" aria-label="VortaHive">
+    <svg width={size} height={size * 1.03} viewBox="0 0 100 103" className={className} role="img" aria-label="VortaHive">
       <defs>
-        <linearGradient id={`${id}-g`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#ffe6a1" />
-          <stop offset="0.55" stopColor="#da8f21" />
-          <stop offset="1" stopColor="#f9cc62" />
+        <linearGradient id={`${id}-g`} gradientUnits="userSpaceOnUse" x1="10" y1="0" x2="90" y2="103">
+          <stop offset="0" stopColor="#FFE6A1" />
+          <stop offset="0.45" stopColor="#F3B947" />
+          <stop offset="1" stopColor="#DA8F21" />
         </linearGradient>
       </defs>
-      <path d={HEX} fill={`url(#${id}-g)`} />
-      <path d={HEX} fill="#17181b" transform="translate(50 50) scale(0.8) translate(-50 -50)" />
-      <path d={HEX} fill="#f3b947" transform="translate(50 50) scale(0.52) translate(-50 -50)" />
-      <path d={HEX} fill="#17181b" transform="translate(50 50) scale(0.3) translate(-50 -50)" />
+      <path d={VH} fill={`url(#${id}-g)`} />
     </svg>
   );
 }

@@ -89,10 +89,8 @@ export function AdminSidebar() {
     <Sidebar className="border-r border-border/50 bg-sidebar" collapsible="icon">
       <SidebarHeader className="py-6 px-4">
         <Link href="/admin" className="flex items-center gap-2.5">
-          <VortaLogo size="md" showWordmark={false} />
-          <span className="font-semibold tracking-[0.22em] uppercase text-foreground leading-none text-[15px]">
-            Vorta <span className="text-muted-foreground">/ Admin</span>
-          </span>
+          <VortaLogo size="md" />
+          <span className="font-semibold tracking-[0.22em] uppercase text-muted-foreground leading-none text-[13px]">Admin</span>
         </Link>
       </SidebarHeader>
 
