@@ -358,11 +358,20 @@ export interface KycQueueList {
   limit: number;
 }
 
+export type AdminStatsAumByCurrencyItem = {
+  currency: string;
+  balance: string;
+  lockedBalance: string;
+};
+
 export interface AdminStats {
   totalUsers: number;
   pendingKyc: number;
   pendingWithdrawals: number;
   totalAum: string;
+  /** Currency of totalAum; USD once USD accounting is on, USDT until then */
+  totalAumCurrency?: string;
+  aumByCurrency?: AdminStatsAumByCurrencyItem[];
   newUsersToday: number;
   activeUsers: number;
 }

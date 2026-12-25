@@ -44,7 +44,7 @@ export default function AdminDashboard() {
           />
           <StatCard
             title="Total AUM"
-            value={<MoneyDisplay value={stats.totalAum} currency="USDT" showSign={false} />}
+            value={<MoneyDisplay value={stats.totalAum} currency={stats.totalAumCurrency ?? "USDT"} showSign={false} />}
             icon={DollarSign}
           />
         </div>

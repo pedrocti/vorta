@@ -5,12 +5,16 @@
  * Vorta fintech API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { AdminStatsAumByCurrencyItem } from './adminStatsAumByCurrencyItem';
 
 export interface AdminStats {
   totalUsers: number;
   pendingKyc: number;
   pendingWithdrawals: number;
   totalAum: string;
+  /** Currency of totalAum; USD once USD accounting is on, USDT until then */
+  totalAumCurrency?: string;
+  aumByCurrency?: AdminStatsAumByCurrencyItem[];
   newUsersToday: number;
   activeUsers: number;
 }

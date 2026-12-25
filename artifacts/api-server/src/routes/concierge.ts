@@ -9,8 +9,14 @@ import {
 import { eq, and, desc, inArray } from "drizzle-orm";
 import { requireAuth } from "../middlewares/requireAuth";
 import { HttpError, debitWallet, writeLedger } from "../lib/money";
+import { usdAccountingOn, getUsdWallet, formatUsd } from "../lib/usd";
 import { generateId } from "../lib/id";
 import { sendEmail } from "@workspace/email";
+
+// Concierge amounts are USD once USD accounting is on, USDT until then.
+export function formatConcierge(amount: string) {
+  return usdAccountingOn() ? formatUsd(amount) : `${amount} USDT`;
+}
 
 // How a paid concierge request appears in the user's transaction history.
 const LEDGER_TYPE_BY_CATEGORY = {
@@ -228,14 +234,17 @@ router.post("/requests/:id/accept-quote", requireAuth, async (req, res) => {
     if (request.status !== "QUOTED") throw new HttpError(409, `Cannot accept quote in status ${request.status}`);
     if (!request.quotedAmount) throw new HttpError(400, "No quote to accept");
 
-    const [wallet] = await txn
-      .select()
-      .from(walletsTable)
-      .where(and(eq(walletsTable.userId, req.user!.userId), eq(walletsTable.currency, "USDT")));
+    const usd = usdAccountingOn();
+    const [wallet] = usd
+      ? [await getUsdWallet(txn, req.user!.userId)]
+      : await txn
+          .select()
+          .from(walletsTable)
+          .where(and(eq(walletsTable.userId, req.user!.userId), eq(walletsTable.currency, "USDT")));
     if (!wallet) throw new HttpError(500, "USDT wallet not found. Contact support.");
     const held = await debitWallet(txn, wallet.id, request.quotedAmount);
     if (!held) {
-      throw new HttpError(400, "Insufficient USDT balance for this quote. Please deposit and try again.");
+      throw new HttpError(400, `Insufficient ${usd ? "" : "USDT "}balance for this quote. Please deposit and try again.`);
     }
     await writeLedger(txn, {
       userId: req.user!.userId,
@@ -259,7 +268,7 @@ router.post("/requests/:id/accept-quote", requireAuth, async (req, res) => {
       requestId: id,
       authorId: null,
       authorRole: "SYSTEM",
-      body: `User accepted quote of ${request.quotedAmount} USDT. Funds held.`,
+      body: `User accepted quote of ${formatConcierge(request.quotedAmount)}. Funds held.`,
       attachments: null,
     });
   });

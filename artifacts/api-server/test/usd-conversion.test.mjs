@@ -223,3 +223,133 @@ test("with USD accounting on, a newly confirmed deposit waits on the USD wallet"
     [(await usdWalletOf(u)).id, "USD", "0.00000000", "PENDING"],
   );
 });
+
+// ---- phase 2b part 2: every money movement in USD -----------------------------
+
+async function withUsd(u, balance) {
+  const w = id();
+  await sql(`insert into wallets (id,user_id,currency,balance) values ($1,$2,'USD',$3)`, [w, u.id, balance]);
+  return w;
+}
+const usdBalance = async (u) => (await usdWalletOf(u))?.balance;
+
+test("a new user gets exactly one wallet, in USD", async () => {
+  const name = `u${id().slice(0, 8)}`;
+  const res = await fetch(`${BASE}/auth/register`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: `${name}@test.local`, password: "Str0ng!Passw0rd", firstName: "New", lastName: "User", username: name }),
+  });
+  assert.equal(res.status, 201);
+  const { user } = await res.json();
+  const wallets = await sql(`select currency, balance from wallets where user_id=$1`, [user.id]);
+  assert.deepEqual(wallets, [{ currency: "USD", balance: "0.00000000" }]);
+});
+
+test("admin credits are USD only and exact", async () => {
+  const u = await makeUser();
+  assert.equal((await call(admin, `/admin/users/${u.id}/credit`, { currency: "EUR", amount: "5", source: "t" })).status, 400);
+  assert.equal((await call(admin, `/admin/users/${u.id}/credit`, { amount: "0.000000001", source: "t" })).status, 400);
+  assert.equal((await call(admin, `/admin/users/${u.id}/credit`, { amount: "25.5", source: "bonus", pending: false })).status, 201);
+  assert.equal((await call(admin, `/admin/users/${u.id}/credit`, { currency: "USD", amount: "4.5", source: "bonus", pending: true })).status, 201);
+  const w = await one(`select balance, locked_balance from wallets where user_id=$1 and currency='USD'`, [u.id]);
+  assert.deepEqual(w, { balance: "25.50000000", locked_balance: "4.50000000" });
+  assert.equal(await usdtBalanceOf(u), "7.00000000");
+});
+
+test("internal transfers move USD and refuse other currencies", async () => {
+  const a = await makeUser();
+  const b = await makeUser();
+  await withUsd(a, "100");
+  const send = (currency) => call(a, "/transfers", {
+    sourceCurrency: currency, sourceAmount: "10", destinationType: "INTERNAL_USER", destinationDetails: { recipientUsername: b.id },
+  });
+  assert.equal((await send("USDT")).status, 400);
+  assert.equal((await send("USD")).status, 201);
+  assert.equal(await usdBalance(a), "90.00000000");
+  assert.equal(await usdBalance(b), "10.00000000", "the recipient's USD wallet was created");
+  assert.equal(await usdtBalanceOf(a), "7.00000000");
+});
+
+test("a transfer quoted in USDT before the switch cannot be paid from USD", async () => {
+  const u = await makeUser();
+  await withUsd(u, "100");
+  const t = id();
+  await sql(
+    `insert into transfer_requests (id,user_id,source_currency,source_amount,destination_type,destination_details,status,quoted_total)
+     values ($1,$2,'USDT','5','BANK_WIRE','{}','QUOTED','5')`,
+    [t, u.id],
+  );
+  assert.equal((await call(u, `/transfers/${t}/accept-quote`)).status, 409);
+  assert.equal(await usdBalance(u), "100.00000000");
+  assert.equal(await usdtBalanceOf(u), "7.00000000");
+});
+
+async function quotedConcierge(u, { status = "QUOTED", held = null } = {}) {
+  const r = id();
+  await sql(
+    `insert into concierge_requests (id,user_id,category,title,details,status,quoted_amount,held_amount)
+     values ($1,$2,'FLIGHT','Lagos to Abuja','{}',$3,'40',$4)`,
+    [r, u.id, status, held],
+  );
+  return r;
+}
+
+test("a concierge payment comes from USD and its refund goes back to USD", async () => {
+  const u = await makeUser();
+  await withUsd(u, "100");
+  const r = await quotedConcierge(u);
+  assert.equal((await call(u, `/concierge/requests/${r}/accept-quote`)).status, 200);
+  assert.equal(await usdBalance(u), "60.00000000");
+  assert.equal((await call(admin, `/admin/concierge/requests/${r}/cancel-refund`, { reason: "no seats" })).status, 200);
+  assert.equal(await usdBalance(u), "100.00000000");
+  assert.equal(await usdtBalanceOf(u), "7.00000000");
+  const messages = (await sql(`select body from concierge_messages where request_id=$1 order by created_at`, [r])).map((m) => m.body);
+  assert.ok(messages.some((m) => m.includes("$40.00.")), messages.join(" | "));
+  assert.ok(messages.some((m) => m.includes("Refunded $40.00.")), messages.join(" | "));
+});
+
+test("a concierge payment made before ledger rows existed is refunded to USDT", async () => {
+  const u = await makeUser();
+  const r = await quotedConcierge(u, { status: "PAID_HOLDING", held: "40" });
+  assert.equal((await call(admin, `/admin/concierge/requests/${r}/cancel-refund`, { reason: "x" })).status, 200);
+  assert.equal(await usdtBalanceOf(u), "47.00000000");
+  assert.equal(await usdBalance(u), undefined);
+});
+
+async function withdraw(u, amount) {
+  return call(u, "/withdrawals", { asset: "BTC", network: `BTC-${depositWallet.slice(0, 8)}`, destinationAddress: "bc1-dest", amount });
+}
+
+test("a withdrawal is taken from USD and a rejected one is refunded to USD", async () => {
+  const u = await makeUser();
+  await withUsd(u, "100");
+  const res = await withdraw(u, "30");
+  assert.equal(res.status, 201);
+  assert.equal(await usdBalance(u), "70.00000000");
+  assert.equal(await usdtBalanceOf(u), "7.00000000");
+  const w = await one(`select id, transaction_id from withdrawals where user_id=$1`, [u.id]);
+  const tx = await one(`select currency, amount, status, balance_after from transactions where id=$1`, [w.transaction_id]);
+  assert.deepEqual([tx.currency, tx.amount, tx.status, tx.balance_after], ["USD", "30.00000000", "PENDING", "70.00000000"]);
+
+  assert.equal((await call(admin, `/admin/withdrawals/${w.id}/reject`, { reason: "bad address" })).status, 200);
+  assert.equal(await usdBalance(u), "100.00000000");
+  assert.equal(await usdtBalanceOf(u), "7.00000000");
+});
+
+test("a withdrawal larger than the USD balance takes nothing", async () => {
+  const u = await makeUser();
+  await withUsd(u, "10");
+  assert.equal((await withdraw(u, "10.01")).status, 402);
+  assert.equal(await usdBalance(u), "10.00000000");
+  assert.equal((await sql(`select id from withdrawals where user_id=$1`, [u.id])).length, 0);
+});
+
+test("admin stats report USD as the headline total", async () => {
+  const res = await fetch(`${BASE}/admin/stats`, { headers: { authorization: `Bearer ${admin.token}` } });
+  const stats = await res.json();
+  assert.equal(stats.totalAumCurrency, "USD");
+  const usd = stats.aumByCurrency.find((r) => r.currency === "USD");
+  assert.equal(stats.totalAum, usd.balance);
+  assert.ok(stats.aumByCurrency.some((r) => r.currency === "USDT"));
+});

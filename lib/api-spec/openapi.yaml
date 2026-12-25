@@ -3756,6 +3756,21 @@ components:
           type: integer
         totalAum:
           type: string
+        totalAumCurrency:
+          type: string
+          description: Currency of totalAum; USD once USD accounting is on, USDT until then
+        aumByCurrency:
+          type: array
+          items:
+            type: object
+            required: [currency, balance, lockedBalance]
+            properties:
+              currency:
+                type: string
+              balance:
+                type: string
+              lockedBalance:
+                type: string
         newUsersToday:
           type: integer
         activeUsers:

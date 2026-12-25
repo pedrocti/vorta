@@ -10,6 +10,8 @@ import { eq, and, inArray } from "drizzle-orm";
 import speakeasy from "speakeasy";
 import QRCode from "qrcode";
 import { generateId } from "../lib/id";
+import type { Tx } from "../lib/money";
+import { usdAccountingOn } from "../lib/usd";
 import {
   hashPassword,
   verifyPassword,
@@ -25,11 +27,14 @@ import { requireAuth, requireTwoFactorStep } from "../middlewares/requireAuth";
 
 const router = Router();
 
-const CURRENCIES = ["USDT", "EUR", "USD", "GBP"] as const;
+const LEGACY_CURRENCIES = ["USDT", "EUR", "USD", "GBP"] as const;
 
-async function createUserWallets(userId: string) {
-  for (const currency of CURRENCIES) {
-    await db.insert(walletsTable).values({
+// New users get one USD wallet once USD accounting is on, and the four legacy
+// wallets until then. Runs in the same transaction that creates the user.
+async function createUserWallets(tx: Tx, userId: string) {
+  const currencies = usdAccountingOn() ? (["USD"] as const) : LEGACY_CURRENCIES;
+  for (const currency of currencies) {
+    await tx.insert(walletsTable).values({
       id: generateId("wal"),
       userId,
       currency,
@@ -92,19 +97,21 @@ router.post("/register", async (req, res) => {
   const passwordHash = await hashPassword(password);
   const userId = generateId("usr");
 
-  const [user] = await db.insert(usersTable).values({
-    id: userId,
-    email: email.toLowerCase(),
-    passwordHash,
-    username,
-    firstName,
-    lastName,
-    phoneNumber: phoneNumber || null,
-    country: country || null,
-    dateOfBirth: dateOfBirth || null,
-  }).returning();
-
-  await createUserWallets(userId);
+  const user = await db.transaction(async (tx) => {
+    const [created] = await tx.insert(usersTable).values({
+      id: userId,
+      email: email.toLowerCase(),
+      passwordHash,
+      username,
+      firstName,
+      lastName,
+      phoneNumber: phoneNumber || null,
+      country: country || null,
+      dateOfBirth: dateOfBirth || null,
+    }).returning();
+    await createUserWallets(tx, userId);
+    return created!;
+  });
 
   const token = signToken({ userId: user.id, role: user.role, email: user.email });
 

@@ -22,6 +22,7 @@ export * from './adminListTransfersDestinationType';
 export * from './adminListTransfersParams';
 export * from './adminListTransfersStatus';
 export * from './adminStats';
+export * from './adminStatsAumByCurrencyItem';
 export * from './adminTransactionList';
 export * from './adminUserDetail';
 export * from './adminUserList';

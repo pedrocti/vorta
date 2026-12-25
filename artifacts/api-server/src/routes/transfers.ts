@@ -9,6 +9,7 @@ import { eq, and, desc, inArray, sql } from "drizzle-orm";
 import { requireAuth } from "../middlewares/requireAuth";
 import { HttpError, creditWallet, debitWallet, writeLedger } from "../lib/money";
 import { generateId } from "../lib/id";
+import { usdAccountingOn } from "../lib/usd";
 import { sendEmail } from "@workspace/email";
 
 const router = Router();
@@ -73,6 +74,9 @@ router.post("/", requireAuth, async (req, res) => {
   const currencyUpper = sourceCurrency.toUpperCase() as WalletCurrency;
   if (!VALID_CURRENCIES.includes(currencyUpper)) {
     res.status(400).json({ error: `Unsupported currency: ${sourceCurrency}. Supported: ${VALID_CURRENCIES.join(", ")}` }); return;
+  }
+  if (usdAccountingOn() && currencyUpper !== "USD") {
+    res.status(400).json({ error: "Transfers are made in USD" }); return;
   }
 
   // ==========================================================================
@@ -307,6 +311,11 @@ router.post("/:id/accept-quote", requireAuth, async (req, res) => {
     if (!request) throw new HttpError(404, "Request not found");
     if (request.status !== "QUOTED") throw new HttpError(409, `Cannot accept quote in status ${request.status}`);
     if (!request.quotedTotal) throw new HttpError(400, "No quote to accept");
+    // A request made in another currency before the switch to USD can't be paid
+    // from the USD wallet; support closes it and the user resubmits in USD.
+    if (usdAccountingOn() && request.sourceCurrency !== "USD") {
+      throw new HttpError(409, `This request was made in ${request.sourceCurrency} before Vorta moved to USD. Please contact support.`);
+    }
 
     const [wallet] = await txn
       .select()
