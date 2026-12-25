@@ -21,7 +21,7 @@ const TOPICS: Record<TopicKey, string> = {
   "spot-a-scam":
     "Good instinct. The most common crypto scams target P2P trades, fake support DMs, and 'recovery' offers. Want me to go through the patterns to recognize, or describe something specific that's worrying you?",
   "p2p-buying-guide":
-    "Buying USDT on P2P is the standard way to fund a Vorta account from NGN, USD, or GBP. Want me to walk through it step by step, or do you already know the basics and have a specific question?",
+    "Buying USDT on P2P is the standard way to fund a Vorta account from USD, EUR or GBP. Want me to walk through it step by step, or do you already know the basics and have a specific question?",
 };
 
 export function isKnownTopic(topic: string): topic is TopicKey {

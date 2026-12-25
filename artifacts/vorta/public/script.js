@@ -173,22 +173,36 @@ if(trackedHero&&beeField){
 })();
 
 // Live markets strip: prices from /api/market/ticker, refreshed every minute.
+// Benchmarks come from the Federal Reserve (FRED) and the ECB; crypto from Coinbase.
 (()=>{
- const box=$('#market'),track=$('#marketTrack');
+ const box=$('#market'),track=$('#marketTrack'),note=$('#marketNote');
  if(!box||!track)return;
- const money=(n,cur)=>{
-  const digits=n>=1000?2:n>=1?2:4;
-  const s=n.toLocaleString('en-US',{minimumFractionDigits:digits,maximumFractionDigits:digits});
-  return cur==='USD'?'$'+s:s;
- };
- const label={stock:'Stock',crypto:'Crypto',fx:'FX'};
+ const num=(n,dp)=>n.toLocaleString('en-US',{minimumFractionDigits:dp,maximumFractionDigits:dp});
+ const label={index:'Index',rate:'Rate',fx:'FX',stock:'Stock',crypto:'Crypto'};
+ const SOURCE={FRED:'Federal Reserve',ECB:'European Central Bank',Coinbase:'Coinbase',Finnhub:'Finnhub'};
+ const SHORT={FRED:'Federal Reserve',ECB:'ECB',Coinbase:'Coinbase',Finnhub:'Finnhub'};
+ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ const day=d=>{const t=new Date(d+'T12:00:00Z');return isNaN(t)?'':t.toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})};
+ function price(x){
+  if(x.unit==='pct')return num(x.price,2)+'%';
+  if(x.unit==='points')return num(x.price,2);
+  if(x.unit==='fx')return num(x.price,x.price>=20?2:4);
+  return '$'+num(x.price,x.price>=1?2:4);
+ }
+ function change(x){
+  if(x.change==null)return '';
+  if(x.changeUnit==='bp'){
+   const v=Math.round(x.change);
+   return '<span class="chg '+(v>0?'up':v<0?'down':'flat')+'">'+(v>0?'▲ +':v<0?'▼ ':'')+v+' bp</span>';
+  }
+  return '<span class="chg '+(x.change>=0?'up':'down')+'">'+(x.change>=0?'▲ ':'▼ ')+Math.abs(x.change).toFixed(2)+'%</span>';
+ }
  let last={};
  function item(x){
-  const fxPair=x.kind==='fx';
-  const price=fxPair?x.price.toFixed(4):money(x.price,x.currency);
-  const chg=x.changePct==null?'':'<span class="chg '+(x.changePct>=0?'up':'down')+'">'+(x.changePct>=0?'▲ ':'▼ ')+Math.abs(x.changePct).toFixed(2)+'%</span>';
   const moved=last[x.symbol]!=null&&last[x.symbol]!==x.price;
-  return '<li class="market-item'+(moved?' flash':'')+'" title="'+x.name+'"><span class="kind">'+label[x.kind]+'</span><b>'+x.symbol+'</b><span class="px">'+price+'</span>'+chg+'</li>';
+  const daily=/^\d{4}-\d{2}-\d{2}$/.test(x.asOf);
+  const tip=x.name+' · '+(SOURCE[x.source]||x.source)+(daily?', close '+day(x.asOf):', live');
+  return '<li class="market-item'+(moved?' flash':'')+'" title="'+esc(tip)+'"><span class="kind">'+label[x.kind]+'</span><b>'+esc(x.symbol)+'</b><span class="px">'+price(x)+'</span>'+change(x)+'</li>';
  }
  async function load(){
   try{
@@ -200,8 +214,12 @@ if(trackedHero&&beeField){
    const repeat=Math.max(1,Math.ceil((innerWidth+200)/(data.items.length*170)));
    const html=one.repeat(repeat);
    track.innerHTML='<ul class="market-list">'+html+'</ul><ul class="market-list" aria-hidden="true">'+html+'</ul>';
-   track.style.setProperty('--market-duration',Math.max(28,data.items.length*repeat*4.5)+'s');
+   track.style.setProperty('--market-duration',Math.max(32,data.items.length*repeat*4.5)+'s');
    data.items.forEach(x=>{last[x.symbol]=x.price});
+   if(note&&data.sources&&data.sources.length){
+    note.textContent='Data: '+data.sources.map(k=>SHORT[k]||k).join(' · ');
+    note.title='Sources: '+data.sources.map(k=>SOURCE[k]||k).join(', ')+'. Indices, Treasury yields and FX rates are the latest daily close; crypto is live. For information only, not investment advice.';
+   }
    box.hidden=false;
   }catch{if(!track.children.length)box.hidden=true}
  }

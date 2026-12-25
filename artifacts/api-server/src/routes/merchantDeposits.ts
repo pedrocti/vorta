@@ -53,9 +53,14 @@ function amount(raw: unknown): string {
   return value;
 }
 
+// Currencies a user may pay a merchant in. NGN is deliberately not offered.
+export const MERCHANT_CURRENCIES = ["USD", "EUR", "GBP", "CAD", "AUD", "GHS", "KES", "ZAR"] as const;
+
 function currency(raw: unknown): string {
   const value = typeof raw === "string" ? raw.trim().toUpperCase() : "";
-  if (!/^[A-Z]{3}$/.test(value)) throw new HttpError(400, "Currency must be a 3-letter code such as USD, EUR, GBP or NGN");
+  if (!(MERCHANT_CURRENCIES as readonly string[]).includes(value)) {
+    throw new HttpError(400, `Currency must be one of ${MERCHANT_CURRENCIES.join(", ")}`);
+  }
   return value;
 }
 

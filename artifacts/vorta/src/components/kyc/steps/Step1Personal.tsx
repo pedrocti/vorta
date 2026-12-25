@@ -145,7 +145,7 @@ export function Step1Personal({ profile, onChange }: Step1Props) {
             />
           </div>
           <SelectField
-            label="Country"
+            label="Address country"
             required
             value={profile.addressCountry}
             onChange={(v) => onChange({ addressCountry: v })}
