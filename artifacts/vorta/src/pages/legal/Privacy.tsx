@@ -109,8 +109,8 @@ export default function Privacy() {
                   during this phase, it is being collected for the purpose of testing our KYC flow
                   and building out our systems. If you wish to have your account and associated data
                   deleted at any time, email{" "}
-                  <a href="mailto:support@thevorta.com" className="text-primary hover:underline">
-                    support@thevorta.com
+                  <a href="mailto:support@vortahive.com" className="text-primary hover:underline">
+                    support@vortahive.com
                   </a>{" "}
                   and we will do so, subject to any retention we are legally required to maintain.
                 </p>
@@ -120,8 +120,8 @@ export default function Privacy() {
                 <h2 className="text-base font-semibold mb-2">Questions</h2>
                 <p className="text-sm text-muted-foreground leading-relaxed">
                   For any privacy-related questions, contact{" "}
-                  <a href="mailto:support@thevorta.com" className="text-primary hover:underline">
-                    support@thevorta.com
+                  <a href="mailto:support@vortahive.com" className="text-primary hover:underline">
+                    support@vortahive.com
                   </a>.
                 </p>
               </div>
