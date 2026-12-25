@@ -19,6 +19,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { MoneyDisplay } from "@/components/shared/MoneyDisplay";
 import { CurrencyBadge } from "@/components/shared/CurrencyBadge";
+import { methodByDest } from "@/components/withdraw/WithdrawParts";
 
 type DestType = "INTERNAL_USER" | "CRYPTO_WALLET" | "BANK_WIRE" | "ACH" | "SEPA_INTERNATIONAL" | "ONLINE_PAYMENT";
 
@@ -37,7 +38,11 @@ const DEST_TYPES: {
 
 const STEPS = ["Source", "Amount", "Destination", "Details", "Review"] as const;
 
-export default function TransferWizard() {
+// `presetDest` is set when this runs as a withdrawal (/withdraw/bank-wire etc.):
+// the destination is already chosen, so its step is skipped and "back" leads to /withdraw.
+export default function TransferWizard({ presetDest }: { presetDest?: DestType } = {}) {
+  const withdrawing = !!presetDest;
+  const home = withdrawing ? "/withdraw" : "/dashboard";
   const [, setLocation] = useLocation();
   const qc = useQueryClient();
   const { data: me } = useGetMe();
@@ -58,7 +63,7 @@ export default function TransferWizard() {
   const [step, setStep] = useState(0);
   const [sourceCurrency, setSourceCurrency] = useState<string>("");
   const [amount, setAmount] = useState<string>("");
-  const [destType, setDestType] = useState<DestType | "">("");
+  const [destType, setDestType] = useState<DestType | "">(presetDest ?? "");
 
   // Destination detail fields (union across all destination types)
   const [recipientUsername, setRecipientUsername] = useState("");
@@ -100,12 +105,14 @@ export default function TransferWizard() {
   }, [singleAccount, step, sourceCurrency, onlyCurrency]);
 
   const goBack = () => {
-    if (step === 0 || (singleAccount && step === 1)) setLocation("/dashboard");
+    if (step === 0 || (singleAccount && step === 1)) setLocation(home);
+    else if (withdrawing && step === 3) setStep(1);
     else setStep(step - 1);
   };
 
   const goNext = () => {
-    if (step < STEPS.length - 1) setStep(step + 1);
+    if (withdrawing && step === 1) setStep(3);
+    else if (step < STEPS.length - 1) setStep(step + 1);
     else submit();
   };
 
@@ -141,7 +148,7 @@ export default function TransferWizard() {
       {
         onSuccess: (res) => {
           qc.invalidateQueries({ queryKey: getListMyTransfersQueryKey() });
-          toast.success("Transfer submitted");
+          toast.success(withdrawing ? "Withdrawal submitted for review" : "Transfer submitted");
           setLocation(`/transfers/${res.id}`);
         },
         onError: (err: unknown) => {
@@ -167,10 +174,10 @@ export default function TransferWizard() {
             <ArrowLeft className="w-4 h-4" strokeWidth={2} />
           </button>
           <div className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground font-medium">
-            New transfer
+            {withdrawing ? `Withdraw · ${methodByDest(presetDest!)?.title ?? ""}` : "New transfer"}
           </div>
           <button
-            onClick={() => setLocation("/dashboard")}
+            onClick={() => setLocation(home)}
             className="w-9 h-9 rounded-full flex items-center justify-center text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors"
             aria-label="Exit"
           >
@@ -260,7 +267,7 @@ export default function TransferWizard() {
               {createMut.isPending ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
               ) : step === STEPS.length - 1 ? (
-                <>Send transfer <ArrowRight className="w-4 h-4 ml-1.5" strokeWidth={2} /></>
+                <>{withdrawing ? "Submit withdrawal" : "Send transfer"} <ArrowRight className="w-4 h-4 ml-1.5" strokeWidth={2} /></>
               ) : (
                 <>Continue <ArrowRight className="w-4 h-4 ml-1.5" strokeWidth={2} /></>
               )}

@@ -32,6 +32,8 @@ import ComingSoon from "@/pages/dashboard/ComingSoon";
 import Deposit from "@/pages/dashboard/Deposit";
 import Assistant from "@/pages/dashboard/Assistant";
 import Withdraw from "@/pages/dashboard/Withdraw";
+import WithdrawCrypto from "@/pages/dashboard/WithdrawCrypto";
+import WithdrawExternal from "@/pages/dashboard/WithdrawExternal";
 import WithdrawHistory from "@/pages/dashboard/WithdrawHistory";
 import DepositSession from "@/pages/dashboard/DepositSession";
 import DepositFiat from "@/pages/dashboard/DepositFiat";
@@ -133,6 +135,12 @@ function Router() {
       </Route>
       <Route path="/withdraw/history">
         <DashboardLayout><WithdrawHistory /></DashboardLayout>
+      </Route>
+      <Route path="/withdraw/crypto">
+        <DashboardLayout><WithdrawCrypto /></DashboardLayout>
+      </Route>
+      <Route path="/withdraw/:method">
+        <DashboardLayout><WithdrawExternal /></DashboardLayout>
       </Route>
       <Route path="/assistant">
         <DashboardLayout><Assistant /></DashboardLayout>
