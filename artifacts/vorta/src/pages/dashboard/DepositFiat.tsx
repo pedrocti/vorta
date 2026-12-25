@@ -8,7 +8,7 @@ export default function DepositFiat() {
   return (
     <div className="space-y-6 page-enter max-w-2xl mx-auto">
       <Button variant="ghost" size="sm" asChild className="-ml-2">
-        <Link href="/deposit"><ArrowLeft className="w-4 h-4 mr-1" />Back</Link>
+        <Link href="/deposit/crypto"><ArrowLeft className="w-4 h-4 mr-1" />Back</Link>
       </Button>
       <Card className="bg-card/50 backdrop-blur-sm border-border/50">
         <CardContent className="p-8 space-y-5">
@@ -36,7 +36,7 @@ export default function DepositFiat() {
             <Button variant="outline" className="flex-1" onClick={() => setLocation("/coming-soon")}>
               <GraduationCap className="w-4 h-4 mr-1.5" />Learn how
             </Button>
-            <Button className="flex-1" onClick={() => setLocation("/deposit")}>
+            <Button className="flex-1" onClick={() => setLocation("/deposit/crypto")}>
               Deposit crypto instead
             </Button>
           </div>

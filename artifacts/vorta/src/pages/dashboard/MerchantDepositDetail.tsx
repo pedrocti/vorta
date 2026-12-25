@@ -81,7 +81,7 @@ export default function MerchantDepositDetail() {
   return (
     <div className="space-y-5 page-enter max-w-2xl mx-auto">
       <Button variant="ghost" size="sm" asChild className="-ml-2">
-        <Link href="/deposit?method=merchant"><ArrowLeft className="w-4 h-4 mr-1" />Back</Link>
+        <Link href="/deposit/merchant"><ArrowLeft className="w-4 h-4 mr-1" />Back</Link>
       </Button>
 
       <Card className="bg-card/50 backdrop-blur-sm border-border/50">
