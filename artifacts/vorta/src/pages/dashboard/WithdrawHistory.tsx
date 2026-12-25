@@ -1,7 +1,11 @@
 import { useLocation } from "wouter";
 import { format } from "date-fns";
 import { ArrowLeft, ExternalLink, Clock, Inbox } from "lucide-react";
-import { useListMyWithdrawals, getListMyWithdrawalsQueryKey } from "@workspace/api-client-react";
+import { useListMyWithdrawals, getListMyWithdrawalsQueryKey, useListMyTransfers } from "@workspace/api-client-react";
+import { Link } from "wouter";
+import { CaretRight } from "@phosphor-icons/react";
+import { methodByDest } from "@/components/withdraw/WithdrawParts";
+import { formatAmount } from "@/lib/money";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -17,6 +21,10 @@ export default function WithdrawHistory() {
       refetchInterval: 30000,
     },
   });
+
+  // Bank wire, ACH, SEPA/SWIFT and online-wallet withdrawals run through the transfer flow.
+  const { data: transfers } = useListMyTransfers();
+  const external = (transfers ?? []).filter((t) => methodByDest(t.destinationType));
 
   return (
     <div className="space-y-6 page-enter">
@@ -36,6 +44,31 @@ export default function WithdrawHistory() {
         }
       />
 
+      {external.length > 0 && (
+        <section aria-label="Bank and wallet withdrawals">
+          <h2 className="text-sm font-semibold text-foreground mb-2 px-1">Bank &amp; wallet</h2>
+          <Card className="bg-card/50 backdrop-blur-sm border-border/50">
+            <CardContent className="p-0 divide-y divide-border/50">
+              {external.map((t) => (
+                <Link key={t.id} href={`/transfers/${t.id}`} className="flex items-center gap-3 p-4 hover:bg-white/[0.02] transition-colors">
+                  <div className="min-w-0 flex-1">
+                    <div className="font-mono text-sm font-semibold">{formatAmount(t.sourceAmount, t.sourceCurrency)}</div>
+                    <div className="text-[12px] text-muted-foreground mt-0.5">
+                      {methodByDest(t.destinationType)?.title} · {format(new Date(t.createdAt), "MMM d, yyyy")}
+                    </div>
+                  </div>
+                  <span className="text-[10px] uppercase tracking-[0.1em] px-2 py-0.5 rounded-full border border-border/60 text-muted-foreground shrink-0">
+                    {t.status.replace(/_/g, " ").toLowerCase()}
+                  </span>
+                  <CaretRight size={16} className="text-muted-foreground shrink-0" />
+                </Link>
+              ))}
+            </CardContent>
+          </Card>
+        </section>
+      )}
+
+      {external.length > 0 && <h2 className="text-sm font-semibold text-foreground -mb-4 px-1">Crypto</h2>}
       <Card className="bg-card/50 backdrop-blur-sm border-border/50">
         <CardContent className="p-0">
           {isLoading ? (
@@ -45,7 +78,7 @@ export default function WithdrawHistory() {
           ) : !withdrawals || withdrawals.length === 0 ? (
             <EmptyState
               icon={Inbox}
-              title="No withdrawals yet"
+              title={external.length ? "No crypto withdrawals yet" : "No withdrawals yet"}
               description="Your withdrawal requests will appear here once you submit them."
               className="border-0 rounded-none bg-transparent"
               action={
