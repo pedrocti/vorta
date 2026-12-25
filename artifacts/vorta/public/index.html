@@ -16,8 +16,8 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://vortahive.com/opengraph.jpg">
-<link rel="stylesheet" href="style.css?v=7">
-<script defer src="script.js?v=7"></script>
+<link rel="stylesheet" href="style.css?v=8">
+<script defer src="script.js?v=8"></script>
 <link rel="icon" type="image/svg+xml" href="favicon.svg"><script defer src="smartsupp.js"></script></head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -44,12 +44,13 @@
       <p>A new way to manage, save and grow your money. One deposit at a time.</p>
       <div class="hero-actions"><a class="btn primary big" href="open-account.html">Open an account</a><a class="btn outlined big" href="#how"><span class="play">▶</span> How it works</a></div>
 
-      <section class="market" id="market" aria-label="Live market prices" hidden>
-        <div class="market-head"><span class="live-dot" aria-hidden="true"></span>Live markets<small>Delayed prices · not investment advice</small></div>
-        <div class="market-marquee"><div class="market-track" id="marketTrack"></div></div>
-      </section>
+
     </div>
   </div>
+  <section class="market" id="market" aria-label="Live market prices" hidden>
+    <div class="market-head"><span class="mh-title"><span class="live-dot" aria-hidden="true"></span>Live markets</span><small>Delayed prices · not investment advice</small></div>
+    <div class="market-marquee"><div class="market-track" id="marketTrack"></div></div>
+  </section>
 </section>
 <section class="intro wrap" id="personal">
   <div class="intro-copy reveal"><span class="eyebrow"><i></i> BETTER TOGETHER</span><h2>More than a bank.<br><em>A hive for your money.</em></h2><p>Like bees building a hive, financial progress happens one small step at a time. VortaHive brings everyday spending, saving and your next big goal into one place.</p><a class="text-link" href="savings.html">Explore the hive <span>＋</span></a></div>
@@ -74,7 +75,7 @@
     <div class="savings-copy reveal"><span class="eyebrow"><i></i> SMALL STEPS. BIG GOALS.</span><h2>Build your hive.<br><em>One deposit at a time.</em></h2><p>See what consistent saving could look like. Choose a monthly amount and a timeline to watch your hive grow.</p><div class="honey-visual" aria-hidden="true"><div class="honeycomb" id="honeycomb"></div></div><div class="honey-key"><span></span> The cells fill as you extend your savings timeline.</div></div>
     <div class="calculator reveal">
       <div class="calc-head"><h3>Savings planner</h3><span>Illustrative only</span></div>
-      <label for="currency">Currency</label><select id="currency"><option value="USD">USD — US dollar</option><option value="NGN">NGN — Nigerian naira</option><option value="GBP">GBP — British pound</option><option value="EUR">EUR — Euro</option></select>
+      <label for="currency">Currency</label><select id="currency"><option value="USD">USD — US dollar</option><option value="GBP">GBP — British pound</option><option value="EUR">EUR — Euro</option></select>
       <div class="range-heading"><label for="monthly">Monthly contribution</label><output id="monthlyValue" for="monthly">$250</output></div><input id="monthly" type="range" min="25" max="1000" step="25" value="250"><div class="range-limits"><span id="minLabel">$25</span><span id="maxLabel">$1,000</span></div>
       <div class="range-heading duration"><label for="months">Savings duration</label><output id="monthsValue" for="months">12 months</output></div><input id="months" type="range" min="3" max="60" step="3" value="12"><div class="range-limits"><span>3 months</span><span>5 years</span></div>
       <div class="result"><span>Total contributions</span><strong id="total" aria-live="polite">$3,000</strong><p>Excludes interest, fees and investment returns.</p></div><a class="btn primary wide" href="open-account.html">Start building your hive</a>

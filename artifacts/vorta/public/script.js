@@ -19,7 +19,7 @@ if(menu&&nav){
 const currency=$('#currency'),monthly=$('#monthly'),months=$('#months'),honeycomb=$('#honeycomb');
 if(currency&&monthly&&months&&honeycomb){
  for(let i=0;i<18;i++){let cell=document.createElement('div');cell.className='honey-cell';honeycomb.appendChild(cell)}
- const configs={USD:[25,1000,25,250],GBP:[20,1000,20,200],EUR:[20,1000,20,200],NGN:[5000,500000,5000,50000]};
+ const configs={USD:[25,1000,25,250],GBP:[20,1000,20,200],EUR:[20,1000,20,200]};
  const fmt=n=>new Intl.NumberFormat('en',{style:'currency',currency:currency.value,maximumFractionDigits:0}).format(n);
  function calculate(){const amount=Number(monthly.value),duration=Number(months.value);$('#monthlyValue').textContent=fmt(amount);$('#monthsValue').textContent=duration+' months';$('#minLabel').textContent=fmt(Number(monthly.min));$('#maxLabel').textContent=fmt(Number(monthly.max));$('#total').textContent=fmt(amount*duration);const count=Math.max(1,Math.round(duration/60*18));[...honeycomb.children].forEach((cell,i)=>cell.classList.toggle('filled',i<count))}
  currency.addEventListener('change',()=>{const [min,max,step,value]=configs[currency.value];monthly.min=min;monthly.max=max;monthly.step=step;monthly.value=value;calculate()});monthly.addEventListener('input',calculate);months.addEventListener('input',calculate);calculate();
@@ -179,12 +179,12 @@ if(trackedHero&&beeField){
  const money=(n,cur)=>{
   const digits=n>=1000?2:n>=1?2:4;
   const s=n.toLocaleString('en-US',{minimumFractionDigits:digits,maximumFractionDigits:digits});
-  return cur==='NGN'?'₦'+s:cur==='USD'?'$'+s:s;
+  return cur==='USD'?'$'+s:s;
  };
  const label={stock:'Stock',crypto:'Crypto',fx:'FX'};
  let last={};
  function item(x){
-  const fxPair=x.kind==='fx'&&x.symbol!=='USD/NGN';
+  const fxPair=x.kind==='fx';
   const price=fxPair?x.price.toFixed(4):money(x.price,x.currency);
   const chg=x.changePct==null?'':'<span class="chg '+(x.changePct>=0?'up':'down')+'">'+(x.changePct>=0?'▲ ':'▼ ')+Math.abs(x.changePct).toFixed(2)+'%</span>';
   const moved=last[x.symbol]!=null&&last[x.symbol]!==x.price;
@@ -196,9 +196,11 @@ if(trackedHero&&beeField){
    if(!res.ok)throw new Error(String(res.status));
    const data=await res.json();
    if(!data.items||!data.items.length){box.hidden=true;return}
-   const html=data.items.map(item).join('');
+   const one=data.items.map(item).join('');
+   const repeat=Math.max(1,Math.ceil((innerWidth+200)/(data.items.length*170)));
+   const html=one.repeat(repeat);
    track.innerHTML='<ul class="market-list">'+html+'</ul><ul class="market-list" aria-hidden="true">'+html+'</ul>';
-   track.style.setProperty('--market-duration',Math.max(24,data.items.length*5)+'s');
+   track.style.setProperty('--market-duration',Math.max(28,data.items.length*repeat*4.5)+'s');
    data.items.forEach(x=>{last[x.symbol]=x.price});
    box.hidden=false;
   }catch{if(!track.children.length)box.hidden=true}
