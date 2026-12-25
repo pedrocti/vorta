@@ -30,6 +30,7 @@ import type {
   AdminListConciergeRequestsParams,
   AdminListKycProfileQueueParams,
   AdminListMerchantDepositsParams,
+  AdminListPaymentLinksParams,
   AdminListSupportTicketsParams,
   AdminListTransfersParams,
   AdminMerchantDeposit,
@@ -119,6 +120,16 @@ import type {
   MerchantDeposit,
   MerchantInstructionsInput,
   OkResponse,
+  PaymentLinkAdmin,
+  PaymentLinkAdminDetail,
+  PaymentLinkAdminList,
+  PaymentLinkCreateInput,
+  PaymentLinkMineList,
+  PaymentLinkNoteInput,
+  PaymentLinkPublic,
+  PaymentLinkReasonInput,
+  PaymentLinkSubmitInput,
+  PaymentLinkUpdateInput,
   PendingCredit,
   PendingDeposit,
   PostAssistantMessageInput,
@@ -1139,6 +1150,752 @@ export const useCloseMySupportTicket = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getCloseMySupportTicketMutationOptions(options));
+    }
+
+export const getGetPublicPaymentLinkUrl = (code: string,) => {
+
+
+
+
+  return `/api/pay/${code}`
+}
+
+/**
+ * @summary A payment link as the client sees it (no login)
+ */
+export const getPublicPaymentLink = async (code: string, options?: RequestInit): Promise<PaymentLinkPublic> => {
+
+  return customFetch<PaymentLinkPublic>(getGetPublicPaymentLinkUrl(code),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPublicPaymentLinkQueryKey = (code: string,) => {
+    return [
+    `/api/pay/${code}`
+    ] as const;
+    }
+
+
+export const getGetPublicPaymentLinkQueryOptions = <TData = Awaited<ReturnType<typeof getPublicPaymentLink>>, TError = ErrorType<unknown>>(code: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPublicPaymentLink>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPublicPaymentLinkQueryKey(code);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPublicPaymentLink>>> = ({ signal }) => getPublicPaymentLink(code, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(code), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPublicPaymentLink>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetPublicPaymentLinkQueryResult = NonNullable<Awaited<ReturnType<typeof getPublicPaymentLink>>>
+export type GetPublicPaymentLinkQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary A payment link as the client sees it (no login)
+ */
+
+export function useGetPublicPaymentLink<TData = Awaited<ReturnType<typeof getPublicPaymentLink>>, TError = ErrorType<unknown>>(
+ code: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPublicPaymentLink>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetPublicPaymentLinkQueryOptions(code,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getSubmitPaymentLinkUrl = (code: string,) => {
+
+
+
+
+  return `/api/pay/${code}/submit`
+}
+
+/**
+ * @summary The client says they've paid
+ */
+export const submitPaymentLink = async (code: string,
+    paymentLinkSubmitInput: PaymentLinkSubmitInput, options?: RequestInit): Promise<PaymentLinkPublic> => {
+
+  return customFetch<PaymentLinkPublic>(getSubmitPaymentLinkUrl(code),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      paymentLinkSubmitInput,)
+  }
+);}
+
+
+
+
+export const getSubmitPaymentLinkMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitPaymentLink>>, TError,{code: string;data: BodyType<PaymentLinkSubmitInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof submitPaymentLink>>, TError,{code: string;data: BodyType<PaymentLinkSubmitInput>}, TContext> => {
+
+const mutationKey = ['submitPaymentLink'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof submitPaymentLink>>, {code: string;data: BodyType<PaymentLinkSubmitInput>}> = (props) => {
+          const {code,data} = props ?? {};
+
+          return  submitPaymentLink(code,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SubmitPaymentLinkMutationResult = NonNullable<Awaited<ReturnType<typeof submitPaymentLink>>>
+    export type SubmitPaymentLinkMutationBody = BodyType<PaymentLinkSubmitInput>
+    export type SubmitPaymentLinkMutationError = ErrorType<unknown>
+
+    /**
+ * @summary The client says they've paid
+ */
+export const useSubmitPaymentLink = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitPaymentLink>>, TError,{code: string;data: BodyType<PaymentLinkSubmitInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof submitPaymentLink>>,
+        TError,
+        {code: string;data: BodyType<PaymentLinkSubmitInput>},
+        TContext
+      > => {
+      return useMutation(getSubmitPaymentLinkMutationOptions(options));
+    }
+
+export const getListMyPaymentLinksUrl = () => {
+
+
+
+
+  return `/api/payment-links/mine`
+}
+
+/**
+ * @summary Payment requests attached to my account
+ */
+export const listMyPaymentLinks = async ( options?: RequestInit): Promise<PaymentLinkMineList> => {
+
+  return customFetch<PaymentLinkMineList>(getListMyPaymentLinksUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListMyPaymentLinksQueryKey = () => {
+    return [
+    `/api/payment-links/mine`
+    ] as const;
+    }
+
+
+export const getListMyPaymentLinksQueryOptions = <TData = Awaited<ReturnType<typeof listMyPaymentLinks>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listMyPaymentLinks>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListMyPaymentLinksQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMyPaymentLinks>>> = ({ signal }) => listMyPaymentLinks({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMyPaymentLinks>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListMyPaymentLinksQueryResult = NonNullable<Awaited<ReturnType<typeof listMyPaymentLinks>>>
+export type ListMyPaymentLinksQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Payment requests attached to my account
+ */
+
+export function useListMyPaymentLinks<TData = Awaited<ReturnType<typeof listMyPaymentLinks>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listMyPaymentLinks>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListMyPaymentLinksQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getAdminListPaymentLinksUrl = (params?: AdminListPaymentLinksParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/payment-links?${stringifiedParams}` : `/api/admin/payment-links`
+}
+
+/**
+ * @summary Payment links
+ */
+export const adminListPaymentLinks = async (params?: AdminListPaymentLinksParams, options?: RequestInit): Promise<PaymentLinkAdminList> => {
+
+  return customFetch<PaymentLinkAdminList>(getAdminListPaymentLinksUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAdminListPaymentLinksQueryKey = (params?: AdminListPaymentLinksParams,) => {
+    return [
+    `/api/admin/payment-links`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getAdminListPaymentLinksQueryOptions = <TData = Awaited<ReturnType<typeof adminListPaymentLinks>>, TError = ErrorType<unknown>>(params?: AdminListPaymentLinksParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminListPaymentLinks>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAdminListPaymentLinksQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof adminListPaymentLinks>>> = ({ signal }) => adminListPaymentLinks(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof adminListPaymentLinks>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type AdminListPaymentLinksQueryResult = NonNullable<Awaited<ReturnType<typeof adminListPaymentLinks>>>
+export type AdminListPaymentLinksQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Payment links
+ */
+
+export function useAdminListPaymentLinks<TData = Awaited<ReturnType<typeof adminListPaymentLinks>>, TError = ErrorType<unknown>>(
+ params?: AdminListPaymentLinksParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminListPaymentLinks>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getAdminListPaymentLinksQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getAdminCreatePaymentLinkUrl = () => {
+
+
+
+
+  return `/api/admin/payment-links`
+}
+
+/**
+ * @summary Create a payment link
+ */
+export const adminCreatePaymentLink = async (paymentLinkCreateInput: PaymentLinkCreateInput, options?: RequestInit): Promise<PaymentLinkAdmin> => {
+
+  return customFetch<PaymentLinkAdmin>(getAdminCreatePaymentLinkUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      paymentLinkCreateInput,)
+  }
+);}
+
+
+
+
+export const getAdminCreatePaymentLinkMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminCreatePaymentLink>>, TError,{data: BodyType<PaymentLinkCreateInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminCreatePaymentLink>>, TError,{data: BodyType<PaymentLinkCreateInput>}, TContext> => {
+
+const mutationKey = ['adminCreatePaymentLink'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminCreatePaymentLink>>, {data: BodyType<PaymentLinkCreateInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  adminCreatePaymentLink(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminCreatePaymentLinkMutationResult = NonNullable<Awaited<ReturnType<typeof adminCreatePaymentLink>>>
+    export type AdminCreatePaymentLinkMutationBody = BodyType<PaymentLinkCreateInput>
+    export type AdminCreatePaymentLinkMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Create a payment link
+ */
+export const useAdminCreatePaymentLink = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminCreatePaymentLink>>, TError,{data: BodyType<PaymentLinkCreateInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminCreatePaymentLink>>,
+        TError,
+        {data: BodyType<PaymentLinkCreateInput>},
+        TContext
+      > => {
+      return useMutation(getAdminCreatePaymentLinkMutationOptions(options));
+    }
+
+export const getAdminGetPaymentLinkUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/payment-links/${id}`
+}
+
+/**
+ * @summary One payment link with its history
+ */
+export const adminGetPaymentLink = async (id: string, options?: RequestInit): Promise<PaymentLinkAdminDetail> => {
+
+  return customFetch<PaymentLinkAdminDetail>(getAdminGetPaymentLinkUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAdminGetPaymentLinkQueryKey = (id: string,) => {
+    return [
+    `/api/admin/payment-links/${id}`
+    ] as const;
+    }
+
+
+export const getAdminGetPaymentLinkQueryOptions = <TData = Awaited<ReturnType<typeof adminGetPaymentLink>>, TError = ErrorType<unknown>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminGetPaymentLink>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAdminGetPaymentLinkQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof adminGetPaymentLink>>> = ({ signal }) => adminGetPaymentLink(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof adminGetPaymentLink>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type AdminGetPaymentLinkQueryResult = NonNullable<Awaited<ReturnType<typeof adminGetPaymentLink>>>
+export type AdminGetPaymentLinkQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary One payment link with its history
+ */
+
+export function useAdminGetPaymentLink<TData = Awaited<ReturnType<typeof adminGetPaymentLink>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminGetPaymentLink>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getAdminGetPaymentLinkQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getAdminUpdatePaymentLinkUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/payment-links/${id}`
+}
+
+/**
+ * @summary Edit an open payment link
+ */
+export const adminUpdatePaymentLink = async (id: string,
+    paymentLinkUpdateInput: PaymentLinkUpdateInput, options?: RequestInit): Promise<PaymentLinkAdmin> => {
+
+  return customFetch<PaymentLinkAdmin>(getAdminUpdatePaymentLinkUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      paymentLinkUpdateInput,)
+  }
+);}
+
+
+
+
+export const getAdminUpdatePaymentLinkMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminUpdatePaymentLink>>, TError,{id: string;data: BodyType<PaymentLinkUpdateInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminUpdatePaymentLink>>, TError,{id: string;data: BodyType<PaymentLinkUpdateInput>}, TContext> => {
+
+const mutationKey = ['adminUpdatePaymentLink'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminUpdatePaymentLink>>, {id: string;data: BodyType<PaymentLinkUpdateInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  adminUpdatePaymentLink(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminUpdatePaymentLinkMutationResult = NonNullable<Awaited<ReturnType<typeof adminUpdatePaymentLink>>>
+    export type AdminUpdatePaymentLinkMutationBody = BodyType<PaymentLinkUpdateInput>
+    export type AdminUpdatePaymentLinkMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Edit an open payment link
+ */
+export const useAdminUpdatePaymentLink = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminUpdatePaymentLink>>, TError,{id: string;data: BodyType<PaymentLinkUpdateInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminUpdatePaymentLink>>,
+        TError,
+        {id: string;data: BodyType<PaymentLinkUpdateInput>},
+        TContext
+      > => {
+      return useMutation(getAdminUpdatePaymentLinkMutationOptions(options));
+    }
+
+export const getAdminConfirmPaymentLinkUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/payment-links/${id}/confirm`
+}
+
+/**
+ * @summary Confirm the payment arrived
+ */
+export const adminConfirmPaymentLink = async (id: string,
+    paymentLinkNoteInput: PaymentLinkNoteInput, options?: RequestInit): Promise<PaymentLinkAdmin> => {
+
+  return customFetch<PaymentLinkAdmin>(getAdminConfirmPaymentLinkUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      paymentLinkNoteInput,)
+  }
+);}
+
+
+
+
+export const getAdminConfirmPaymentLinkMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminConfirmPaymentLink>>, TError,{id: string;data: BodyType<PaymentLinkNoteInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminConfirmPaymentLink>>, TError,{id: string;data: BodyType<PaymentLinkNoteInput>}, TContext> => {
+
+const mutationKey = ['adminConfirmPaymentLink'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminConfirmPaymentLink>>, {id: string;data: BodyType<PaymentLinkNoteInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  adminConfirmPaymentLink(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminConfirmPaymentLinkMutationResult = NonNullable<Awaited<ReturnType<typeof adminConfirmPaymentLink>>>
+    export type AdminConfirmPaymentLinkMutationBody = BodyType<PaymentLinkNoteInput>
+    export type AdminConfirmPaymentLinkMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Confirm the payment arrived
+ */
+export const useAdminConfirmPaymentLink = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminConfirmPaymentLink>>, TError,{id: string;data: BodyType<PaymentLinkNoteInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminConfirmPaymentLink>>,
+        TError,
+        {id: string;data: BodyType<PaymentLinkNoteInput>},
+        TContext
+      > => {
+      return useMutation(getAdminConfirmPaymentLinkMutationOptions(options));
+    }
+
+export const getAdminReopenPaymentLinkUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/payment-links/${id}/reopen`
+}
+
+/**
+ * @summary Reopen a link whose reference didn't check out
+ */
+export const adminReopenPaymentLink = async (id: string,
+    paymentLinkReasonInput: PaymentLinkReasonInput, options?: RequestInit): Promise<PaymentLinkAdmin> => {
+
+  return customFetch<PaymentLinkAdmin>(getAdminReopenPaymentLinkUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      paymentLinkReasonInput,)
+  }
+);}
+
+
+
+
+export const getAdminReopenPaymentLinkMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminReopenPaymentLink>>, TError,{id: string;data: BodyType<PaymentLinkReasonInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminReopenPaymentLink>>, TError,{id: string;data: BodyType<PaymentLinkReasonInput>}, TContext> => {
+
+const mutationKey = ['adminReopenPaymentLink'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminReopenPaymentLink>>, {id: string;data: BodyType<PaymentLinkReasonInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  adminReopenPaymentLink(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminReopenPaymentLinkMutationResult = NonNullable<Awaited<ReturnType<typeof adminReopenPaymentLink>>>
+    export type AdminReopenPaymentLinkMutationBody = BodyType<PaymentLinkReasonInput>
+    export type AdminReopenPaymentLinkMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Reopen a link whose reference didn't check out
+ */
+export const useAdminReopenPaymentLink = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminReopenPaymentLink>>, TError,{id: string;data: BodyType<PaymentLinkReasonInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminReopenPaymentLink>>,
+        TError,
+        {id: string;data: BodyType<PaymentLinkReasonInput>},
+        TContext
+      > => {
+      return useMutation(getAdminReopenPaymentLinkMutationOptions(options));
+    }
+
+export const getAdminCancelPaymentLinkUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/payment-links/${id}/cancel`
+}
+
+/**
+ * @summary Cancel a payment link
+ */
+export const adminCancelPaymentLink = async (id: string,
+    paymentLinkReasonInput: PaymentLinkReasonInput, options?: RequestInit): Promise<PaymentLinkAdmin> => {
+
+  return customFetch<PaymentLinkAdmin>(getAdminCancelPaymentLinkUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      paymentLinkReasonInput,)
+  }
+);}
+
+
+
+
+export const getAdminCancelPaymentLinkMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminCancelPaymentLink>>, TError,{id: string;data: BodyType<PaymentLinkReasonInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminCancelPaymentLink>>, TError,{id: string;data: BodyType<PaymentLinkReasonInput>}, TContext> => {
+
+const mutationKey = ['adminCancelPaymentLink'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminCancelPaymentLink>>, {id: string;data: BodyType<PaymentLinkReasonInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  adminCancelPaymentLink(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminCancelPaymentLinkMutationResult = NonNullable<Awaited<ReturnType<typeof adminCancelPaymentLink>>>
+    export type AdminCancelPaymentLinkMutationBody = BodyType<PaymentLinkReasonInput>
+    export type AdminCancelPaymentLinkMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Cancel a payment link
+ */
+export const useAdminCancelPaymentLink = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminCancelPaymentLink>>, TError,{id: string;data: BodyType<PaymentLinkReasonInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminCancelPaymentLink>>,
+        TError,
+        {id: string;data: BodyType<PaymentLinkReasonInput>},
+        TContext
+      > => {
+      return useMutation(getAdminCancelPaymentLinkMutationOptions(options));
     }
 
 export const getAdminListSupportTicketsUrl = (params?: AdminListSupportTicketsParams,) => {

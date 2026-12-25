@@ -18,6 +18,8 @@ import { merchantDepositAdmin } from "./merchantDepositAdmin";
 import { merchantDepositInstructionsUser } from "./merchantDepositInstructionsUser";
 import { supportTicketAdmin } from "./supportTicketAdmin";
 import { supportReplyUser } from "./supportReplyUser";
+import { paymentLinkClient } from "./paymentLinkClient";
+import { paymentLinkSubmittedAdmin } from "./paymentLinkSubmittedAdmin";
 
 const RENDERERS = {
   depositPendingAdmin,
@@ -39,6 +41,8 @@ const RENDERERS = {
   merchantDepositInstructionsUser,
   supportTicketAdmin,
   supportReplyUser,
+  paymentLinkClient,
+  paymentLinkSubmittedAdmin,
 } satisfies {
   [K in TemplateKey]: (data: TemplateData[K]) => RenderedTemplate;
 };

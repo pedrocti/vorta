@@ -1,12 +1,13 @@
 import { useMemo } from "react";
 import { Link } from "wouter";
-import { ArrowRight, ShieldCheck, Lifebuoy } from "@phosphor-icons/react";
+import { ArrowRight, ShieldCheck, Lifebuoy, Receipt } from "@phosphor-icons/react";
 import {
   useGetDashboardSummary,
   useGetMe,
   useListMyCards,
   useListMyTransfers,
   useGetSavings,
+  useListMyPaymentLinks,
   getListMyCardsQueryKey,
 } from "@workspace/api-client-react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -30,6 +31,8 @@ export default function Dashboard() {
   const { data: transfers } = useListMyTransfers();
   const { data: savings } = useGetSavings();
   const [hidden, toggleHidden] = useHiddenBalance();
+  const { data: myLinks } = useListMyPaymentLinks();
+  const dueLinks = myLinks?.links.filter((l) => l.status === "ACTIVE" || l.status === "SUBMITTED");
 
   // The one thing this user should do next, if anything.
   const nextAction = useMemo(() => {
@@ -60,6 +63,19 @@ export default function Dashboard() {
       </header>
 
       <div className="flex flex-col gap-9 min-w-0">
+        {/* Payment requests an admin sent this client (e.g. for a concierge service). */}
+        {(dueLinks ?? []).map((l) => (
+          <a key={l.code} href={`/pay/${l.code}`}
+            className="-mb-3 flex items-center gap-3 rounded-2xl bg-primary/[0.08] ring-1 ring-inset ring-primary/25 px-4 py-3.5 text-[13.5px] text-foreground hover:bg-primary/[0.12] transition-colors">
+            <Receipt size={18} weight="duotone" className="text-primary shrink-0" />
+            <span className="flex-1 min-w-0">
+              <span className="block font-medium truncate">{l.status === "SUBMITTED" ? "Payment being checked" : "Payment due"} · {l.title}</span>
+              <span className="block text-[12px] text-muted-foreground">{l.amount} {l.currency} · {l.reference}</span>
+            </span>
+            <span className="text-primary text-[13px] font-semibold shrink-0">{l.status === "SUBMITTED" ? "View" : "Pay now"}</span>
+          </a>
+        ))}
+
         {nextAction && (
           <Link href={nextAction.href}
             className="-mb-3 flex items-center gap-3 rounded-2xl bg-primary/[0.08] ring-1 ring-inset ring-primary/20 px-4 py-3.5 text-[13.5px] text-foreground hover:bg-primary/[0.12] transition-colors">

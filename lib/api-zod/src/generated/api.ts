@@ -307,6 +307,419 @@ export const CloseMySupportTicketResponse = zod.object({
 
 
 /**
+ * @summary A payment link as the client sees it (no login)
+ */
+export const GetPublicPaymentLinkParams = zod.object({
+  "code": zod.coerce.string()
+})
+
+export const GetPublicPaymentLinkResponse = zod.object({
+  "reference": zod.string(),
+  "code": zod.string(),
+  "payUrl": zod.string(),
+  "clientName": zod.string(),
+  "title": zod.string(),
+  "description": zod.string().nullish(),
+  "amount": zod.string(),
+  "currency": zod.string(),
+  "method": zod.enum(['CRYPTO', 'MERCHANT']),
+  "crypto": zod.object({
+  "asset": zod.string(),
+  "network": zod.string().nullish(),
+  "address": zod.string(),
+  "qr": zod.string().nullish()
+}).nullish(),
+  "merchant": zod.object({
+  "name": zod.string().nullish(),
+  "details": zod.string()
+}).nullish(),
+  "expiresAt": zod.string(),
+  "status": zod.enum(['ACTIVE', 'SUBMITTED', 'CONFIRMED', 'CANCELLED', 'EXPIRED']),
+  "payerReference": zod.string().nullish(),
+  "submittedAt": zod.string().nullish(),
+  "confirmedAt": zod.string().nullish(),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary The client says they've paid
+ */
+export const SubmitPaymentLinkParams = zod.object({
+  "code": zod.coerce.string()
+})
+
+export const SubmitPaymentLinkBody = zod.object({
+  "reference": zod.string(),
+  "note": zod.string().nullish()
+})
+
+export const SubmitPaymentLinkResponse = zod.object({
+  "reference": zod.string(),
+  "code": zod.string(),
+  "payUrl": zod.string(),
+  "clientName": zod.string(),
+  "title": zod.string(),
+  "description": zod.string().nullish(),
+  "amount": zod.string(),
+  "currency": zod.string(),
+  "method": zod.enum(['CRYPTO', 'MERCHANT']),
+  "crypto": zod.object({
+  "asset": zod.string(),
+  "network": zod.string().nullish(),
+  "address": zod.string(),
+  "qr": zod.string().nullish()
+}).nullish(),
+  "merchant": zod.object({
+  "name": zod.string().nullish(),
+  "details": zod.string()
+}).nullish(),
+  "expiresAt": zod.string(),
+  "status": zod.enum(['ACTIVE', 'SUBMITTED', 'CONFIRMED', 'CANCELLED', 'EXPIRED']),
+  "payerReference": zod.string().nullish(),
+  "submittedAt": zod.string().nullish(),
+  "confirmedAt": zod.string().nullish(),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Payment requests attached to my account
+ */
+export const ListMyPaymentLinksResponse = zod.object({
+  "links": zod.array(zod.object({
+  "reference": zod.string(),
+  "code": zod.string(),
+  "payUrl": zod.string(),
+  "clientName": zod.string(),
+  "title": zod.string(),
+  "description": zod.string().nullish(),
+  "amount": zod.string(),
+  "currency": zod.string(),
+  "method": zod.enum(['CRYPTO', 'MERCHANT']),
+  "crypto": zod.object({
+  "asset": zod.string(),
+  "network": zod.string().nullish(),
+  "address": zod.string(),
+  "qr": zod.string().nullish()
+}).nullish(),
+  "merchant": zod.object({
+  "name": zod.string().nullish(),
+  "details": zod.string()
+}).nullish(),
+  "expiresAt": zod.string(),
+  "status": zod.enum(['ACTIVE', 'SUBMITTED', 'CONFIRMED', 'CANCELLED', 'EXPIRED']),
+  "payerReference": zod.string().nullish(),
+  "submittedAt": zod.string().nullish(),
+  "confirmedAt": zod.string().nullish(),
+  "createdAt": zod.string()
+}))
+})
+
+
+/**
+ * @summary Payment links
+ */
+export const AdminListPaymentLinksQueryParams = zod.object({
+  "status": zod.coerce.string().optional()
+})
+
+export const AdminListPaymentLinksResponse = zod.object({
+  "links": zod.array(zod.object({
+  "id": zod.string(),
+  "reference": zod.string(),
+  "code": zod.string(),
+  "payUrl": zod.string(),
+  "userId": zod.string().nullish(),
+  "conciergeRequestId": zod.string().nullish(),
+  "clientName": zod.string(),
+  "clientEmail": zod.string().nullish(),
+  "title": zod.string(),
+  "description": zod.string().nullish(),
+  "amount": zod.string(),
+  "currency": zod.string(),
+  "method": zod.enum(['CRYPTO', 'MERCHANT']),
+  "cryptoAsset": zod.string().nullish(),
+  "cryptoNetwork": zod.string().nullish(),
+  "cryptoAddress": zod.string().nullish(),
+  "merchantName": zod.string().nullish(),
+  "paymentDetails": zod.string().nullish(),
+  "expiresAt": zod.string(),
+  "status": zod.enum(['ACTIVE', 'SUBMITTED', 'CONFIRMED', 'CANCELLED', 'EXPIRED']),
+  "payerReference": zod.string().nullish(),
+  "payerNote": zod.string().nullish(),
+  "submittedAt": zod.string().nullish(),
+  "confirmedAt": zod.string().nullish(),
+  "cancelledAt": zod.string().nullish(),
+  "cancelReason": zod.string().nullish(),
+  "editCount": zod.number(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})),
+  "counts": zod.record(zod.string(), zod.number())
+})
+
+
+/**
+ * @summary Create a payment link
+ */
+export const AdminCreatePaymentLinkBody = zod.object({
+  "clientName": zod.string().nullish(),
+  "clientEmail": zod.string().nullish(),
+  "title": zod.string(),
+  "description": zod.string().nullish(),
+  "amount": zod.string(),
+  "currency": zod.enum(['USD', 'USDT', 'USDC', 'BTC', 'ETH', 'EUR', 'GBP']),
+  "method": zod.enum(['CRYPTO', 'MERCHANT']),
+  "cryptoAsset": zod.string().nullish(),
+  "cryptoNetwork": zod.string().nullish(),
+  "cryptoAddress": zod.string().nullish(),
+  "merchantName": zod.string().nullish(),
+  "paymentDetails": zod.string().nullish(),
+  "expiresInMinutes": zod.number(),
+  "userId": zod.string().nullish(),
+  "conciergeRequestId": zod.string().nullish(),
+  "sendEmail": zod.boolean().optional()
+})
+
+
+/**
+ * @summary One payment link with its history
+ */
+export const AdminGetPaymentLinkParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AdminGetPaymentLinkResponse = zod.object({
+  "id": zod.string(),
+  "reference": zod.string(),
+  "code": zod.string(),
+  "payUrl": zod.string(),
+  "userId": zod.string().nullish(),
+  "conciergeRequestId": zod.string().nullish(),
+  "clientName": zod.string(),
+  "clientEmail": zod.string().nullish(),
+  "title": zod.string(),
+  "description": zod.string().nullish(),
+  "amount": zod.string(),
+  "currency": zod.string(),
+  "method": zod.enum(['CRYPTO', 'MERCHANT']),
+  "cryptoAsset": zod.string().nullish(),
+  "cryptoNetwork": zod.string().nullish(),
+  "cryptoAddress": zod.string().nullish(),
+  "merchantName": zod.string().nullish(),
+  "paymentDetails": zod.string().nullish(),
+  "expiresAt": zod.string(),
+  "status": zod.enum(['ACTIVE', 'SUBMITTED', 'CONFIRMED', 'CANCELLED', 'EXPIRED']),
+  "payerReference": zod.string().nullish(),
+  "payerNote": zod.string().nullish(),
+  "submittedAt": zod.string().nullish(),
+  "confirmedAt": zod.string().nullish(),
+  "cancelledAt": zod.string().nullish(),
+  "cancelReason": zod.string().nullish(),
+  "editCount": zod.number(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+}).and(zod.object({
+  "history": zod.array(zod.object({
+  "action": zod.string(),
+  "at": zod.string(),
+  "before": zod.record(zod.string(), zod.unknown()).nullish(),
+  "after": zod.record(zod.string(), zod.unknown()).nullish()
+}))
+}))
+
+
+/**
+ * @summary Edit an open payment link
+ */
+export const AdminUpdatePaymentLinkParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AdminUpdatePaymentLinkBody = zod.object({
+  "clientName": zod.string().nullish(),
+  "clientEmail": zod.string().nullish(),
+  "title": zod.string().nullish(),
+  "description": zod.string().nullish(),
+  "amount": zod.string().nullish(),
+  "currency": zod.enum(['USD', 'USDT', 'USDC', 'BTC', 'ETH', 'EUR', 'GBP']).optional(),
+  "method": zod.enum(['CRYPTO', 'MERCHANT']).optional(),
+  "cryptoAsset": zod.string().nullish(),
+  "cryptoNetwork": zod.string().nullish(),
+  "cryptoAddress": zod.string().nullish(),
+  "merchantName": zod.string().nullish(),
+  "paymentDetails": zod.string().nullish(),
+  "expiresInMinutes": zod.number().nullish(),
+  "reason": zod.string()
+})
+
+export const AdminUpdatePaymentLinkResponse = zod.object({
+  "id": zod.string(),
+  "reference": zod.string(),
+  "code": zod.string(),
+  "payUrl": zod.string(),
+  "userId": zod.string().nullish(),
+  "conciergeRequestId": zod.string().nullish(),
+  "clientName": zod.string(),
+  "clientEmail": zod.string().nullish(),
+  "title": zod.string(),
+  "description": zod.string().nullish(),
+  "amount": zod.string(),
+  "currency": zod.string(),
+  "method": zod.enum(['CRYPTO', 'MERCHANT']),
+  "cryptoAsset": zod.string().nullish(),
+  "cryptoNetwork": zod.string().nullish(),
+  "cryptoAddress": zod.string().nullish(),
+  "merchantName": zod.string().nullish(),
+  "paymentDetails": zod.string().nullish(),
+  "expiresAt": zod.string(),
+  "status": zod.enum(['ACTIVE', 'SUBMITTED', 'CONFIRMED', 'CANCELLED', 'EXPIRED']),
+  "payerReference": zod.string().nullish(),
+  "payerNote": zod.string().nullish(),
+  "submittedAt": zod.string().nullish(),
+  "confirmedAt": zod.string().nullish(),
+  "cancelledAt": zod.string().nullish(),
+  "cancelReason": zod.string().nullish(),
+  "editCount": zod.number(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+/**
+ * @summary Confirm the payment arrived
+ */
+export const AdminConfirmPaymentLinkParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AdminConfirmPaymentLinkBody = zod.object({
+  "note": zod.string().nullish()
+})
+
+export const AdminConfirmPaymentLinkResponse = zod.object({
+  "id": zod.string(),
+  "reference": zod.string(),
+  "code": zod.string(),
+  "payUrl": zod.string(),
+  "userId": zod.string().nullish(),
+  "conciergeRequestId": zod.string().nullish(),
+  "clientName": zod.string(),
+  "clientEmail": zod.string().nullish(),
+  "title": zod.string(),
+  "description": zod.string().nullish(),
+  "amount": zod.string(),
+  "currency": zod.string(),
+  "method": zod.enum(['CRYPTO', 'MERCHANT']),
+  "cryptoAsset": zod.string().nullish(),
+  "cryptoNetwork": zod.string().nullish(),
+  "cryptoAddress": zod.string().nullish(),
+  "merchantName": zod.string().nullish(),
+  "paymentDetails": zod.string().nullish(),
+  "expiresAt": zod.string(),
+  "status": zod.enum(['ACTIVE', 'SUBMITTED', 'CONFIRMED', 'CANCELLED', 'EXPIRED']),
+  "payerReference": zod.string().nullish(),
+  "payerNote": zod.string().nullish(),
+  "submittedAt": zod.string().nullish(),
+  "confirmedAt": zod.string().nullish(),
+  "cancelledAt": zod.string().nullish(),
+  "cancelReason": zod.string().nullish(),
+  "editCount": zod.number(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+/**
+ * @summary Reopen a link whose reference didn't check out
+ */
+export const AdminReopenPaymentLinkParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AdminReopenPaymentLinkBody = zod.object({
+  "reason": zod.string()
+})
+
+export const AdminReopenPaymentLinkResponse = zod.object({
+  "id": zod.string(),
+  "reference": zod.string(),
+  "code": zod.string(),
+  "payUrl": zod.string(),
+  "userId": zod.string().nullish(),
+  "conciergeRequestId": zod.string().nullish(),
+  "clientName": zod.string(),
+  "clientEmail": zod.string().nullish(),
+  "title": zod.string(),
+  "description": zod.string().nullish(),
+  "amount": zod.string(),
+  "currency": zod.string(),
+  "method": zod.enum(['CRYPTO', 'MERCHANT']),
+  "cryptoAsset": zod.string().nullish(),
+  "cryptoNetwork": zod.string().nullish(),
+  "cryptoAddress": zod.string().nullish(),
+  "merchantName": zod.string().nullish(),
+  "paymentDetails": zod.string().nullish(),
+  "expiresAt": zod.string(),
+  "status": zod.enum(['ACTIVE', 'SUBMITTED', 'CONFIRMED', 'CANCELLED', 'EXPIRED']),
+  "payerReference": zod.string().nullish(),
+  "payerNote": zod.string().nullish(),
+  "submittedAt": zod.string().nullish(),
+  "confirmedAt": zod.string().nullish(),
+  "cancelledAt": zod.string().nullish(),
+  "cancelReason": zod.string().nullish(),
+  "editCount": zod.number(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+/**
+ * @summary Cancel a payment link
+ */
+export const AdminCancelPaymentLinkParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AdminCancelPaymentLinkBody = zod.object({
+  "reason": zod.string()
+})
+
+export const AdminCancelPaymentLinkResponse = zod.object({
+  "id": zod.string(),
+  "reference": zod.string(),
+  "code": zod.string(),
+  "payUrl": zod.string(),
+  "userId": zod.string().nullish(),
+  "conciergeRequestId": zod.string().nullish(),
+  "clientName": zod.string(),
+  "clientEmail": zod.string().nullish(),
+  "title": zod.string(),
+  "description": zod.string().nullish(),
+  "amount": zod.string(),
+  "currency": zod.string(),
+  "method": zod.enum(['CRYPTO', 'MERCHANT']),
+  "cryptoAsset": zod.string().nullish(),
+  "cryptoNetwork": zod.string().nullish(),
+  "cryptoAddress": zod.string().nullish(),
+  "merchantName": zod.string().nullish(),
+  "paymentDetails": zod.string().nullish(),
+  "expiresAt": zod.string(),
+  "status": zod.enum(['ACTIVE', 'SUBMITTED', 'CONFIRMED', 'CANCELLED', 'EXPIRED']),
+  "payerReference": zod.string().nullish(),
+  "payerNote": zod.string().nullish(),
+  "submittedAt": zod.string().nullish(),
+  "confirmedAt": zod.string().nullish(),
+  "cancelledAt": zod.string().nullish(),
+  "cancelReason": zod.string().nullish(),
+  "editCount": zod.number(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+/**
  * @summary Support queue
  */
 export const AdminListSupportTicketsQueryParams = zod.object({

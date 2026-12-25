@@ -20,3 +20,4 @@ export * from "./merchantDeposits";
 export * from "./balanceMigrations";
 export * from "./savings";
 export * from "./support";
+export * from "./paymentLinks";

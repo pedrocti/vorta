@@ -5,6 +5,225 @@
  * Vorta fintech API specification
  * OpenAPI spec version: 0.1.0
  */
+export type PaymentLinkPublicMethod = typeof PaymentLinkPublicMethod[keyof typeof PaymentLinkPublicMethod];
+
+
+export const PaymentLinkPublicMethod = {
+  CRYPTO: 'CRYPTO',
+  MERCHANT: 'MERCHANT',
+} as const;
+
+export type PaymentLinkPublicCrypto = {
+  asset: string;
+  network?: string | null;
+  address: string;
+  qr?: string | null;
+} | null;
+
+export type PaymentLinkPublicMerchant = {
+  name?: string | null;
+  details: string;
+} | null;
+
+export type PaymentLinkPublicStatus = typeof PaymentLinkPublicStatus[keyof typeof PaymentLinkPublicStatus];
+
+
+export const PaymentLinkPublicStatus = {
+  ACTIVE: 'ACTIVE',
+  SUBMITTED: 'SUBMITTED',
+  CONFIRMED: 'CONFIRMED',
+  CANCELLED: 'CANCELLED',
+  EXPIRED: 'EXPIRED',
+} as const;
+
+export interface PaymentLinkPublic {
+  reference: string;
+  code: string;
+  payUrl: string;
+  clientName: string;
+  title: string;
+  description?: string | null;
+  amount: string;
+  currency: string;
+  method: PaymentLinkPublicMethod;
+  crypto?: PaymentLinkPublicCrypto;
+  merchant?: PaymentLinkPublicMerchant;
+  expiresAt: string;
+  status: PaymentLinkPublicStatus;
+  payerReference?: string | null;
+  submittedAt?: string | null;
+  confirmedAt?: string | null;
+  createdAt: string;
+}
+
+export interface PaymentLinkMineList {
+  links: PaymentLinkPublic[];
+}
+
+export type PaymentLinkAdminMethod = typeof PaymentLinkAdminMethod[keyof typeof PaymentLinkAdminMethod];
+
+
+export const PaymentLinkAdminMethod = {
+  CRYPTO: 'CRYPTO',
+  MERCHANT: 'MERCHANT',
+} as const;
+
+export type PaymentLinkAdminStatus = typeof PaymentLinkAdminStatus[keyof typeof PaymentLinkAdminStatus];
+
+
+export const PaymentLinkAdminStatus = {
+  ACTIVE: 'ACTIVE',
+  SUBMITTED: 'SUBMITTED',
+  CONFIRMED: 'CONFIRMED',
+  CANCELLED: 'CANCELLED',
+  EXPIRED: 'EXPIRED',
+} as const;
+
+export interface PaymentLinkAdmin {
+  id: string;
+  reference: string;
+  code: string;
+  payUrl: string;
+  userId?: string | null;
+  conciergeRequestId?: string | null;
+  clientName: string;
+  clientEmail?: string | null;
+  title: string;
+  description?: string | null;
+  amount: string;
+  currency: string;
+  method: PaymentLinkAdminMethod;
+  cryptoAsset?: string | null;
+  cryptoNetwork?: string | null;
+  cryptoAddress?: string | null;
+  merchantName?: string | null;
+  paymentDetails?: string | null;
+  expiresAt: string;
+  status: PaymentLinkAdminStatus;
+  payerReference?: string | null;
+  payerNote?: string | null;
+  submittedAt?: string | null;
+  confirmedAt?: string | null;
+  cancelledAt?: string | null;
+  cancelReason?: string | null;
+  editCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type PaymentLinkAdminListCounts = {[key: string]: number};
+
+export interface PaymentLinkAdminList {
+  links: PaymentLinkAdmin[];
+  counts: PaymentLinkAdminListCounts;
+}
+
+export type PaymentLinkAdminDetailHistoryItemBefore = { [key: string]: unknown } | null;
+
+export type PaymentLinkAdminDetailHistoryItemAfter = { [key: string]: unknown } | null;
+
+export type PaymentLinkAdminDetailHistoryItem = {
+  action: string;
+  at: string;
+  before?: PaymentLinkAdminDetailHistoryItemBefore;
+  after?: PaymentLinkAdminDetailHistoryItemAfter;
+};
+
+export type PaymentLinkAdminDetail = PaymentLinkAdmin & {
+  history: PaymentLinkAdminDetailHistoryItem[];
+};
+
+export type PaymentLinkCreateInputCurrency = typeof PaymentLinkCreateInputCurrency[keyof typeof PaymentLinkCreateInputCurrency];
+
+
+export const PaymentLinkCreateInputCurrency = {
+  USD: 'USD',
+  USDT: 'USDT',
+  USDC: 'USDC',
+  BTC: 'BTC',
+  ETH: 'ETH',
+  EUR: 'EUR',
+  GBP: 'GBP',
+} as const;
+
+export type PaymentLinkCreateInputMethod = typeof PaymentLinkCreateInputMethod[keyof typeof PaymentLinkCreateInputMethod];
+
+
+export const PaymentLinkCreateInputMethod = {
+  CRYPTO: 'CRYPTO',
+  MERCHANT: 'MERCHANT',
+} as const;
+
+export interface PaymentLinkCreateInput {
+  clientName?: string | null;
+  clientEmail?: string | null;
+  title: string;
+  description?: string | null;
+  amount: string;
+  currency: PaymentLinkCreateInputCurrency;
+  method: PaymentLinkCreateInputMethod;
+  cryptoAsset?: string | null;
+  cryptoNetwork?: string | null;
+  cryptoAddress?: string | null;
+  merchantName?: string | null;
+  paymentDetails?: string | null;
+  expiresInMinutes: number;
+  userId?: string | null;
+  conciergeRequestId?: string | null;
+  sendEmail?: boolean;
+}
+
+export type PaymentLinkUpdateInputCurrency = typeof PaymentLinkUpdateInputCurrency[keyof typeof PaymentLinkUpdateInputCurrency];
+
+
+export const PaymentLinkUpdateInputCurrency = {
+  USD: 'USD',
+  USDT: 'USDT',
+  USDC: 'USDC',
+  BTC: 'BTC',
+  ETH: 'ETH',
+  EUR: 'EUR',
+  GBP: 'GBP',
+} as const;
+
+export type PaymentLinkUpdateInputMethod = typeof PaymentLinkUpdateInputMethod[keyof typeof PaymentLinkUpdateInputMethod];
+
+
+export const PaymentLinkUpdateInputMethod = {
+  CRYPTO: 'CRYPTO',
+  MERCHANT: 'MERCHANT',
+} as const;
+
+export interface PaymentLinkUpdateInput {
+  clientName?: string | null;
+  clientEmail?: string | null;
+  title?: string | null;
+  description?: string | null;
+  amount?: string | null;
+  currency?: PaymentLinkUpdateInputCurrency;
+  method?: PaymentLinkUpdateInputMethod;
+  cryptoAsset?: string | null;
+  cryptoNetwork?: string | null;
+  cryptoAddress?: string | null;
+  merchantName?: string | null;
+  paymentDetails?: string | null;
+  expiresInMinutes?: number | null;
+  reason: string;
+}
+
+export interface PaymentLinkSubmitInput {
+  reference: string;
+  note?: string | null;
+}
+
+export interface PaymentLinkNoteInput {
+  note?: string | null;
+}
+
+export interface PaymentLinkReasonInput {
+  reason: string;
+}
+
 export interface PendingCredit {
   id: string;
   userId: string;
@@ -2131,6 +2350,10 @@ export interface CardDeclineRequest {
 export interface CardCloseRequest {
   reason: string;
 }
+
+export type AdminListPaymentLinksParams = {
+status?: string;
+};
 
 export type AdminListSupportTicketsParams = {
 status?: string;
