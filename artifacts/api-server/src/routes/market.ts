@@ -58,7 +58,7 @@ const STOCKS: { symbol: string; name: string }[] = [
   { symbol: "V", name: "Visa" },
 ];
 
-const UA = { "user-agent": "VortaHive/1.0 (+https://thevorta.com)" };
+const UA = { "user-agent": "VortaHive/1.0 (+https://vortahive.com)" };
 
 async function fetchText(url: string, accept: string): Promise<string> {
   const res = await fetch(url, { signal: AbortSignal.timeout(8000), headers: { accept, ...UA } });

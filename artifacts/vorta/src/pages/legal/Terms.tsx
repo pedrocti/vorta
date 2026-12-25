@@ -73,8 +73,8 @@ export default function Terms() {
                 <h2 className="text-base font-semibold mb-2">Questions</h2>
                 <p className="text-sm text-muted-foreground leading-relaxed">
                   Contact us at{" "}
-                  <a href="mailto:support@thevorta.com" className="text-primary hover:underline">
-                    support@thevorta.com
+                  <a href="mailto:support@vortahive.com" className="text-primary hover:underline">
+                    support@vortahive.com
                   </a>{" "}
                   with any questions about our terms or the timeline for their publication.
                 </p>

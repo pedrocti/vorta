@@ -122,8 +122,8 @@ export default function Support() {
             <span className="flex-1"><span className="block text-[14.5px] font-medium">Urgent? Chat now</span><span className="block text-[12.5px] text-muted-foreground">Talk to our team live.</span></span>
             <span className="w-2.5 h-2.5 rounded-full bg-success" aria-hidden="true" />
           </button>
-          <a href="mailto:support@thevorta.com" className="mt-4 flex items-center gap-2 px-1 text-[13px] text-muted-foreground hover:text-foreground">
-            <EnvelopeSimple size={16} /> Prefer email? support@thevorta.com
+          <a href="mailto:support@vortahive.com" className="mt-4 flex items-center gap-2 px-1 text-[13px] text-muted-foreground hover:text-foreground">
+            <EnvelopeSimple size={16} /> Prefer email? support@vortahive.com
           </a>
         </section>
       </div>
