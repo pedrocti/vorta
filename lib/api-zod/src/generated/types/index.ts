@@ -8,6 +8,9 @@
 
 export * from './activityItem';
 export * from './adminCancelPendingCreditBody';
+export * from './adminCreateUserRequest';
+export * from './adminCreateUserResponse';
+export * from './adminCreateUserResponseOpeningBalance';
 export * from './adminCreditRequest';
 export * from './adminCreditRequestCurrency';
 export * from './adminCreditResponse';

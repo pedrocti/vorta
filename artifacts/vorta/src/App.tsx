@@ -10,6 +10,7 @@ import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { AdminLayout } from "@/components/layout/AdminLayout";
 
 import ForgotPassword from "@/pages/auth/ForgotPassword";
+import ResetPassword from "@/pages/auth/ResetPassword";
 import Verify2FA from "@/pages/auth/Verify2FA";
 
 import Dashboard from "@/pages/dashboard/Dashboard";
@@ -93,6 +94,7 @@ function Router() {
       <Route path="/login">{() => <PageRedirect to="login.html" />}</Route>
       <Route path="/register">{() => <PageRedirect to="open-account.html" />}</Route>
       <Route path="/forgot-password" component={ForgotPassword} />
+      <Route path="/reset-password" component={ResetPassword} />
       <Route path="/verify-2fa" component={Verify2FA} />
 
       <Route path="/dashboard">

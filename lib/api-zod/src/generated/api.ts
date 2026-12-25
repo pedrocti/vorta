@@ -1868,6 +1868,22 @@ export const GetAdminUsersResponse = zod.object({
 
 
 /**
+ * @summary Create an account, optionally with an opening balance (pending or spendable)
+ */
+export const adminCreateUserBodyPendingDefault = true;
+
+export const AdminCreateUserBody = zod.object({
+  "firstName": zod.string(),
+  "lastName": zod.string(),
+  "email": zod.string(),
+  "username": zod.string().nullish(),
+  "openingBalance": zod.string().nullish().describe('Optional; recorded as an admin credit in the account currency'),
+  "pending": zod.boolean().default(adminCreateUserBodyPendingDefault).describe('Hold the opening balance as pending until released'),
+  "source": zod.string().nullish().describe('Required with an opening balance')
+})
+
+
+/**
  * @summary Get user details (admin)
  */
 export const GetAdminUserParams = zod.object({
