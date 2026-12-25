@@ -734,6 +734,45 @@ export const GetTransactionResponse = zod.object({
  * @summary Dashboard summary - balances and recent activity
  */
 export const GetDashboardSummaryResponse = zod.object({
+  "overview": zod.object({
+  "usdAccounting": zod.boolean(),
+  "currency": zod.string().describe('The primary account\'s currency; USD once USD accounting is on, USDT until then'),
+  "balance": zod.string(),
+  "lockedBalance": zod.string(),
+  "accounts": zod.array(zod.object({
+  "walletId": zod.string(),
+  "currency": zod.string(),
+  "balance": zod.string(),
+  "lockedBalance": zod.string(),
+  "isPrimary": zod.boolean()
+})),
+  "month": zod.object({
+  "moneyIn": zod.string(),
+  "moneyOut": zod.string(),
+  "net": zod.string()
+}),
+  "pending": zod.object({
+  "creditsAmount": zod.string(),
+  "depositsInReview": zod.number()
+}),
+  "held": zod.object({
+  "total": zod.string(),
+  "items": zod.array(zod.object({
+  "kind": zod.enum(['WITHDRAWAL', 'TRANSFER', 'CONCIERGE']),
+  "id": zod.string(),
+  "label": zod.string(),
+  "amount": zod.string()
+}))
+}),
+  "spend": zod.object({
+  "total": zod.string(),
+  "categories": zod.array(zod.object({
+  "key": zod.enum(['bills', 'concierge', 'transfers', 'other']),
+  "label": zod.string(),
+  "amount": zod.string()
+}))
+})
+}).optional(),
   "wallets": zod.array(zod.object({
   "id": zod.string(),
   "userId": zod.string(),

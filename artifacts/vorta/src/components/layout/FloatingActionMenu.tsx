@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Link } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Plus, X, Gift, Plane, Ticket, TrendingUp, Sparkles,
+  Gift, Plane, Ticket, TrendingUp, Receipt, MessageCircle,
   ArrowDownLeft, ArrowUpRight, ArrowRightLeft,
   UserCircle, FileCheck, History, LogOut, Loader2,
 } from "lucide-react";
@@ -19,11 +19,19 @@ const QUICK_ACTIONS: Item[] = [
 ];
 
 const SERVICES: Item[] = [
-  { title: "Invest",    icon: TrendingUp, href: "/invest" },
-  { title: "Gift",      icon: Gift,       href: "/gift" },
-  { title: "Flight",    icon: Plane,      href: "/flight" },
-  { title: "Tickets",   icon: Ticket,     href: "/tickets" },
+  { title: "Pay bills", icon: Receipt,       href: "/bills" },
+  { title: "Gift",      icon: Gift,          href: "/gift" },
+  { title: "Flight",    icon: Plane,         href: "/flight" },
+  { title: "Tickets",   icon: Ticket,        href: "/tickets" },
+  { title: "Concierge", icon: MessageCircle, href: "/concierge" },
+  { title: "Invest",    icon: TrendingUp,    href: "/invest" },
 ];
+
+// Anything can open this menu: the bottom bar's More tab, the dashboard's More button.
+export const OPEN_MORE_EVENT = "vorta:open-more";
+export function openMoreMenu() {
+  window.dispatchEvent(new Event(OPEN_MORE_EVENT));
+}
 
 const ACCOUNT: Item[] = [
   { title: "Transactions",    icon: ArrowRightLeft, href: "/transactions" },
@@ -45,6 +53,12 @@ export function FloatingActionMenu() {
       },
     });
   };
+
+  useEffect(() => {
+    const onOpen = () => setOpen(true);
+    window.addEventListener(OPEN_MORE_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_MORE_EVENT, onOpen);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -70,24 +84,26 @@ export function FloatingActionMenu() {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
             onClick={() => setOpen(false)}
-            className="md:hidden fixed inset-0 z-40 bg-background/70 backdrop-blur-md"
+            className="fixed inset-0 z-40 bg-background/70 backdrop-blur-md"
           />
         )}
       </AnimatePresence>
 
-      {/* Sheet */}
+      {/* Sheet: above the bottom bar on phones, centred on larger screens */}
       <AnimatePresence>
         {open && (
+          <div className="fixed z-50 left-0 right-0 bottom-[84px] px-4 max-h-[80vh] md:bottom-auto md:top-1/2 md:left-1/2 md:right-auto md:-translate-x-1/2 md:-translate-y-1/2 md:w-[460px] md:px-0">
           <motion.div
+            role="dialog"
+            aria-label="More"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 20 }}
             transition={{ duration: 0.22, ease: "easeOut" }}
-            className="md:hidden fixed left-0 right-0 bottom-[88px] z-50 px-4 max-h-[80vh]"
           >
             <div className="bg-popover border border-popover-border rounded-2xl shadow-xl p-3 overflow-y-auto max-h-[calc(80vh-1rem)]">
               <MenuSection label="Quick actions" items={QUICK_ACTIONS} cols={3} onClose={() => setOpen(false)} startDelay={0.03} />
-              <MenuSection label="Services" items={SERVICES} cols={4} onClose={() => setOpen(false)} startDelay={0.09} />
+              <MenuSection label="Services" items={SERVICES} cols={3} onClose={() => setOpen(false)} startDelay={0.09} />
               <MenuSection label="Account" items={ACCOUNT} cols={4} onClose={() => setOpen(false)} startDelay={0.15} />
 
               {/* Logout — styled distinctly, requires confirm */}
@@ -103,6 +119,7 @@ export function FloatingActionMenu() {
               </div>
             </div>
           </motion.div>
+          </div>
         )}
       </AnimatePresence>
 
@@ -116,14 +133,14 @@ export function FloatingActionMenu() {
               exit={{ opacity: 0 }}
               transition={{ duration: 0.15 }}
               onClick={() => !logoutMut.isPending && setShowLogoutConfirm(false)}
-              className="md:hidden fixed inset-0 z-[60] bg-background/80 backdrop-blur-md"
+              className="fixed inset-0 z-[60] bg-background/80 backdrop-blur-md"
             />
             <motion.div
               initial={{ opacity: 0, y: 20, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 20, scale: 0.96 }}
               transition={{ duration: 0.2, ease: "easeOut" }}
-              className="md:hidden fixed left-4 right-4 top-1/2 -translate-y-1/2 z-[70]"
+              className="fixed left-4 right-4 top-1/2 -translate-y-1/2 z-[70] md:left-1/2 md:right-auto md:-translate-x-1/2 md:w-[380px]"
             >
               <div className="bg-popover border border-popover-border rounded-2xl shadow-xl p-5 space-y-4">
                 <div>
@@ -155,27 +172,6 @@ export function FloatingActionMenu() {
         )}
       </AnimatePresence>
 
-      {/* FAB */}
-      <button
-        type="button"
-        onClick={() => setOpen(v => !v)}
-        aria-label={open ? "Close action menu" : "Open action menu"}
-        aria-expanded={open}
-        className={cn(
-          "md:hidden fixed z-50 right-4 bottom-[76px]",
-          "w-14 h-14 rounded-full shadow-lg",
-          "bg-primary text-primary-foreground",
-          "flex items-center justify-center",
-          "transition-transform active:scale-95",
-        )}
-      >
-        <motion.div
-          animate={{ rotate: open ? 45 : 0 }}
-          transition={{ duration: 0.2, ease: "easeOut" }}
-        >
-          {open ? <X className="w-5 h-5" strokeWidth={2.25} /> : <Plus className="w-5 h-5" strokeWidth={2.25} />}
-        </motion.div>
-      </button>
     </>
   );
 }

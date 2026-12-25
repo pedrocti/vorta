@@ -25,16 +25,6 @@ const TIMEZONES = [
   { value: "Africa/Johannesburg", label: "South Africa" },
 ] as const;
 
-const CURRENCIES = [
-  { value: "USD", label: "US Dollar (USD)" },
-  { value: "GBP", label: "British Pound (GBP)" },
-  { value: "EUR", label: "Euro (EUR)" },
-  { value: "EUR", label: "Nigerian Naira (EUR)" },
-  { value: "CAD", label: "Canadian Dollar (CAD)" },
-  { value: "AUD", label: "Australian Dollar (AUD)" },
-  { value: "JPY", label: "Japanese Yen (JPY)" },
-  { value: "SGD", label: "Singapore Dollar (SGD)" },
-] as const;
 
 type ThemePreference = "dark" | "light" | "system";
 
@@ -42,13 +32,11 @@ type ThemePreference = "dark" | "light" | "system";
 const LS_KEYS = {
   theme: "vorta_theme_pref",
   timezone: "vorta_timezone_pref",
-  currency: "vorta_currency_pref",
 } as const;
 
 export function PreferencesTab() {
   const [theme, setTheme] = useState<ThemePreference>("dark");
   const [timezone, setTimezone] = useState<string>("UTC");
-  const [currency, setCurrency] = useState<string>("USD");
   const [hydrated, setHydrated] = useState(false);
 
   // Hydrate from localStorage on first mount
@@ -56,10 +44,8 @@ export function PreferencesTab() {
     if (typeof window === "undefined") return;
     const savedTheme = localStorage.getItem(LS_KEYS.theme) as ThemePreference | null;
     const savedTz = localStorage.getItem(LS_KEYS.timezone);
-    const savedCur = localStorage.getItem(LS_KEYS.currency);
     if (savedTheme) setTheme(savedTheme);
     if (savedTz) setTimezone(savedTz);
-    if (savedCur) setCurrency(savedCur);
     setHydrated(true);
   }, []);
 
@@ -74,10 +60,6 @@ export function PreferencesTab() {
     localStorage.setItem(LS_KEYS.timezone, tz);
   };
 
-  const saveCurrency = (c: string) => {
-    setCurrency(c);
-    localStorage.setItem(LS_KEYS.currency, c);
-  };
 
   return (
     <div className="space-y-6">
@@ -141,7 +123,7 @@ export function PreferencesTab() {
             <div>
               <h3 className="text-base font-semibold tracking-tight">Regional settings</h3>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Timezone and display currency for values shown across the app.
+                The timezone used for dates shown across the app.
               </p>
             </div>
           </div>
@@ -153,13 +135,6 @@ export function PreferencesTab() {
                 value={timezone}
                 onChange={saveTimezone}
                 options={TIMEZONES}
-              />
-              <SelectField
-                label="Display currency"
-                value={currency}
-                onChange={saveCurrency}
-                options={CURRENCIES}
-                hint="Approximate fiat display. All accounting is in USDT."
               />
             </div>
           )}

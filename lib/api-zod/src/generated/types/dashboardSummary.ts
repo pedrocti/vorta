@@ -5,10 +5,12 @@
  * Vorta fintech API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { DashboardOverview } from './dashboardOverview';
 import type { Transaction } from './transaction';
 import type { Wallet } from './wallet';
 
 export interface DashboardSummary {
+  overview?: DashboardOverview;
   wallets: Wallet[];
   recentTransactions: Transaction[];
   pendingTransactions?: Transaction[];

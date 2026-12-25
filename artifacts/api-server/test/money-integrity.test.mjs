@@ -577,3 +577,42 @@ test("with USD accounting off, a new user still gets the four wallets", async ()
   const wallets = (await sql(`select currency::text from wallets where user_id=$1 order by currency::text`, [user.id])).map((w) => w.currency);
   assert.deepEqual(wallets, ["EUR", "GBP", "USD", "USDT"]);
 });
+
+// ---- phase 3: dashboard overview ----------------------------------------------
+
+test("the dashboard overview adds up from the ledger", async () => {
+  const a = await makeUser({ balance: "100" });
+  const b = await makeUser();
+  assert.equal(await sendInternal(a, { recipientUsername: b.id }, "30"), 201);
+  const t = await transfer(a, { amount: "20" });
+  await call(a, `/transfers/${t}/accept-quote`);
+  await call(admin, `/admin/transfers/${t}/reject`, { reason: "no" });
+  const r = await concierge(a);
+  await call(a, `/concierge/requests/${r}/accept-quote`);
+  await userDeposit(a);
+
+  const { overview } = await get(a, "/dashboard/summary");
+  assert.equal(overview.currency, "USDT");
+  assert.equal(overview.balance, "45.00000000");
+  assert.deepEqual(overview.month, { moneyIn: "0.00000000", moneyOut: "55.00000000", net: "-55.00000000" });
+  assert.deepEqual(overview.spend.categories.map((c) => [c.key, c.amount]), [
+    ["concierge", "25.00000000"],
+    ["transfers", "30.00000000"],
+  ]);
+  assert.equal(overview.spend.total, "55.00000000");
+  assert.equal(overview.held.total, "25.00000000");
+  assert.deepEqual(overview.held.items.map((h) => h.kind), ["CONCIERGE"]);
+  assert.equal(overview.pending.depositsInReview, 1);
+  assert.deepEqual(overview.accounts.map((x) => [x.currency, x.isPrimary]), [["USDT", true]]);
+
+  const other = (await get(b, "/dashboard/summary")).overview;
+  assert.deepEqual(other.month, { moneyIn: "30.00000000", moneyOut: "0.00000000", net: "30.00000000" });
+});
+
+test("a pending withdrawal shows as held and as spending", async () => {
+  const u = await makeUser({ balance: "100" });
+  await withdraw(u, "30");
+  const { overview } = await get(u, "/dashboard/summary");
+  assert.equal(overview.held.total, "30.00000000");
+  assert.deepEqual(overview.spend.categories.map((c) => [c.key, c.amount]), [["other", "30.00000000"]]);
+});

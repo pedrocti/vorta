@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { format } from "date-fns";
 import { Receipt } from "lucide-react";
-import { useGetTransactions } from "@workspace/api-client-react";
+import { useGetTransactions, useGetDashboardSummary } from "@workspace/api-client-react";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { TransactionRow } from "@/components/shared/TransactionRow";
@@ -15,6 +15,8 @@ export default function Transactions() {
   const [currency, setCurrency] = useState<string>("ALL");
   const [type, setType] = useState<string>("ALL");
   const [status, setStatus] = useState<string>("ALL");
+  const { data: summary } = useGetDashboardSummary();
+  const showCurrencyFilter = !!summary?.overview && !summary.overview.usdAccounting && summary.overview.accounts.length > 1;
 
   const { data, isLoading } = useGetTransactions({
     page,
@@ -37,6 +39,8 @@ export default function Transactions() {
       />
 
       <div className="flex flex-col sm:flex-row gap-4 mb-6">
+        {/* Only useful while a user still holds more than one currency. */}
+        {showCurrencyFilter && (
         <Select value={currency} onValueChange={(v) => { setCurrency(v); setPage(1); }}>
           <SelectTrigger className="w-[140px] bg-card border-border">
             <SelectValue placeholder="Currency" />
@@ -49,6 +53,7 @@ export default function Transactions() {
             <SelectItem value="EUR">EUR</SelectItem>
           </SelectContent>
         </Select>
+        )}
 
         <Select value={type} onValueChange={(v) => { setType(v); setPage(1); }}>
           <SelectTrigger className="w-[140px] bg-card border-border">
