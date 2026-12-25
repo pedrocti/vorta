@@ -101,3 +101,20 @@ test("admins can change status, and a user can have at most 10 open tickets", as
   for (let i = 0; i < 10; i++) assert.equal((await req(user, "POST", "/support/tickets", NEW)).status, 201);
   assert.equal((await req(user, "POST", "/support/tickets", NEW)).status, 409);
 });
+
+test("audit logs record the visitor's real IP from Railway's proxy, and it can't be faked", async () => {
+  const user = await makeUser();
+  const admin = await makeUser("ADMIN");
+  const t = (await req(user, "POST", "/support/tickets", NEW)).body;
+  const call = (xff, status) => fetch(`${BASE}/admin/support/tickets/${t.id}/status`, {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${admin.token}`, "x-forwarded-for": xff },
+    body: JSON.stringify({ status }),
+  });
+  // What Railway sends: the visitor's address, added by its proxy.
+  assert.equal((await call("203.0.113.7", "PENDING_USER")).status, 200);
+  // A visitor who sends their own X-Forwarded-For: Railway appends the real address after it.
+  assert.equal((await call("1.1.1.1, 198.51.100.9", "RESOLVED")).status, 200);
+  const ips = (await sql(`select ip_address from audit_logs where target_id=$1 and action='SUPPORT_STATUS' order by created_at`, [t.id])).map((r) => r.ip_address);
+  assert.deepEqual(ips, ["203.0.113.7", "198.51.100.9"]);
+});
