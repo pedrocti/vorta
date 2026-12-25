@@ -4,33 +4,49 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#101113">
-<meta name="description" content="VortaHive — a fresh approach to digital banking and savings.">
+<meta name="description" content="VortaHive — save, spend, send and invest in one place. 24/7 customer support.">
 <title>VortaHive — Build your hive.</title>
-<link rel="stylesheet" href="style.css?v=6">
-<script defer src="script.js?v=6"></script>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="VortaHive">
+<meta property="og:title" content="VortaHive — Save. Spend. Grow together.">
+<meta property="og:description" content="Save, send and invest in one place. 24/7 customer support.">
+<meta property="og:url" content="https://vortahive.com/">
+<meta property="og:image" content="https://vortahive.com/opengraph.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://vortahive.com/opengraph.jpg">
+<link rel="stylesheet" href="style.css?v=7">
+<script defer src="script.js?v=7"></script>
 <link rel="icon" type="image/svg+xml" href="favicon.svg"><script defer src="smartsupp.js"></script></head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="header" id="header"><div class="nav-shell"><a class="brand" href="index.html" aria-label="VortaHive Home"><span class="brand-icon"><i></i></span><span>Vorta<span class="brand-hive">Hive</span></span></a><nav class="desktop-nav" aria-label="Main navigation"><a href="personal.html">Personal</a><a href="business.html">Business</a><a href="savings.html">Save &amp; Invest</a><a href="cards.html">Cards</a><a href="about.html">About</a><a href="contact.html">Contact</a></nav><div class="nav-actions"><a class="btn ghost login" href="login.html" >Log in</a><a class="btn primary nav-cta" href="open-account.html" >Open an account</a><button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="mobileNav" aria-label="Open menu"><span></span><span></span></button></div></div><nav id="mobileNav" class="mobile-nav" aria-label="Mobile navigation" hidden><a href="personal.html">Personal</a><a href="business.html">Business</a><a href="savings.html">Save &amp; Invest</a><a href="cards.html">Cards</a><a href="about.html">About</a><a href="contact.html">Contact</a><a class="btn ghost" href="login.html">Log in</a><a class="btn primary" href="open-account.html">Open an account</a></nav></header><main id="main">
 <section class="hero" id="home">
   <div class="hero-art" aria-hidden="true">
+    <div class="hero-slides">
+      <div class="hero-slide is-active" style="background-image:url('hive-hero-vault.webp')"></div>
+      <div class="hero-slide hero-slide-video"><video muted loop playsinline preload="metadata" poster="media/hero-reel-poster.webp"><source src="media/hero-reel.mp4" type="video/mp4"></video></div>
+      <div class="hero-slide hero-slide-app" style="background-image:url('media/hero-app.webp')"></div>
+    </div>
     <div class="bee-field">
       <div class="hero-bee bee-near"><img src="hero-bee.webp" alt="" width="768" height="512" draggable="false"></div>
       <div class="hero-bee bee-mid"><img src="hero-bee.webp" alt="" width="768" height="512" draggable="false"></div>
       <div class="hero-bee bee-far"><img src="hero-bee.webp" alt="" width="768" height="512" draggable="false"></div>
     </div>
   </div>
-  <button type="button" id="beeMotionToggle" class="bee-motion-toggle" hidden>Animate bees</button>
+  <div class="hero-dots" aria-label="Hero slides"><button type="button" class="is-active" aria-label="Show slide 1" aria-pressed="true"></button><button type="button" aria-label="Show slide 2" aria-pressed="false"></button><button type="button" aria-label="Show slide 3" aria-pressed="false"></button></div>
   <div class="hero-grid"></div>
   <div class="hero-layout wrap">
     <div class="hero-copy">
-      <h1>Bank. Save.<br>Grow <em>together.</em></h1>
+      <button type="button" class="support-pill" id="supportPill"><span class="live-dot" aria-hidden="true"></span>24/7 customer support<span class="support-cta">Chat now →</span></button>
+      <h1><span class="h1-rotator" aria-hidden="true"><span class="is-on">Save.</span><span>Spend.</span><span>Send.</span><span>Invest.</span></span><span class="sr-only">Save, spend, send and invest.</span><br><span class="h1-line">Grow <em>together.</em></span></h1>
       <p>A new way to manage, save and grow your money. One deposit at a time.</p>
       <div class="hero-actions"><a class="btn primary big" href="open-account.html">Open an account</a><a class="btn outlined big" href="#how"><span class="play">▶</span> How it works</a></div>
 
-      <section class="hero-trust" aria-label="Illustrative payment brands; no affiliation or acceptance implied">
-        <div class="trust-heading"><span>Payment Patners</span></div>
-        <div class="trust-marquee" id="trustMarquee"><div class="trust-track"><ul class="trust-logos"><li><img src="payment-brands/visa.svg" alt="Visa" width="120" height="80"></li><li><img src="payment-brands/mastercard.svg" alt="Mastercard" width="120" height="80"></li><li><img src="payment-brands/paypal.svg" alt="PayPal" width="120" height="80"></li><li><img src="payment-brands/apple-pay.svg" alt="Apple Pay" width="120" height="80"></li><li><img src="payment-brands/google-pay.svg" alt="Google Pay" width="120" height="80"></li></ul><ul class="trust-logos" aria-hidden="true"><li><img src="payment-brands/visa.svg" alt="" width="120" height="80"></li><li><img src="payment-brands/mastercard.svg" alt="" width="120" height="80"></li><li><img src="payment-brands/paypal.svg" alt="" width="120" height="80"></li><li><img src="payment-brands/apple-pay.svg" alt="" width="120" height="80"></li><li><img src="payment-brands/google-pay.svg" alt="" width="120" height="80"></li></ul></div></div>
+      <section class="market" id="market" aria-label="Live market prices" hidden>
+        <div class="market-head"><span class="live-dot" aria-hidden="true"></span>Live markets<small>Delayed prices · not investment advice</small></div>
+        <div class="market-marquee"><div class="market-track" id="marketTrack"></div></div>
       </section>
     </div>
   </div>
