@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 
 // AES-256-GCM. Format: base64(iv:12 | tag:16 | ciphertext:n)
 const ALGORITHM = "aes-256-gcm";
@@ -15,14 +15,17 @@ function getKey(): Buffer {
       "EMAIL_CREDENTIAL_KEY env var is required. Generate with: node -e \"console.log(require('crypto').randomBytes(32).toString('base64'))\"",
     );
   }
-  const buf = Buffer.from(raw, "base64");
-  if (buf.length !== 32) {
-    throw new Error(
-      `EMAIL_CREDENTIAL_KEY must decode to exactly 32 bytes (got ${buf.length}). Regenerate with 32-byte random.`,
-    );
+  // A base64 value of exactly 32 bytes is used as-is (existing setups keep working).
+  // Any other secret of 32+ characters, such as one Railway generates, is hashed to 32 bytes.
+  const decoded = Buffer.from(raw, "base64");
+  if (decoded.length === 32 && /^[A-Za-z0-9+/]{43}=?$/.test(raw.trim())) {
+    cachedKey = decoded;
+  } else if (raw.length >= 32) {
+    cachedKey = createHash("sha256").update(raw, "utf8").digest();
+  } else {
+    throw new Error("EMAIL_CREDENTIAL_KEY must be at least 32 characters long.");
   }
-  cachedKey = buf;
-  return buf;
+  return cachedKey;
 }
 
 export function encrypt(plaintext: string): string {

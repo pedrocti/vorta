@@ -43,6 +43,13 @@
       "when": 1798163390326,
       "tag": "0005_add_hivesave",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798173491413,
+      "tag": "0006_add_support_tickets",
+      "breakpoints": true
     }
   ]
 }

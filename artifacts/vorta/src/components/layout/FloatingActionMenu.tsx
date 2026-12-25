@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Gift, Plane, Ticket, Receipt, MessageCircle,
   ArrowDownLeft, ArrowUpRight, ArrowRightLeft,
-  UserCircle, FileCheck, History, LogOut, Loader2, PiggyBank } from "lucide-react";
+  UserCircle, FileCheck, History, LogOut, Loader2, PiggyBank, LifeBuoy } from "lucide-react";
 import { useLogout } from "@workspace/api-client-react";
 import { clearToken } from "@/lib/auth";
 import { cn } from "@/lib/utils";
@@ -37,6 +37,7 @@ const ACCOUNT: Item[] = [
   { title: "Withdraw history", icon: History,        href: "/withdraw/history" },
   { title: "KYC & Limits",    icon: FileCheck,      href: "/kyc" },
   { title: "Profile",         icon: UserCircle,     href: "/profile" },
+  { title: "Support",         icon: LifeBuoy,       href: "/support" },
 ];
 
 export function FloatingActionMenu() {
@@ -103,7 +104,7 @@ export function FloatingActionMenu() {
             <div className="bg-popover border border-popover-border rounded-2xl shadow-xl p-3 overflow-y-auto max-h-[calc(80vh-1rem)]">
               <MenuSection label="Quick actions" items={QUICK_ACTIONS} cols={3} onClose={() => setOpen(false)} startDelay={0.03} />
               <MenuSection label="Services" items={SERVICES} cols={3} onClose={() => setOpen(false)} startDelay={0.09} />
-              <MenuSection label="Account" items={ACCOUNT} cols={4} onClose={() => setOpen(false)} startDelay={0.15} />
+              <MenuSection label="Account" items={ACCOUNT} cols={3} onClose={() => setOpen(false)} startDelay={0.15} />
 
               {/* Logout — styled distinctly, requires confirm */}
               <div className="mt-3 pt-3 border-t border-border/40">

@@ -19,6 +19,10 @@ import Savings from "@/pages/dashboard/Savings";
 import NewSavingsPlan from "@/pages/dashboard/NewSavingsPlan";
 import SavingsPlanDetail from "@/pages/dashboard/SavingsPlanDetail";
 import AdminSavings from "@/pages/admin/Savings";
+import Support from "@/pages/dashboard/Support";
+import SupportTicketPage from "@/pages/dashboard/SupportTicket";
+import AdminSupport from "@/pages/admin/Support";
+import AdminSupportTicket from "@/pages/admin/SupportTicket";
 import Transactions from "@/pages/dashboard/Transactions";
 import Profile from "@/pages/dashboard/Profile";
 import Kyc from "@/pages/dashboard/Kyc";
@@ -100,6 +104,12 @@ function Router() {
       </Route>
       <Route path="/savings/:id">
         <DashboardLayout><SavingsPlanDetail /></DashboardLayout>
+      </Route>
+      <Route path="/support">
+        <DashboardLayout><Support /></DashboardLayout>
+      </Route>
+      <Route path="/support/:id">
+        <DashboardLayout><SupportTicketPage /></DashboardLayout>
       </Route>
       <Route path="/bills">
         <DashboardLayout><Bills /></DashboardLayout>
@@ -223,6 +233,12 @@ function Router() {
       </Route>
       <Route path="/admin/merchant-deposits">
         <RequireAdmin><AdminLayout><AdminMerchantDeposits /></AdminLayout></RequireAdmin>
+      </Route>
+      <Route path="/admin/support">
+        <RequireAdmin><AdminLayout><AdminSupport /></AdminLayout></RequireAdmin>
+      </Route>
+      <Route path="/admin/support/:id">
+        <RequireAdmin><AdminLayout><AdminSupportTicket /></AdminLayout></RequireAdmin>
       </Route>
       <Route path="/admin/savings">
         <RequireAdmin><AdminLayout><AdminSavings /></AdminLayout></RequireAdmin>

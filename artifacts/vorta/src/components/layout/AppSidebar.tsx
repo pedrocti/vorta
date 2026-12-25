@@ -2,7 +2,7 @@ import { Link, useLocation } from "wouter";
 import { VortaLogo } from "@/components/shared/VortaLogo";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
 import {   Home, ArrowRightLeft, UserCircle, FileCheck, LogOut, Loader2, Sparkles, ArrowUpRight , MessageCircle, TrendingUp, Send, CreditCard,
-  ShieldCheck, Wallet, ArrowDownLeft, Receipt, PiggyBank, Globe } from "lucide-react";
+  ShieldCheck, Wallet, ArrowDownLeft, Receipt, PiggyBank, Globe, LifeBuoy } from "lucide-react";
 import { useGetMe, useLogout } from "@workspace/api-client-react";
 import { clearToken } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
@@ -30,6 +30,7 @@ const mainNavItems = [
 const accountNavItems = [
   { title: "KYC & Limits", url: "/kyc",     icon: FileCheck },
   { title: "Profile",      url: "/profile", icon: UserCircle },
+  { title: "Support",      url: "/support", icon: LifeBuoy },
 ];
 
 export function AppSidebar() {

@@ -192,6 +192,261 @@ export const CancelMerchantDepositResponse = zod.object({
 
 
 /**
+ * @summary My support tickets
+ */
+export const ListMySupportTicketsResponseItem = zod.object({
+  "id": zod.string(),
+  "reference": zod.string(),
+  "category": zod.enum(['ACCOUNT', 'DEPOSIT', 'WITHDRAWAL', 'TRANSFER', 'SAVINGS', 'CARD', 'KYC', 'OTHER']),
+  "categoryLabel": zod.string(),
+  "subject": zod.string(),
+  "status": zod.enum(['OPEN', 'PENDING_USER', 'RESOLVED', 'CLOSED']),
+  "lastMessageAt": zod.coerce.date(),
+  "closedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date()
+})
+export const ListMySupportTicketsResponse = zod.array(ListMySupportTicketsResponseItem)
+
+
+/**
+ * @summary Open a support ticket
+ */
+export const CreateSupportTicketBody = zod.object({
+  "category": zod.enum(['ACCOUNT', 'DEPOSIT', 'WITHDRAWAL', 'TRANSFER', 'SAVINGS', 'CARD', 'KYC', 'OTHER']),
+  "subject": zod.string(),
+  "message": zod.string()
+})
+
+
+/**
+ * @summary One of my tickets with its messages
+ */
+export const GetMySupportTicketParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const GetMySupportTicketResponse = zod.object({
+  "id": zod.string(),
+  "reference": zod.string(),
+  "category": zod.enum(['ACCOUNT', 'DEPOSIT', 'WITHDRAWAL', 'TRANSFER', 'SAVINGS', 'CARD', 'KYC', 'OTHER']),
+  "categoryLabel": zod.string(),
+  "subject": zod.string(),
+  "status": zod.enum(['OPEN', 'PENDING_USER', 'RESOLVED', 'CLOSED']),
+  "lastMessageAt": zod.coerce.date(),
+  "closedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date()
+}).and(zod.object({
+  "messages": zod.array(zod.object({
+  "id": zod.string(),
+  "authorRole": zod.enum(['USER', 'ADMIN', 'SYSTEM']),
+  "authorName": zod.string(),
+  "body": zod.string(),
+  "createdAt": zod.coerce.date()
+}))
+}))
+
+
+/**
+ * @summary Reply to my ticket
+ */
+export const ReplyToMySupportTicketParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const ReplyToMySupportTicketBody = zod.object({
+  "body": zod.string()
+})
+
+export const ReplyToMySupportTicketResponse = zod.object({
+  "id": zod.string(),
+  "reference": zod.string(),
+  "category": zod.enum(['ACCOUNT', 'DEPOSIT', 'WITHDRAWAL', 'TRANSFER', 'SAVINGS', 'CARD', 'KYC', 'OTHER']),
+  "categoryLabel": zod.string(),
+  "subject": zod.string(),
+  "status": zod.enum(['OPEN', 'PENDING_USER', 'RESOLVED', 'CLOSED']),
+  "lastMessageAt": zod.coerce.date(),
+  "closedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date()
+}).and(zod.object({
+  "messages": zod.array(zod.object({
+  "id": zod.string(),
+  "authorRole": zod.enum(['USER', 'ADMIN', 'SYSTEM']),
+  "authorName": zod.string(),
+  "body": zod.string(),
+  "createdAt": zod.coerce.date()
+}))
+}))
+
+
+/**
+ * @summary Close my ticket
+ */
+export const CloseMySupportTicketParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const CloseMySupportTicketResponse = zod.object({
+  "id": zod.string(),
+  "reference": zod.string(),
+  "category": zod.enum(['ACCOUNT', 'DEPOSIT', 'WITHDRAWAL', 'TRANSFER', 'SAVINGS', 'CARD', 'KYC', 'OTHER']),
+  "categoryLabel": zod.string(),
+  "subject": zod.string(),
+  "status": zod.enum(['OPEN', 'PENDING_USER', 'RESOLVED', 'CLOSED']),
+  "lastMessageAt": zod.coerce.date(),
+  "closedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date()
+}).and(zod.object({
+  "messages": zod.array(zod.object({
+  "id": zod.string(),
+  "authorRole": zod.enum(['USER', 'ADMIN', 'SYSTEM']),
+  "authorName": zod.string(),
+  "body": zod.string(),
+  "createdAt": zod.coerce.date()
+}))
+}))
+
+
+/**
+ * @summary Support queue
+ */
+export const AdminListSupportTicketsQueryParams = zod.object({
+  "status": zod.coerce.string().optional()
+})
+
+export const AdminListSupportTicketsResponse = zod.object({
+  "tickets": zod.array(zod.object({
+  "id": zod.string(),
+  "reference": zod.string(),
+  "category": zod.enum(['ACCOUNT', 'DEPOSIT', 'WITHDRAWAL', 'TRANSFER', 'SAVINGS', 'CARD', 'KYC', 'OTHER']),
+  "categoryLabel": zod.string(),
+  "subject": zod.string(),
+  "status": zod.enum(['OPEN', 'PENDING_USER', 'RESOLVED', 'CLOSED']),
+  "lastMessageAt": zod.coerce.date(),
+  "closedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date()
+}).and(zod.object({
+  "user": zod.object({
+  "id": zod.string(),
+  "email": zod.string(),
+  "name": zod.string()
+})
+}))),
+  "counts": zod.record(zod.string(), zod.number())
+})
+
+
+/**
+ * @summary One ticket with messages
+ */
+export const AdminGetSupportTicketParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AdminGetSupportTicketResponse = zod.object({
+  "id": zod.string(),
+  "reference": zod.string(),
+  "category": zod.enum(['ACCOUNT', 'DEPOSIT', 'WITHDRAWAL', 'TRANSFER', 'SAVINGS', 'CARD', 'KYC', 'OTHER']),
+  "categoryLabel": zod.string(),
+  "subject": zod.string(),
+  "status": zod.enum(['OPEN', 'PENDING_USER', 'RESOLVED', 'CLOSED']),
+  "lastMessageAt": zod.coerce.date(),
+  "closedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date()
+}).and(zod.object({
+  "user": zod.object({
+  "id": zod.string(),
+  "email": zod.string(),
+  "name": zod.string()
+})
+})).and(zod.object({
+  "messages": zod.array(zod.object({
+  "id": zod.string(),
+  "authorRole": zod.enum(['USER', 'ADMIN', 'SYSTEM']),
+  "authorName": zod.string(),
+  "body": zod.string(),
+  "createdAt": zod.coerce.date()
+}))
+}))
+
+
+/**
+ * @summary Reply as support
+ */
+export const AdminReplySupportTicketParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AdminReplySupportTicketBody = zod.object({
+  "body": zod.string(),
+  "resolve": zod.boolean().optional()
+})
+
+export const AdminReplySupportTicketResponse = zod.object({
+  "id": zod.string(),
+  "reference": zod.string(),
+  "category": zod.enum(['ACCOUNT', 'DEPOSIT', 'WITHDRAWAL', 'TRANSFER', 'SAVINGS', 'CARD', 'KYC', 'OTHER']),
+  "categoryLabel": zod.string(),
+  "subject": zod.string(),
+  "status": zod.enum(['OPEN', 'PENDING_USER', 'RESOLVED', 'CLOSED']),
+  "lastMessageAt": zod.coerce.date(),
+  "closedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date()
+}).and(zod.object({
+  "user": zod.object({
+  "id": zod.string(),
+  "email": zod.string(),
+  "name": zod.string()
+})
+})).and(zod.object({
+  "messages": zod.array(zod.object({
+  "id": zod.string(),
+  "authorRole": zod.enum(['USER', 'ADMIN', 'SYSTEM']),
+  "authorName": zod.string(),
+  "body": zod.string(),
+  "createdAt": zod.coerce.date()
+}))
+}))
+
+
+/**
+ * @summary Change ticket status
+ */
+export const AdminSetSupportTicketStatusParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AdminSetSupportTicketStatusBody = zod.object({
+  "status": zod.enum(['OPEN', 'PENDING_USER', 'RESOLVED', 'CLOSED'])
+})
+
+export const AdminSetSupportTicketStatusResponse = zod.object({
+  "id": zod.string(),
+  "reference": zod.string(),
+  "category": zod.enum(['ACCOUNT', 'DEPOSIT', 'WITHDRAWAL', 'TRANSFER', 'SAVINGS', 'CARD', 'KYC', 'OTHER']),
+  "categoryLabel": zod.string(),
+  "subject": zod.string(),
+  "status": zod.enum(['OPEN', 'PENDING_USER', 'RESOLVED', 'CLOSED']),
+  "lastMessageAt": zod.coerce.date(),
+  "closedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date()
+}).and(zod.object({
+  "user": zod.object({
+  "id": zod.string(),
+  "email": zod.string(),
+  "name": zod.string()
+})
+})).and(zod.object({
+  "messages": zod.array(zod.object({
+  "id": zod.string(),
+  "authorRole": zod.enum(['USER', 'ADMIN', 'SYSTEM']),
+  "authorName": zod.string(),
+  "body": zod.string(),
+  "createdAt": zod.coerce.date()
+}))
+}))
+
+
+/**
  * @summary HiveSave settings, the user's plans and totals
  */
 export const GetSavingsResponse = zod.object({
