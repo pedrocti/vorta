@@ -9,7 +9,7 @@ import {
 } from "@phosphor-icons/react";
 import type { Transaction, DashboardOverview } from "@workspace/api-client-react";
 import { splitAmount, formatAmount, addAmounts, CURRENCY_NAMES } from "@/lib/money";
-import { openMoreMenu } from "@/components/layout/FloatingActionMenu";
+import { openMoreMenu } from "@/lib/moreMenu";
 import { cn } from "@/lib/utils";
 
 /* ----------------------------------------------------------------------------
@@ -120,9 +120,11 @@ export function BalanceCard({ overview, hidden, onToggle }: { overview: Dashboar
   return (
     <section className={cn(surface, "relative overflow-hidden min-h-[232px] px-6 py-7 sm:px-8 sm:py-8")} aria-label="Total balance">
       <img src="/hive-hero-vault.webp" alt="" aria-hidden="true"
-        className="absolute inset-y-0 right-0 h-full w-[70%] object-cover object-right opacity-90 [mask-image:linear-gradient(90deg,transparent_0%,black_45%)]" />
+        className="absolute inset-y-0 right-0 h-full w-[70%] object-cover object-right opacity-70 brightness-[0.72] saturate-[0.9] [mask-image:linear-gradient(90deg,transparent_0%,black_50%)]" />
       <img src="/hero-bee.webp" alt="" aria-hidden="true"
-        className="absolute right-[21%] top-4 w-[80px] sm:w-[92px] -rotate-6 drop-shadow-[0_6px_14px_rgba(0,0,0,0.6)] hidden min-[380px]:block" />
+        className="absolute right-[21%] top-4 w-[80px] sm:w-[92px] -rotate-6 brightness-[0.82] drop-shadow-[0_6px_14px_rgba(0,0,0,0.6)] hidden min-[380px]:block" />
+      {/* A dark wash from the left keeps the figures readable over the art. */}
+      <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(90deg,hsl(222_10%_8%)_0%,hsl(222_10%_8%/0.94)_34%,hsl(222_10%_8%/0.6)_58%,hsl(222_10%_8%/0.2)_100%)]" />
       <GoldSweep className="left-0 right-0 bottom-0 h-[64px] w-full" />
       <div className="relative z-10 max-w-[64%] sm:max-w-[56%] flex flex-col gap-4">
         <div className="flex items-center gap-2 text-[14.5px] text-muted-foreground">
