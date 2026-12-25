@@ -14,6 +14,8 @@ import withdrawalsRouter from "./withdrawals";
 import assistantRouter from "./assistant";
 import dashboardRouter from "./dashboard";
 import adminRouter from "./admin";
+import merchantDepositsRouter from "./merchantDeposits";
+import adminMerchantDepositsRouter from "./adminMerchantDeposits";
 
 const router: IRouter = Router();
 
@@ -31,6 +33,8 @@ router.use("/deposits", depositsRouter);
 router.use("/withdrawals", withdrawalsRouter);
 router.use("/assistant", assistantRouter);
 router.use("/dashboard", dashboardRouter);
+router.use("/merchant-deposits", merchantDepositsRouter);
+router.use("/admin/merchant-deposits", adminMerchantDepositsRouter);
 router.use("/admin", adminRouter);
 
 export default router;

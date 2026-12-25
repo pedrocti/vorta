@@ -75,6 +75,228 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AppConfig"
+  /merchant-deposits:
+    get:
+      operationId: listMyMerchantDeposits
+      tags: [merchant-deposits]
+      summary: The user's merchant deposit requests, newest first
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MerchantDeposit'
+    post:
+      operationId: createMerchantDeposit
+      tags: [merchant-deposits]
+      summary: Ask to deposit through a merchant
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateMerchantDepositInput'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MerchantDeposit'
+  /merchant-deposits/{id}:
+    get:
+      operationId: getMyMerchantDeposit
+      tags: [merchant-deposits]
+      summary: One of the user's merchant deposit requests
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MerchantDeposit'
+  /merchant-deposits/{id}/paid:
+    post:
+      operationId: markMerchantDepositPaid
+      tags: [merchant-deposits]
+      summary: Tell the admin the merchant has been paid
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarkMerchantDepositPaidInput'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MerchantDeposit'
+  /merchant-deposits/{id}/cancel:
+    post:
+      operationId: cancelMerchantDeposit
+      tags: [merchant-deposits]
+      summary: Cancel before paying
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MerchantDeposit'
+  /admin/merchant-deposits:
+    get:
+      operationId: adminListMerchantDeposits
+      tags: [admin-merchant-deposits]
+      summary: Merchant deposit requests (default open ones)
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            description: open (default), all, or one status
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminMerchantDeposit'
+  /admin/merchant-deposits/{id}:
+    get:
+      operationId: adminGetMerchantDeposit
+      tags: [admin-merchant-deposits]
+      summary: One merchant deposit, with its conversion once approved
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminMerchantDeposit'
+  /admin/merchant-deposits/{id}/instructions:
+    post:
+      operationId: adminSendMerchantInstructions
+      tags: [admin-merchant-deposits]
+      summary: Send the merchant's details, requirements and instructions to the user
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MerchantInstructionsInput'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MerchantDeposit'
+  /admin/merchant-deposits/{id}/preview:
+    post:
+      operationId: adminPreviewMerchantDeposit
+      tags: [admin-merchant-deposits]
+      summary: Work out the USD credit an approval would make; writes nothing
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DepositConversionInput'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DepositConversionPreview'
+  /admin/merchant-deposits/{id}/approve:
+    post:
+      operationId: adminApproveMerchantDeposit
+      tags: [admin-merchant-deposits]
+      summary: Credit USD for a verified merchant payment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApproveMerchantDepositInput'
+      responses:
+        '200':
+          description: OK
+  /admin/merchant-deposits/{id}/reject:
+    post:
+      operationId: adminRejectMerchantDeposit
+      tags: [admin-merchant-deposits]
+      summary: Reject a merchant deposit
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RejectDepositInput'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MerchantDeposit'
   /admin/deposits/{transactionId}/preview:
     post:
       operationId: adminPreviewDepositConversion
@@ -4084,6 +4306,73 @@ components:
           type: string
         rateSource:
           type: string
+    MerchantDeposit:
+      type: object
+      required: [id, userId, status, requestedAmount, currency, createdAt, updatedAt]
+      properties:
+        id: {type: string}
+        userId: {type: string}
+        status:
+          type: string
+          enum: [REQUESTED, INSTRUCTIONS_SENT, PAID, APPROVED, REJECTED, CANCELLED]
+        requestedAmount: {type: string}
+        currency: {type: string}
+        userNote: {type: [string, 'null']}
+        merchantName: {type: [string, 'null']}
+        merchantDetails: {type: [string, 'null']}
+        instructions: {type: [string, 'null']}
+        instructionsAt: {type: [string, 'null']}
+        paymentReference: {type: [string, 'null']}
+        paymentNote: {type: [string, 'null']}
+        paidAt: {type: [string, 'null']}
+        transactionId: {type: [string, 'null']}
+        decidedAt: {type: [string, 'null']}
+        rejectionReason: {type: [string, 'null']}
+        createdAt: {type: string}
+        updatedAt: {type: string}
+    AdminMerchantDeposit:
+      allOf:
+        - $ref: '#/components/schemas/MerchantDeposit'
+        - type: object
+          required: [userEmail, userName]
+          properties:
+            userEmail: {type: string}
+            userName: {type: string}
+            conversion:
+              type: [object, 'null']
+              properties:
+                originalAmount: {type: string}
+                method: {type: string}
+                usdRate: {type: [string, 'null']}
+                rateSource: {type: string}
+                usdCredit: {type: string}
+                approvedAt: {type: string}
+    CreateMerchantDepositInput:
+      type: object
+      required: [amount, currency]
+      properties:
+        amount: {type: string}
+        currency: {type: string}
+        note: {type: [string, 'null']}
+    MarkMerchantDepositPaidInput:
+      type: object
+      required: [paymentReference]
+      properties:
+        paymentReference: {type: string}
+        note: {type: [string, 'null']}
+    MerchantInstructionsInput:
+      type: object
+      required: [merchantName, merchantDetails, instructions]
+      properties:
+        merchantName: {type: string}
+        merchantDetails: {type: string}
+        instructions: {type: string}
+    ApproveMerchantDepositInput:
+      allOf:
+        - $ref: '#/components/schemas/DepositConversionInput'
+        - type: object
+          properties:
+            note: {type: [string, 'null']}
     DepositConversionInput:
       type: object
       required: [originalAmount, method, rateSource]

@@ -22,9 +22,30 @@ export type TemplateKey =
   | "transferRequestAdmin"
   | "cardApplicationAdmin"
   | "kycApprovedUser"
-  | "kycRejectedUser";
+  | "kycRejectedUser"
+  | "merchantDepositAdmin"
+  | "merchantDepositInstructionsUser";
 
 export interface TemplateData {
+  merchantDepositAdmin: {
+    event: "REQUESTED" | "PAID";
+    userName: string;
+    userEmail: string;
+    amount: string;
+    currency: string;
+    paymentReference?: string | null;
+    note?: string | null;
+    adminUrl: string;
+  };
+  merchantDepositInstructionsUser: {
+    userName: string;
+    amount: string;
+    currency: string;
+    merchantName: string;
+    merchantDetails: string;
+    instructions: string;
+    depositUrl: string;
+  };
   depositPendingAdmin: {
     userName: string;
     userEmail: string;
