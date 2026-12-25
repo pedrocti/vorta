@@ -25,6 +25,7 @@ import Withdraw from "@/pages/dashboard/Withdraw";
 import WithdrawHistory from "@/pages/dashboard/WithdrawHistory";
 import DepositSession from "@/pages/dashboard/DepositSession";
 import DepositFiat from "@/pages/dashboard/DepositFiat";
+import MerchantDepositDetail from "@/pages/dashboard/MerchantDepositDetail";
 
 import AdminDashboard from "@/pages/admin/Dashboard";
 import AdminUsers from "@/pages/admin/Users";
@@ -49,6 +50,8 @@ import AdminConciergeDetail from "@/pages/admin/ConciergeDetail";
 import AdminAuditLog from "@/pages/admin/AuditLog";
 import AdminDepositWallets from "@/pages/admin/DepositWallets";
 import AdminDeposits from "@/pages/admin/Deposits";
+import AdminMerchantDeposits from "@/pages/admin/MerchantDeposits";
+import AdminMerchantDepositDetail from "@/pages/admin/MerchantDepositDetail";
 import AdminWithdrawals from "@/pages/admin/Withdrawals";
 import AdminSmtpSettings from "@/pages/admin/SmtpSettings";
 
@@ -104,6 +107,9 @@ function Router() {
       </Route>
       <Route path="/deposit/sessions/:id">
         <DashboardLayout><DepositSession /></DashboardLayout>
+      </Route>
+      <Route path="/deposit/merchant/:id">
+        <DashboardLayout><MerchantDepositDetail /></DashboardLayout>
       </Route>
       <Route path="/deposit/fiat">
         <DashboardLayout><DepositFiat /></DashboardLayout>
@@ -189,6 +195,12 @@ function Router() {
       </Route>
       <Route path="/admin/withdrawals">
         <RequireAdmin><AdminLayout><AdminWithdrawals /></AdminLayout></RequireAdmin>
+      </Route>
+      <Route path="/admin/merchant-deposits/:id">
+        <RequireAdmin><AdminLayout><AdminMerchantDepositDetail /></AdminLayout></RequireAdmin>
+      </Route>
+      <Route path="/admin/merchant-deposits">
+        <RequireAdmin><AdminLayout><AdminMerchantDeposits /></AdminLayout></RequireAdmin>
       </Route>
       <Route path="/admin/deposits">
         <RequireAdmin><AdminLayout><AdminDeposits /></AdminLayout></RequireAdmin>

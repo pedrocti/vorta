@@ -43,6 +43,350 @@ export const GetAppConfigResponse = zod.object({
 
 
 /**
+ * @summary The user's merchant deposit requests, newest first
+ */
+export const ListMyMerchantDepositsResponseItem = zod.object({
+  "id": zod.string(),
+  "userId": zod.string(),
+  "status": zod.enum(['REQUESTED', 'INSTRUCTIONS_SENT', 'PAID', 'APPROVED', 'REJECTED', 'CANCELLED']),
+  "requestedAmount": zod.string(),
+  "currency": zod.string(),
+  "userNote": zod.string().nullish(),
+  "merchantName": zod.string().nullish(),
+  "merchantDetails": zod.string().nullish(),
+  "instructions": zod.string().nullish(),
+  "instructionsAt": zod.string().nullish(),
+  "paymentReference": zod.string().nullish(),
+  "paymentNote": zod.string().nullish(),
+  "paidAt": zod.string().nullish(),
+  "transactionId": zod.string().nullish(),
+  "decidedAt": zod.string().nullish(),
+  "rejectionReason": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+export const ListMyMerchantDepositsResponse = zod.array(ListMyMerchantDepositsResponseItem)
+
+
+/**
+ * @summary Ask to deposit through a merchant
+ */
+export const CreateMerchantDepositBody = zod.object({
+  "amount": zod.string(),
+  "currency": zod.string(),
+  "note": zod.string().nullish()
+})
+
+export const CreateMerchantDepositResponse = zod.object({
+  "id": zod.string(),
+  "userId": zod.string(),
+  "status": zod.enum(['REQUESTED', 'INSTRUCTIONS_SENT', 'PAID', 'APPROVED', 'REJECTED', 'CANCELLED']),
+  "requestedAmount": zod.string(),
+  "currency": zod.string(),
+  "userNote": zod.string().nullish(),
+  "merchantName": zod.string().nullish(),
+  "merchantDetails": zod.string().nullish(),
+  "instructions": zod.string().nullish(),
+  "instructionsAt": zod.string().nullish(),
+  "paymentReference": zod.string().nullish(),
+  "paymentNote": zod.string().nullish(),
+  "paidAt": zod.string().nullish(),
+  "transactionId": zod.string().nullish(),
+  "decidedAt": zod.string().nullish(),
+  "rejectionReason": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+/**
+ * @summary One of the user's merchant deposit requests
+ */
+export const GetMyMerchantDepositParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const GetMyMerchantDepositResponse = zod.object({
+  "id": zod.string(),
+  "userId": zod.string(),
+  "status": zod.enum(['REQUESTED', 'INSTRUCTIONS_SENT', 'PAID', 'APPROVED', 'REJECTED', 'CANCELLED']),
+  "requestedAmount": zod.string(),
+  "currency": zod.string(),
+  "userNote": zod.string().nullish(),
+  "merchantName": zod.string().nullish(),
+  "merchantDetails": zod.string().nullish(),
+  "instructions": zod.string().nullish(),
+  "instructionsAt": zod.string().nullish(),
+  "paymentReference": zod.string().nullish(),
+  "paymentNote": zod.string().nullish(),
+  "paidAt": zod.string().nullish(),
+  "transactionId": zod.string().nullish(),
+  "decidedAt": zod.string().nullish(),
+  "rejectionReason": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+/**
+ * @summary Tell the admin the merchant has been paid
+ */
+export const MarkMerchantDepositPaidParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const MarkMerchantDepositPaidBody = zod.object({
+  "paymentReference": zod.string(),
+  "note": zod.string().nullish()
+})
+
+export const MarkMerchantDepositPaidResponse = zod.object({
+  "id": zod.string(),
+  "userId": zod.string(),
+  "status": zod.enum(['REQUESTED', 'INSTRUCTIONS_SENT', 'PAID', 'APPROVED', 'REJECTED', 'CANCELLED']),
+  "requestedAmount": zod.string(),
+  "currency": zod.string(),
+  "userNote": zod.string().nullish(),
+  "merchantName": zod.string().nullish(),
+  "merchantDetails": zod.string().nullish(),
+  "instructions": zod.string().nullish(),
+  "instructionsAt": zod.string().nullish(),
+  "paymentReference": zod.string().nullish(),
+  "paymentNote": zod.string().nullish(),
+  "paidAt": zod.string().nullish(),
+  "transactionId": zod.string().nullish(),
+  "decidedAt": zod.string().nullish(),
+  "rejectionReason": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+/**
+ * @summary Cancel before paying
+ */
+export const CancelMerchantDepositParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const CancelMerchantDepositResponse = zod.object({
+  "id": zod.string(),
+  "userId": zod.string(),
+  "status": zod.enum(['REQUESTED', 'INSTRUCTIONS_SENT', 'PAID', 'APPROVED', 'REJECTED', 'CANCELLED']),
+  "requestedAmount": zod.string(),
+  "currency": zod.string(),
+  "userNote": zod.string().nullish(),
+  "merchantName": zod.string().nullish(),
+  "merchantDetails": zod.string().nullish(),
+  "instructions": zod.string().nullish(),
+  "instructionsAt": zod.string().nullish(),
+  "paymentReference": zod.string().nullish(),
+  "paymentNote": zod.string().nullish(),
+  "paidAt": zod.string().nullish(),
+  "transactionId": zod.string().nullish(),
+  "decidedAt": zod.string().nullish(),
+  "rejectionReason": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+/**
+ * @summary Merchant deposit requests (default open ones)
+ */
+export const AdminListMerchantDepositsQueryParams = zod.object({
+  "status": zod.coerce.string().optional()
+})
+
+export const AdminListMerchantDepositsResponseItem = zod.object({
+  "id": zod.string(),
+  "userId": zod.string(),
+  "status": zod.enum(['REQUESTED', 'INSTRUCTIONS_SENT', 'PAID', 'APPROVED', 'REJECTED', 'CANCELLED']),
+  "requestedAmount": zod.string(),
+  "currency": zod.string(),
+  "userNote": zod.string().nullish(),
+  "merchantName": zod.string().nullish(),
+  "merchantDetails": zod.string().nullish(),
+  "instructions": zod.string().nullish(),
+  "instructionsAt": zod.string().nullish(),
+  "paymentReference": zod.string().nullish(),
+  "paymentNote": zod.string().nullish(),
+  "paidAt": zod.string().nullish(),
+  "transactionId": zod.string().nullish(),
+  "decidedAt": zod.string().nullish(),
+  "rejectionReason": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+}).and(zod.object({
+  "userEmail": zod.string(),
+  "userName": zod.string(),
+  "conversion": zod.object({
+  "originalAmount": zod.string().optional(),
+  "method": zod.string().optional(),
+  "usdRate": zod.string().nullish(),
+  "rateSource": zod.string().optional(),
+  "usdCredit": zod.string().optional(),
+  "approvedAt": zod.string().optional()
+}).nullish()
+}))
+export const AdminListMerchantDepositsResponse = zod.array(AdminListMerchantDepositsResponseItem)
+
+
+/**
+ * @summary One merchant deposit, with its conversion once approved
+ */
+export const AdminGetMerchantDepositParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AdminGetMerchantDepositResponse = zod.object({
+  "id": zod.string(),
+  "userId": zod.string(),
+  "status": zod.enum(['REQUESTED', 'INSTRUCTIONS_SENT', 'PAID', 'APPROVED', 'REJECTED', 'CANCELLED']),
+  "requestedAmount": zod.string(),
+  "currency": zod.string(),
+  "userNote": zod.string().nullish(),
+  "merchantName": zod.string().nullish(),
+  "merchantDetails": zod.string().nullish(),
+  "instructions": zod.string().nullish(),
+  "instructionsAt": zod.string().nullish(),
+  "paymentReference": zod.string().nullish(),
+  "paymentNote": zod.string().nullish(),
+  "paidAt": zod.string().nullish(),
+  "transactionId": zod.string().nullish(),
+  "decidedAt": zod.string().nullish(),
+  "rejectionReason": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+}).and(zod.object({
+  "userEmail": zod.string(),
+  "userName": zod.string(),
+  "conversion": zod.object({
+  "originalAmount": zod.string().optional(),
+  "method": zod.string().optional(),
+  "usdRate": zod.string().nullish(),
+  "rateSource": zod.string().optional(),
+  "usdCredit": zod.string().optional(),
+  "approvedAt": zod.string().optional()
+}).nullish()
+}))
+
+
+/**
+ * @summary Send the merchant's details, requirements and instructions to the user
+ */
+export const AdminSendMerchantInstructionsParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AdminSendMerchantInstructionsBody = zod.object({
+  "merchantName": zod.string(),
+  "merchantDetails": zod.string(),
+  "instructions": zod.string()
+})
+
+export const AdminSendMerchantInstructionsResponse = zod.object({
+  "id": zod.string(),
+  "userId": zod.string(),
+  "status": zod.enum(['REQUESTED', 'INSTRUCTIONS_SENT', 'PAID', 'APPROVED', 'REJECTED', 'CANCELLED']),
+  "requestedAmount": zod.string(),
+  "currency": zod.string(),
+  "userNote": zod.string().nullish(),
+  "merchantName": zod.string().nullish(),
+  "merchantDetails": zod.string().nullish(),
+  "instructions": zod.string().nullish(),
+  "instructionsAt": zod.string().nullish(),
+  "paymentReference": zod.string().nullish(),
+  "paymentNote": zod.string().nullish(),
+  "paidAt": zod.string().nullish(),
+  "transactionId": zod.string().nullish(),
+  "decidedAt": zod.string().nullish(),
+  "rejectionReason": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+/**
+ * @summary Work out the USD credit an approval would make; writes nothing
+ */
+export const AdminPreviewMerchantDepositParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AdminPreviewMerchantDepositBody = zod.object({
+  "originalAmount": zod.string().describe('Verified amount received, in the deposited asset'),
+  "method": zod.enum(['RATE', 'EXACT_USD']),
+  "usdRate": zod.string().optional().describe('USD per 1 unit of the asset; required when method is RATE'),
+  "usdCredit": zod.string().optional().describe('Exact USD to credit; required when method is EXACT_USD'),
+  "rateSource": zod.string()
+})
+
+export const AdminPreviewMerchantDepositResponse = zod.object({
+  "usdCredit": zod.string(),
+  "method": zod.enum(['RATE', 'EXACT_USD']),
+  "originalAmount": zod.string(),
+  "usdRate": zod.string().nullish(),
+  "asset": zod.string(),
+  "network": zod.string()
+})
+
+
+/**
+ * @summary Credit USD for a verified merchant payment
+ */
+export const AdminApproveMerchantDepositParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AdminApproveMerchantDepositBody = zod.object({
+  "originalAmount": zod.string().describe('Verified amount received, in the deposited asset'),
+  "method": zod.enum(['RATE', 'EXACT_USD']),
+  "usdRate": zod.string().optional().describe('USD per 1 unit of the asset; required when method is RATE'),
+  "usdCredit": zod.string().optional().describe('Exact USD to credit; required when method is EXACT_USD'),
+  "rateSource": zod.string()
+}).and(zod.object({
+  "note": zod.string().nullish()
+}))
+
+
+/**
+ * @summary Reject a merchant deposit
+ */
+export const AdminRejectMerchantDepositParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+
+
+
+export const AdminRejectMerchantDepositBody = zod.object({
+  "reason": zod.string().min(1)
+})
+
+export const AdminRejectMerchantDepositResponse = zod.object({
+  "id": zod.string(),
+  "userId": zod.string(),
+  "status": zod.enum(['REQUESTED', 'INSTRUCTIONS_SENT', 'PAID', 'APPROVED', 'REJECTED', 'CANCELLED']),
+  "requestedAmount": zod.string(),
+  "currency": zod.string(),
+  "userNote": zod.string().nullish(),
+  "merchantName": zod.string().nullish(),
+  "merchantDetails": zod.string().nullish(),
+  "instructions": zod.string().nullish(),
+  "instructionsAt": zod.string().nullish(),
+  "paymentReference": zod.string().nullish(),
+  "paymentNote": zod.string().nullish(),
+  "paidAt": zod.string().nullish(),
+  "transactionId": zod.string().nullish(),
+  "decidedAt": zod.string().nullish(),
+  "rejectionReason": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+/**
  * @summary Work out the USD credit an approval would make; writes nothing
  */
 export const AdminPreviewDepositConversionParams = zod.object({

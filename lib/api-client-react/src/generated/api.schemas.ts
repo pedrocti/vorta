@@ -537,6 +537,89 @@ export interface ApproveDepositInput {
   rateSource?: string;
 }
 
+export type MerchantDepositStatus = typeof MerchantDepositStatus[keyof typeof MerchantDepositStatus];
+
+
+export const MerchantDepositStatus = {
+  REQUESTED: 'REQUESTED',
+  INSTRUCTIONS_SENT: 'INSTRUCTIONS_SENT',
+  PAID: 'PAID',
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED',
+  CANCELLED: 'CANCELLED',
+} as const;
+
+export interface MerchantDeposit {
+  id: string;
+  userId: string;
+  status: MerchantDepositStatus;
+  requestedAmount: string;
+  currency: string;
+  /** @nullable */
+  userNote?: string | null;
+  /** @nullable */
+  merchantName?: string | null;
+  /** @nullable */
+  merchantDetails?: string | null;
+  /** @nullable */
+  instructions?: string | null;
+  /** @nullable */
+  instructionsAt?: string | null;
+  /** @nullable */
+  paymentReference?: string | null;
+  /** @nullable */
+  paymentNote?: string | null;
+  /** @nullable */
+  paidAt?: string | null;
+  /** @nullable */
+  transactionId?: string | null;
+  /** @nullable */
+  decidedAt?: string | null;
+  /** @nullable */
+  rejectionReason?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/**
+ * @nullable
+ */
+export type AdminMerchantDepositConversion = {
+  originalAmount?: string;
+  method?: string;
+  /** @nullable */
+  usdRate?: string | null;
+  rateSource?: string;
+  usdCredit?: string;
+  approvedAt?: string;
+} | null;
+
+export type AdminMerchantDeposit = MerchantDeposit & {
+  userEmail: string;
+  userName: string;
+  /** @nullable */
+  conversion?: AdminMerchantDepositConversion;
+};
+
+export interface CreateMerchantDepositInput {
+  amount: string;
+  currency: string;
+  /** @nullable */
+  note?: string | null;
+}
+
+export interface MarkMerchantDepositPaidInput {
+  paymentReference: string;
+  /** @nullable */
+  note?: string | null;
+}
+
+export interface MerchantInstructionsInput {
+  merchantName: string;
+  merchantDetails: string;
+  instructions: string;
+}
+
 export type DepositConversionInputMethod = typeof DepositConversionInputMethod[keyof typeof DepositConversionInputMethod];
 
 
@@ -555,6 +638,11 @@ export interface DepositConversionInput {
   usdCredit?: string;
   rateSource: string;
 }
+
+export type ApproveMerchantDepositInput = DepositConversionInput & ({
+  /** @nullable */
+  note?: string | null;
+});
 
 export type DepositConversionPreviewMethod = typeof DepositConversionPreviewMethod[keyof typeof DepositConversionPreviewMethod];
 
@@ -1427,6 +1515,13 @@ export interface CardDeclineRequest {
 export interface CardCloseRequest {
   reason: string;
 }
+
+export type AdminListMerchantDepositsParams = {
+/**
+ * open (default), all, or one status
+ */
+status?: string;
+};
 
 export type GetTransactionsParams = {
 page?: number;

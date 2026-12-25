@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
-import { Coins, Loader2 } from "lucide-react";
+import { Coins, Loader2, Store, CreditCard, Landmark } from "lucide-react";
 import { toast } from "sonner";
 import {
   useListDepositAssets,
@@ -13,10 +13,78 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { MerchantDepositPanel } from "@/components/deposit/MerchantDepositPanel";
+import { ComingSoonMethod } from "@/components/deposit/ComingSoonMethod";
+
+type Method = "crypto" | "merchant" | "card" | "bank";
+
+const METHODS: { id: Method; title: string; sub: string; icon: React.ElementType; soon?: boolean }[] = [
+  { id: "crypto", title: "Crypto", sub: "Send from any wallet", icon: Coins },
+  { id: "merchant", title: "Merchant", sub: "Pay through a nominated merchant", icon: Store },
+  { id: "card", title: "Card", sub: "Debit or credit card", icon: CreditCard, soon: true },
+  { id: "bank", title: "Bank transfer", sub: "Transfer from your bank account", icon: Landmark, soon: true },
+];
+
+function initialMethod(): Method {
+  const m = new URLSearchParams(window.location.search).get("method");
+  return METHODS.some((x) => x.id === m) ? (m as Method) : "crypto";
+}
+
+export default function Deposit() {
+  const [method, setMethod] = useState<Method>(initialMethod);
+
+  const choose = (m: Method) => {
+    setMethod(m);
+    const url = new URL(window.location.href);
+    url.searchParams.set("method", m);
+    window.history.replaceState(null, "", url);
+  };
+
+  return (
+    <div className="space-y-6 page-enter">
+      <PageHeader title="Deposit" description="Choose how you want to add money to your Vorta balance." />
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5" role="tablist" aria-label="Deposit method">
+        {METHODS.map((m) => (
+          <button
+            key={m.id}
+            role="tab"
+            aria-selected={method === m.id}
+            onClick={() => choose(m.id)}
+            className={cn(
+              "relative text-left rounded-xl border bg-card/50 backdrop-blur-sm p-3.5 transition-all",
+              "hover:border-primary/40 hover:bg-card",
+              method === m.id ? "border-primary ring-2 ring-primary/30" : "border-border/50",
+            )}
+          >
+            {m.soon && (
+              <span className="absolute top-2.5 right-2.5 text-[9px] uppercase tracking-[0.12em] font-medium text-muted-foreground bg-secondary/60 border border-border/50 rounded-full px-1.5 py-0.5">
+                Soon
+              </span>
+            )}
+            <div className={cn(
+              "w-8 h-8 rounded-lg flex items-center justify-center mb-2.5",
+              method === m.id ? "bg-primary/15 text-primary" : "bg-muted/50 text-foreground",
+            )}>
+              <m.icon className="w-4 h-4" strokeWidth={1.6} />
+            </div>
+            <div className="text-[13px] font-medium text-foreground leading-tight">{m.title}</div>
+            <div className="text-[11px] text-muted-foreground mt-0.5 leading-tight">{m.sub}</div>
+          </button>
+        ))}
+      </div>
+
+      {method === "crypto" && <CryptoDeposit />}
+      {method === "merchant" && <MerchantDepositPanel />}
+      {method === "card" && <ComingSoonMethod kind="card" />}
+      {method === "bank" && <ComingSoonMethod kind="bank" />}
+    </div>
+  );
+}
 
 const FIAT = new Set(["EUR", "USD", "GBP"]);
 
-export default function Deposit() {
+function CryptoDeposit() {
   const [, setLocation] = useLocation();
   const { data: assets, isLoading } = useListDepositAssets();
   const createSession = useCreateDepositSession();
@@ -47,11 +115,10 @@ export default function Deposit() {
   };
 
   return (
-    <div className="space-y-6 page-enter">
-      <PageHeader
-        title="Deposit"
-        description="Vorta is blockchain-native. Pick the asset you're sending, then we'll show you the receiving address."
-      />
+    <div className="space-y-4">
+      <p className="text-sm text-muted-foreground">
+        Pick the asset you're sending, then we'll show you the receiving address.
+      </p>
 
       {isLoading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">

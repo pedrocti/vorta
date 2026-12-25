@@ -27,7 +27,9 @@ import type {
   AdminListCardsParams,
   AdminListConciergeRequestsParams,
   AdminListKycProfileQueueParams,
+  AdminListMerchantDepositsParams,
   AdminListTransfersParams,
+  AdminMerchantDeposit,
   AdminStats,
   AdminTransactionList,
   AdminUserDetail,
@@ -35,6 +37,7 @@ import type {
   AdminWithdrawalView,
   AppConfig,
   ApproveDepositInput,
+  ApproveMerchantDepositInput,
   ApproveWithdrawalInput,
   Asset,
   AssistantSession,
@@ -64,6 +67,7 @@ import type {
   CreateAssistantSessionInput,
   CreateDepositSessionInput,
   CreateDepositWalletInput,
+  CreateMerchantDepositInput,
   CreateWithdrawalInput,
   CreateWithdrawalResponse,
   DashboardSummary,
@@ -95,6 +99,9 @@ import type {
   KycRevealTaxIdResponse,
   KycReviewInput,
   LoginInput,
+  MarkMerchantDepositPaidInput,
+  MerchantDeposit,
+  MerchantInstructionsInput,
   PendingCredit,
   PendingDeposit,
   PostAssistantMessageInput,
@@ -371,6 +378,822 @@ export function useGetAppConfig<TData = Awaited<ReturnType<typeof getAppConfig>>
 
 
 
+
+export const getListMyMerchantDepositsUrl = () => {
+
+
+
+
+  return `/api/merchant-deposits`
+}
+
+/**
+ * @summary The user's merchant deposit requests, newest first
+ */
+export const listMyMerchantDeposits = async ( options?: RequestInit): Promise<MerchantDeposit[]> => {
+
+  return customFetch<MerchantDeposit[]>(getListMyMerchantDepositsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListMyMerchantDepositsQueryKey = () => {
+    return [
+    `/api/merchant-deposits`
+    ] as const;
+    }
+
+
+export const getListMyMerchantDepositsQueryOptions = <TData = Awaited<ReturnType<typeof listMyMerchantDeposits>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listMyMerchantDeposits>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListMyMerchantDepositsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMyMerchantDeposits>>> = ({ signal }) => listMyMerchantDeposits({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMyMerchantDeposits>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListMyMerchantDepositsQueryResult = NonNullable<Awaited<ReturnType<typeof listMyMerchantDeposits>>>
+export type ListMyMerchantDepositsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary The user's merchant deposit requests, newest first
+ */
+
+export function useListMyMerchantDeposits<TData = Awaited<ReturnType<typeof listMyMerchantDeposits>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listMyMerchantDeposits>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListMyMerchantDepositsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getCreateMerchantDepositUrl = () => {
+
+
+
+
+  return `/api/merchant-deposits`
+}
+
+/**
+ * @summary Ask to deposit through a merchant
+ */
+export const createMerchantDeposit = async (createMerchantDepositInput: CreateMerchantDepositInput, options?: RequestInit): Promise<MerchantDeposit> => {
+
+  return customFetch<MerchantDeposit>(getCreateMerchantDepositUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      createMerchantDepositInput,)
+  }
+);}
+
+
+
+
+export const getCreateMerchantDepositMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createMerchantDeposit>>, TError,{data: BodyType<CreateMerchantDepositInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createMerchantDeposit>>, TError,{data: BodyType<CreateMerchantDepositInput>}, TContext> => {
+
+const mutationKey = ['createMerchantDeposit'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createMerchantDeposit>>, {data: BodyType<CreateMerchantDepositInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createMerchantDeposit(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateMerchantDepositMutationResult = NonNullable<Awaited<ReturnType<typeof createMerchantDeposit>>>
+    export type CreateMerchantDepositMutationBody = BodyType<CreateMerchantDepositInput>
+    export type CreateMerchantDepositMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Ask to deposit through a merchant
+ */
+export const useCreateMerchantDeposit = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createMerchantDeposit>>, TError,{data: BodyType<CreateMerchantDepositInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createMerchantDeposit>>,
+        TError,
+        {data: BodyType<CreateMerchantDepositInput>},
+        TContext
+      > => {
+      return useMutation(getCreateMerchantDepositMutationOptions(options));
+    }
+
+export const getGetMyMerchantDepositUrl = (id: string,) => {
+
+
+
+
+  return `/api/merchant-deposits/${id}`
+}
+
+/**
+ * @summary One of the user's merchant deposit requests
+ */
+export const getMyMerchantDeposit = async (id: string, options?: RequestInit): Promise<MerchantDeposit> => {
+
+  return customFetch<MerchantDeposit>(getGetMyMerchantDepositUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMyMerchantDepositQueryKey = (id: string,) => {
+    return [
+    `/api/merchant-deposits/${id}`
+    ] as const;
+    }
+
+
+export const getGetMyMerchantDepositQueryOptions = <TData = Awaited<ReturnType<typeof getMyMerchantDeposit>>, TError = ErrorType<unknown>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMyMerchantDeposit>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMyMerchantDepositQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyMerchantDeposit>>> = ({ signal }) => getMyMerchantDeposit(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMyMerchantDeposit>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetMyMerchantDepositQueryResult = NonNullable<Awaited<ReturnType<typeof getMyMerchantDeposit>>>
+export type GetMyMerchantDepositQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary One of the user's merchant deposit requests
+ */
+
+export function useGetMyMerchantDeposit<TData = Awaited<ReturnType<typeof getMyMerchantDeposit>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMyMerchantDeposit>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetMyMerchantDepositQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getMarkMerchantDepositPaidUrl = (id: string,) => {
+
+
+
+
+  return `/api/merchant-deposits/${id}/paid`
+}
+
+/**
+ * @summary Tell the admin the merchant has been paid
+ */
+export const markMerchantDepositPaid = async (id: string,
+    markMerchantDepositPaidInput: MarkMerchantDepositPaidInput, options?: RequestInit): Promise<MerchantDeposit> => {
+
+  return customFetch<MerchantDeposit>(getMarkMerchantDepositPaidUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      markMerchantDepositPaidInput,)
+  }
+);}
+
+
+
+
+export const getMarkMerchantDepositPaidMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markMerchantDepositPaid>>, TError,{id: string;data: BodyType<MarkMerchantDepositPaidInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof markMerchantDepositPaid>>, TError,{id: string;data: BodyType<MarkMerchantDepositPaidInput>}, TContext> => {
+
+const mutationKey = ['markMerchantDepositPaid'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof markMerchantDepositPaid>>, {id: string;data: BodyType<MarkMerchantDepositPaidInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  markMerchantDepositPaid(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MarkMerchantDepositPaidMutationResult = NonNullable<Awaited<ReturnType<typeof markMerchantDepositPaid>>>
+    export type MarkMerchantDepositPaidMutationBody = BodyType<MarkMerchantDepositPaidInput>
+    export type MarkMerchantDepositPaidMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Tell the admin the merchant has been paid
+ */
+export const useMarkMerchantDepositPaid = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markMerchantDepositPaid>>, TError,{id: string;data: BodyType<MarkMerchantDepositPaidInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof markMerchantDepositPaid>>,
+        TError,
+        {id: string;data: BodyType<MarkMerchantDepositPaidInput>},
+        TContext
+      > => {
+      return useMutation(getMarkMerchantDepositPaidMutationOptions(options));
+    }
+
+export const getCancelMerchantDepositUrl = (id: string,) => {
+
+
+
+
+  return `/api/merchant-deposits/${id}/cancel`
+}
+
+/**
+ * @summary Cancel before paying
+ */
+export const cancelMerchantDeposit = async (id: string, options?: RequestInit): Promise<MerchantDeposit> => {
+
+  return customFetch<MerchantDeposit>(getCancelMerchantDepositUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getCancelMerchantDepositMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelMerchantDeposit>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof cancelMerchantDeposit>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['cancelMerchantDeposit'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancelMerchantDeposit>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  cancelMerchantDeposit(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CancelMerchantDepositMutationResult = NonNullable<Awaited<ReturnType<typeof cancelMerchantDeposit>>>
+
+    export type CancelMerchantDepositMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Cancel before paying
+ */
+export const useCancelMerchantDeposit = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelMerchantDeposit>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof cancelMerchantDeposit>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getCancelMerchantDepositMutationOptions(options));
+    }
+
+export const getAdminListMerchantDepositsUrl = (params?: AdminListMerchantDepositsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/merchant-deposits?${stringifiedParams}` : `/api/admin/merchant-deposits`
+}
+
+/**
+ * @summary Merchant deposit requests (default open ones)
+ */
+export const adminListMerchantDeposits = async (params?: AdminListMerchantDepositsParams, options?: RequestInit): Promise<AdminMerchantDeposit[]> => {
+
+  return customFetch<AdminMerchantDeposit[]>(getAdminListMerchantDepositsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAdminListMerchantDepositsQueryKey = (params?: AdminListMerchantDepositsParams,) => {
+    return [
+    `/api/admin/merchant-deposits`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getAdminListMerchantDepositsQueryOptions = <TData = Awaited<ReturnType<typeof adminListMerchantDeposits>>, TError = ErrorType<unknown>>(params?: AdminListMerchantDepositsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminListMerchantDeposits>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAdminListMerchantDepositsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof adminListMerchantDeposits>>> = ({ signal }) => adminListMerchantDeposits(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof adminListMerchantDeposits>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type AdminListMerchantDepositsQueryResult = NonNullable<Awaited<ReturnType<typeof adminListMerchantDeposits>>>
+export type AdminListMerchantDepositsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Merchant deposit requests (default open ones)
+ */
+
+export function useAdminListMerchantDeposits<TData = Awaited<ReturnType<typeof adminListMerchantDeposits>>, TError = ErrorType<unknown>>(
+ params?: AdminListMerchantDepositsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminListMerchantDeposits>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getAdminListMerchantDepositsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getAdminGetMerchantDepositUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/merchant-deposits/${id}`
+}
+
+/**
+ * @summary One merchant deposit, with its conversion once approved
+ */
+export const adminGetMerchantDeposit = async (id: string, options?: RequestInit): Promise<AdminMerchantDeposit> => {
+
+  return customFetch<AdminMerchantDeposit>(getAdminGetMerchantDepositUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAdminGetMerchantDepositQueryKey = (id: string,) => {
+    return [
+    `/api/admin/merchant-deposits/${id}`
+    ] as const;
+    }
+
+
+export const getAdminGetMerchantDepositQueryOptions = <TData = Awaited<ReturnType<typeof adminGetMerchantDeposit>>, TError = ErrorType<unknown>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminGetMerchantDeposit>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAdminGetMerchantDepositQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof adminGetMerchantDeposit>>> = ({ signal }) => adminGetMerchantDeposit(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof adminGetMerchantDeposit>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type AdminGetMerchantDepositQueryResult = NonNullable<Awaited<ReturnType<typeof adminGetMerchantDeposit>>>
+export type AdminGetMerchantDepositQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary One merchant deposit, with its conversion once approved
+ */
+
+export function useAdminGetMerchantDeposit<TData = Awaited<ReturnType<typeof adminGetMerchantDeposit>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminGetMerchantDeposit>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getAdminGetMerchantDepositQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getAdminSendMerchantInstructionsUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/merchant-deposits/${id}/instructions`
+}
+
+/**
+ * @summary Send the merchant's details, requirements and instructions to the user
+ */
+export const adminSendMerchantInstructions = async (id: string,
+    merchantInstructionsInput: MerchantInstructionsInput, options?: RequestInit): Promise<MerchantDeposit> => {
+
+  return customFetch<MerchantDeposit>(getAdminSendMerchantInstructionsUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      merchantInstructionsInput,)
+  }
+);}
+
+
+
+
+export const getAdminSendMerchantInstructionsMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminSendMerchantInstructions>>, TError,{id: string;data: BodyType<MerchantInstructionsInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminSendMerchantInstructions>>, TError,{id: string;data: BodyType<MerchantInstructionsInput>}, TContext> => {
+
+const mutationKey = ['adminSendMerchantInstructions'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminSendMerchantInstructions>>, {id: string;data: BodyType<MerchantInstructionsInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  adminSendMerchantInstructions(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminSendMerchantInstructionsMutationResult = NonNullable<Awaited<ReturnType<typeof adminSendMerchantInstructions>>>
+    export type AdminSendMerchantInstructionsMutationBody = BodyType<MerchantInstructionsInput>
+    export type AdminSendMerchantInstructionsMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Send the merchant's details, requirements and instructions to the user
+ */
+export const useAdminSendMerchantInstructions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminSendMerchantInstructions>>, TError,{id: string;data: BodyType<MerchantInstructionsInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminSendMerchantInstructions>>,
+        TError,
+        {id: string;data: BodyType<MerchantInstructionsInput>},
+        TContext
+      > => {
+      return useMutation(getAdminSendMerchantInstructionsMutationOptions(options));
+    }
+
+export const getAdminPreviewMerchantDepositUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/merchant-deposits/${id}/preview`
+}
+
+/**
+ * @summary Work out the USD credit an approval would make; writes nothing
+ */
+export const adminPreviewMerchantDeposit = async (id: string,
+    depositConversionInput: DepositConversionInput, options?: RequestInit): Promise<DepositConversionPreview> => {
+
+  return customFetch<DepositConversionPreview>(getAdminPreviewMerchantDepositUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      depositConversionInput,)
+  }
+);}
+
+
+
+
+export const getAdminPreviewMerchantDepositMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminPreviewMerchantDeposit>>, TError,{id: string;data: BodyType<DepositConversionInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminPreviewMerchantDeposit>>, TError,{id: string;data: BodyType<DepositConversionInput>}, TContext> => {
+
+const mutationKey = ['adminPreviewMerchantDeposit'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminPreviewMerchantDeposit>>, {id: string;data: BodyType<DepositConversionInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  adminPreviewMerchantDeposit(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminPreviewMerchantDepositMutationResult = NonNullable<Awaited<ReturnType<typeof adminPreviewMerchantDeposit>>>
+    export type AdminPreviewMerchantDepositMutationBody = BodyType<DepositConversionInput>
+    export type AdminPreviewMerchantDepositMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Work out the USD credit an approval would make; writes nothing
+ */
+export const useAdminPreviewMerchantDeposit = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminPreviewMerchantDeposit>>, TError,{id: string;data: BodyType<DepositConversionInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminPreviewMerchantDeposit>>,
+        TError,
+        {id: string;data: BodyType<DepositConversionInput>},
+        TContext
+      > => {
+      return useMutation(getAdminPreviewMerchantDepositMutationOptions(options));
+    }
+
+export const getAdminApproveMerchantDepositUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/merchant-deposits/${id}/approve`
+}
+
+/**
+ * @summary Credit USD for a verified merchant payment
+ */
+export const adminApproveMerchantDeposit = async (id: string,
+    approveMerchantDepositInput: ApproveMerchantDepositInput, options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getAdminApproveMerchantDepositUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      approveMerchantDepositInput,)
+  }
+);}
+
+
+
+
+export const getAdminApproveMerchantDepositMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminApproveMerchantDeposit>>, TError,{id: string;data: BodyType<ApproveMerchantDepositInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminApproveMerchantDeposit>>, TError,{id: string;data: BodyType<ApproveMerchantDepositInput>}, TContext> => {
+
+const mutationKey = ['adminApproveMerchantDeposit'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminApproveMerchantDeposit>>, {id: string;data: BodyType<ApproveMerchantDepositInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  adminApproveMerchantDeposit(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminApproveMerchantDepositMutationResult = NonNullable<Awaited<ReturnType<typeof adminApproveMerchantDeposit>>>
+    export type AdminApproveMerchantDepositMutationBody = BodyType<ApproveMerchantDepositInput>
+    export type AdminApproveMerchantDepositMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Credit USD for a verified merchant payment
+ */
+export const useAdminApproveMerchantDeposit = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminApproveMerchantDeposit>>, TError,{id: string;data: BodyType<ApproveMerchantDepositInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminApproveMerchantDeposit>>,
+        TError,
+        {id: string;data: BodyType<ApproveMerchantDepositInput>},
+        TContext
+      > => {
+      return useMutation(getAdminApproveMerchantDepositMutationOptions(options));
+    }
+
+export const getAdminRejectMerchantDepositUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/merchant-deposits/${id}/reject`
+}
+
+/**
+ * @summary Reject a merchant deposit
+ */
+export const adminRejectMerchantDeposit = async (id: string,
+    rejectDepositInput: RejectDepositInput, options?: RequestInit): Promise<MerchantDeposit> => {
+
+  return customFetch<MerchantDeposit>(getAdminRejectMerchantDepositUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      rejectDepositInput,)
+  }
+);}
+
+
+
+
+export const getAdminRejectMerchantDepositMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminRejectMerchantDeposit>>, TError,{id: string;data: BodyType<RejectDepositInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminRejectMerchantDeposit>>, TError,{id: string;data: BodyType<RejectDepositInput>}, TContext> => {
+
+const mutationKey = ['adminRejectMerchantDeposit'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminRejectMerchantDeposit>>, {id: string;data: BodyType<RejectDepositInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  adminRejectMerchantDeposit(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminRejectMerchantDepositMutationResult = NonNullable<Awaited<ReturnType<typeof adminRejectMerchantDeposit>>>
+    export type AdminRejectMerchantDepositMutationBody = BodyType<RejectDepositInput>
+    export type AdminRejectMerchantDepositMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Reject a merchant deposit
+ */
+export const useAdminRejectMerchantDeposit = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminRejectMerchantDeposit>>, TError,{id: string;data: BodyType<RejectDepositInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminRejectMerchantDeposit>>,
+        TError,
+        {id: string;data: BodyType<RejectDepositInput>},
+        TContext
+      > => {
+      return useMutation(getAdminRejectMerchantDepositMutationOptions(options));
+    }
 
 export const getAdminPreviewDepositConversionUrl = (transactionId: string,) => {
 

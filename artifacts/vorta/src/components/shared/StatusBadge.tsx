@@ -15,6 +15,9 @@ const statusConfig: Record<string, { label: string; className: string }> = {
   APPROVED: { label: "Approved", className: "bg-success/10 text-success border-success/20" },
   REJECTED: { label: "Rejected", className: "bg-danger/10 text-danger border-danger/20" },
   NOT_STARTED: { label: "Not Started", className: "bg-muted text-muted-foreground border-border" },
+  REQUESTED: { label: "Awaiting instructions", className: "bg-warning/10 text-warning border-warning/20" },
+  INSTRUCTIONS_SENT: { label: "Ready to pay", className: "bg-primary/10 text-primary border-primary/20" },
+  PAID: { label: "Verifying payment", className: "bg-warning/10 text-warning border-warning/20" },
 };
 
 export function StatusBadge({ status, className }: StatusBadgeProps) {

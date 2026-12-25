@@ -4,7 +4,7 @@ import { ThemeToggle } from "@/components/shared/ThemeToggle";
 import { LayoutDashboard, Users, FileCheck, ArrowRightLeft, ScrollText, LogOut, Loader2, Inbox, Wallet, Mail , MessageCircle, BookOpen, Send,
   Percent,
   Clock,
-  CreditCard} from "lucide-react";
+  CreditCard, Store } from "lucide-react";
 import { useGetMe, useLogout } from "@workspace/api-client-react";
 import { clearToken } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
@@ -44,6 +44,7 @@ const navSections = [
     label: "Money Movement",
     items: [
       { title: "Pending Deposits", url: "/admin/deposits", icon: Inbox },
+      { title: "Merchant Deposits", url: "/admin/merchant-deposits", icon: Store },
       { title: "Pending Withdrawals", url: "/admin/withdrawals", icon: Inbox },
       { title: "Transfers", url: "/admin/transfers", icon: Send },
       { title: "Card Applications", url: "/admin/cards", icon: CreditCard },
