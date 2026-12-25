@@ -207,3 +207,26 @@ if(trackedHero&&beeField){
  }
  load();setInterval(()=>{if(!document.hidden)load()},60000);
 })();
+
+// 3D card: follows the pointer on desktop, the finger on touch; drifts on its own otherwise.
+(()=>{
+ const stage=$('#card3dStage'),card=$('#card3d');
+ if(!stage||!card)return;
+ const area=stage.closest('.intro-visual')||stage;
+ let idle=0;
+ function tilt(clientX,clientY){
+  const r=area.getBoundingClientRect();
+  const x=Math.min(Math.max((clientX-r.left)/r.width,0),1),y=Math.min(Math.max((clientY-r.top)/r.height,0),1);
+  stage.classList.add('is-tilting');
+  stage.style.setProperty('--ry',((x-.5)*36).toFixed(1)+'deg');
+  stage.style.setProperty('--rx',((.5-y)*26+6).toFixed(1)+'deg');
+  card.querySelector('.card3d-face').style.setProperty('--mx',(x*100).toFixed(0)+'%');
+  card.querySelector('.card3d-face').style.setProperty('--my',(y*100).toFixed(0)+'%');
+  clearTimeout(idle);idle=setTimeout(release,1600);
+ }
+ function release(){stage.classList.remove('is-tilting');stage.style.removeProperty('--rx');stage.style.removeProperty('--ry');const f=card.querySelector('.card3d-face');f.style.removeProperty('--mx');f.style.removeProperty('--my')}
+ area.addEventListener('pointermove',e=>tilt(e.clientX,e.clientY));
+ area.addEventListener('pointerleave',release);
+ area.addEventListener('touchmove',e=>{const t=e.touches[0];if(t)tilt(t.clientX,t.clientY)},{passive:true});
+ area.addEventListener('touchend',()=>{clearTimeout(idle);idle=setTimeout(release,900)},{passive:true});
+})();
