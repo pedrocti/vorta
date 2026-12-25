@@ -1,68 +1,60 @@
 import { useState, useEffect } from "react";
 import { Link } from "wouter";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, type PanInfo } from "framer-motion";
 import {
-  Gift, Plane, Ticket, Receipt, MessageCircle,
-  ArrowDownLeft, ArrowUpRight, ArrowRightLeft,
-  UserCircle, FileCheck, History, LogOut, Loader2, PiggyBank, LifeBuoy } from "lucide-react";
-import { useLogout } from "@workspace/api-client-react";
+  PiggyBank, Receipt, ArrowLineUp, CallBell, Gift, AirplaneTilt, Ticket, ChartLineUp,
+  ArrowsLeftRight, ClockCounterClockwise, IdentificationCard, UserCircle, Lifebuoy,
+  CaretRight, X, SignOut, CircleNotch, type Icon,
+} from "@phosphor-icons/react";
+import { useLogout, useGetMe } from "@workspace/api-client-react";
 import { clearToken } from "@/lib/auth";
-import { cn } from "@/lib/utils";
+import { IconChip } from "@/components/home/HomeParts";
 
-type Item = { title: string; icon: React.ComponentType<{ className?: string; strokeWidth?: number }>; href: string };
-
-const QUICK_ACTIONS: Item[] = [
-  { title: "Deposit",  icon: ArrowDownLeft, href: "/deposit" },
-  { title: "Transfer", icon: ArrowUpRight,  href: "/transfers/new" },
-  { title: "Withdraw", icon: ArrowUpRight,  href: "/withdraw" },
-];
+type Item = { title: string; icon: Icon; href: string };
 
 const SERVICES: Item[] = [
-  { title: "HiveSave", icon: PiggyBank,     href: "/savings" },
-  { title: "Pay bills", icon: Receipt,       href: "/bills" },
-  { title: "Gift",      icon: Gift,          href: "/gift" },
-  { title: "Flight",    icon: Plane,         href: "/flight" },
-  { title: "Tickets",   icon: Ticket,        href: "/tickets" },
-  { title: "Concierge", icon: MessageCircle, href: "/concierge" },
+  { title: "HiveSave", icon: PiggyBank, href: "/savings" },
+  { title: "Pay bills", icon: Receipt, href: "/bills" },
+  { title: "Withdraw", icon: ArrowLineUp, href: "/withdraw" },
+  { title: "Concierge", icon: CallBell, href: "/concierge" },
+  { title: "Gift", icon: Gift, href: "/gift" },
+  { title: "Flight", icon: AirplaneTilt, href: "/flight" },
+  { title: "Tickets", icon: Ticket, href: "/tickets" },
+  { title: "Invest", icon: ChartLineUp, href: "/invest" },
 ];
-
-// Anything can open this menu: the bottom bar's More tab, the dashboard's More button.
-export const OPEN_MORE_EVENT = "vorta:open-more";
-export function openMoreMenu() {
-  window.dispatchEvent(new Event(OPEN_MORE_EVENT));
-}
 
 const ACCOUNT: Item[] = [
-  { title: "Transactions",    icon: ArrowRightLeft, href: "/transactions" },
-  { title: "Withdraw history", icon: History,        href: "/withdraw/history" },
-  { title: "KYC & Limits",    icon: FileCheck,      href: "/kyc" },
-  { title: "Profile",         icon: UserCircle,     href: "/profile" },
-  { title: "Support",         icon: LifeBuoy,       href: "/support" },
+  { title: "Transactions", icon: ArrowsLeftRight, href: "/transactions" },
+  { title: "Withdraw history", icon: ClockCounterClockwise, href: "/withdraw/history" },
+  { title: "Verification & limits", icon: IdentificationCard, href: "/kyc" },
+  { title: "Profile & security", icon: UserCircle, href: "/profile" },
+  { title: "Support", icon: Lifebuoy, href: "/support" },
 ];
+
+import { OPEN_MORE_EVENT } from "@/lib/moreMenu";
+export { OPEN_MORE_EVENT, openMoreMenu } from "@/lib/moreMenu";
+
+const sheetSurface =
+  "bg-[linear-gradient(170deg,hsl(220_9%_12.5%),hsl(222_9%_9%))] ring-1 ring-inset ring-white/[0.06] shadow-[0_-24px_60px_-20px_rgb(0_0_0/0.9)]";
 
 export function FloatingActionMenu() {
   const [open, setOpen] = useState(false);
-  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const [confirmSignOut, setConfirmSignOut] = useState(false);
   const logoutMut = useLogout();
-
-  const handleLogout = () => {
-    logoutMut.mutate(undefined, {
-      onSuccess: () => {
-        clearToken();
-        window.location.href = "/login";
-      },
-    });
-  };
+  const { data: me } = useGetMe();
+  const close = () => { setOpen(false); setConfirmSignOut(false); };
+  // Phones get a bottom sheet you can swipe down; larger screens a centred panel.
+  const [desktop, setDesktop] = useState(false);
 
   useEffect(() => {
-    const onOpen = () => setOpen(true);
+    const onOpen = () => { setDesktop(window.matchMedia("(min-width: 768px)").matches); setOpen(true); };
     window.addEventListener(OPEN_MORE_EVENT, onOpen);
     return () => window.removeEventListener(OPEN_MORE_EVENT, onOpen);
   }, []);
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
     document.body.style.overflow = "hidden";
     document.addEventListener("keydown", onKey);
     return () => {
@@ -71,147 +63,123 @@ export function FloatingActionMenu() {
     };
   }, [open]);
 
+  // Swipe the sheet down to close it.
+  const onDragEnd = (_: unknown, info: PanInfo) => {
+    if (info.offset.y > 90 || info.velocity.y > 600) close();
+  };
+
+  const signOut = () => logoutMut.mutate(undefined, {
+    onSuccess: () => { clearToken(); window.location.href = "/login"; },
+    onError: () => { clearToken(); window.location.href = "/login"; },
+  });
+
   return (
-    <>
-      {/* Backdrop */}
-      <AnimatePresence>
-        {open && (
+    <AnimatePresence>
+      {open && (
+        <>
           <motion.button
+            key="backdrop"
             type="button"
             aria-label="Close menu"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.18 }}
-            onClick={() => setOpen(false)}
-            className="fixed inset-0 z-40 bg-background/70 backdrop-blur-md"
+            transition={{ duration: 0.2 }}
+            onClick={close}
+            className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm"
           />
-        )}
-      </AnimatePresence>
-
-      {/* Sheet: above the bottom bar on phones, centred on larger screens */}
-      <AnimatePresence>
-        {open && (
-          <div className="fixed z-50 left-0 right-0 bottom-[84px] px-4 max-h-[80vh] md:bottom-auto md:top-1/2 md:left-1/2 md:right-auto md:-translate-x-1/2 md:-translate-y-1/2 md:w-[460px] md:px-0">
+          <div key="sheet-wrap" className="fixed z-[70] inset-x-0 bottom-0 md:inset-0 md:flex md:items-center md:justify-center md:pointer-events-none">
           <motion.div
             role="dialog"
+            aria-modal="true"
             aria-label="More"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 20 }}
-            transition={{ duration: 0.22, ease: "easeOut" }}
+            initial={desktop ? { y: 24, opacity: 0, scale: 0.98 } : { y: "100%" }}
+            animate={{ y: 0, opacity: 1, scale: 1 }}
+            exit={desktop ? { y: 24, opacity: 0, scale: 0.98 } : { y: "100%" }}
+            transition={{ type: "spring", stiffness: 380, damping: 36 }}
+            drag={desktop ? false : "y"}
+            dragConstraints={{ top: 0, bottom: 0 }}
+            dragElastic={{ top: 0, bottom: 0.6 }}
+            onDragEnd={onDragEnd}
+            className={`max-h-[88vh] flex flex-col rounded-t-[30px] ${sheetSurface} md:pointer-events-auto md:w-[460px] md:max-h-[84vh] md:rounded-[30px]`}
           >
-            <div className="bg-popover border border-popover-border rounded-2xl shadow-xl p-3 overflow-y-auto max-h-[calc(80vh-1rem)]">
-              <MenuSection label="Quick actions" items={QUICK_ACTIONS} cols={3} onClose={() => setOpen(false)} startDelay={0.03} />
-              <MenuSection label="Services" items={SERVICES} cols={3} onClose={() => setOpen(false)} startDelay={0.09} />
-              <MenuSection label="Account" items={ACCOUNT} cols={3} onClose={() => setOpen(false)} startDelay={0.15} />
-
-              {/* Logout — styled distinctly, requires confirm */}
-              <div className="mt-3 pt-3 border-t border-border/40">
-                <button
-                  type="button"
-                  onClick={() => setShowLogoutConfirm(true)}
-                  className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-danger/5 hover:bg-danger/10 active:bg-danger/15 border border-danger/25 transition-colors text-danger"
-                >
-                  <LogOut className="w-4 h-4" strokeWidth={1.75} />
-                  <span className="text-[12px] font-medium">Sign out</span>
+            {/* Handle + header */}
+            <div className="shrink-0 px-5 pt-3 pb-2 cursor-grab active:cursor-grabbing">
+              <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-white/20 md:hidden" aria-hidden="true" />
+              <div className="flex items-center justify-between">
+                <h2 className="text-[19px] font-semibold tracking-[-0.02em]">More</h2>
+                <button type="button" onClick={close} aria-label="Close"
+                  className="w-10 h-10 rounded-full bg-white/[0.07] ring-1 ring-inset ring-white/[0.08] flex items-center justify-center text-foreground hover:bg-white/[0.12] active:scale-95 transition">
+                  <X size={18} weight="bold" />
                 </button>
+              </div>
+            </div>
+
+            <div className="overflow-y-auto overscroll-contain px-5 pb-[calc(env(safe-area-inset-bottom)+20px)]">
+              {/* Who's signed in */}
+              {me && (
+                <Link href="/profile" onClick={close}
+                  className="mt-1 flex items-center gap-3.5 rounded-[20px] bg-white/[0.03] ring-1 ring-inset ring-white/[0.05] px-4 py-3 hover:bg-white/[0.05]">
+                  <span className="w-11 h-11 rounded-full bg-primary/15 text-primary flex items-center justify-center text-[14px] font-semibold">
+                    {`${me.firstName?.[0] ?? ""}${me.lastName?.[0] ?? ""}`.toUpperCase() || "V"}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[15px] font-medium truncate">{me.firstName} {me.lastName}</span>
+                    <span className="block text-[12.5px] text-muted-foreground truncate">@{me.username}</span>
+                  </span>
+                  <CaretRight size={16} className="text-muted-foreground" />
+                </Link>
+              )}
+
+              {/* Services: round chips, like the dashboard */}
+              <div className="mt-6 mb-3 px-1 text-[11.5px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Services</div>
+              <div className="grid grid-cols-4 gap-y-5 gap-x-2">
+                {SERVICES.map((s, i) => (
+                  <motion.div key={s.title} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.04 + i * 0.025, duration: 0.2 }}>
+                    <Link href={s.href} onClick={close} className="flex flex-col items-center gap-2 active:scale-95 transition-transform">
+                      <IconChip icon={s.icon} tone="plain" size={50} />
+                      <span className="text-[12px] font-medium text-foreground/90 text-center leading-tight">{s.title}</span>
+                    </Link>
+                  </motion.div>
+                ))}
+              </div>
+
+              {/* Account: a quiet list */}
+              <div className="mt-7 mb-3 px-1 text-[11.5px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Account</div>
+              <div className="rounded-[22px] bg-white/[0.03] ring-1 ring-inset ring-white/[0.05] divide-y divide-white/[0.05] overflow-hidden">
+                {ACCOUNT.map((a) => (
+                  <Link key={a.title} href={a.href} onClick={close} className="flex items-center gap-3.5 px-4 py-3.5 hover:bg-white/[0.03] active:bg-white/[0.05]">
+                    <a.icon size={20} weight="duotone" className="text-primary shrink-0" />
+                    <span className="flex-1 text-[14.5px]">{a.title}</span>
+                    <CaretRight size={15} className="text-muted-foreground" />
+                  </Link>
+                ))}
+              </div>
+
+              {/* Sign out, with a confirm step in place */}
+              <div className="mt-5">
+                {confirmSignOut ? (
+                  <div className="rounded-[20px] bg-danger/[0.06] ring-1 ring-inset ring-danger/25 p-4 flex items-center gap-3">
+                    <span className="flex-1 text-[13.5px]">Sign out of VortaHive?</span>
+                    <button type="button" onClick={() => setConfirmSignOut(false)} disabled={logoutMut.isPending}
+                      className="rounded-full px-4 py-2 text-[13px] font-medium ring-1 ring-inset ring-white/[0.12]">Cancel</button>
+                    <button type="button" onClick={signOut} disabled={logoutMut.isPending}
+                      className="rounded-full px-4 py-2 text-[13px] font-semibold bg-danger text-danger-foreground inline-flex items-center gap-1.5">
+                      {logoutMut.isPending && <CircleNotch size={14} className="animate-spin" />} Sign out
+                    </button>
+                  </div>
+                ) : (
+                  <button type="button" onClick={() => setConfirmSignOut(true)}
+                    className="w-full flex items-center justify-center gap-2 rounded-[20px] py-3.5 text-[14px] font-medium text-danger hover:bg-danger/[0.06]">
+                    <SignOut size={18} /> Sign out
+                  </button>
+                )}
               </div>
             </div>
           </motion.div>
           </div>
-        )}
-      </AnimatePresence>
-
-      {/* Logout confirm dialog */}
-      <AnimatePresence>
-        {showLogoutConfirm && (
-          <>
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.15 }}
-              onClick={() => !logoutMut.isPending && setShowLogoutConfirm(false)}
-              className="fixed inset-0 z-[60] bg-background/80 backdrop-blur-md"
-            />
-            <motion.div
-              initial={{ opacity: 0, y: 20, scale: 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 20, scale: 0.96 }}
-              transition={{ duration: 0.2, ease: "easeOut" }}
-              className="fixed left-4 right-4 top-1/2 -translate-y-1/2 z-[70] md:left-1/2 md:right-auto md:-translate-x-1/2 md:w-[380px]"
-            >
-              <div className="bg-popover border border-popover-border rounded-2xl shadow-xl p-5 space-y-4">
-                <div>
-                  <div className="text-base font-semibold text-foreground mb-1">Sign out?</div>
-                  <div className="text-xs text-muted-foreground leading-relaxed">
-                    You'll need to sign in again to access your account.
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    onClick={() => setShowLogoutConfirm(false)}
-                    disabled={logoutMut.isPending}
-                    className="py-2.5 rounded-xl bg-muted/40 hover:bg-muted/60 border border-border/40 text-sm font-medium text-foreground transition-colors"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    onClick={handleLogout}
-                    disabled={logoutMut.isPending}
-                    className="py-2.5 rounded-xl bg-danger hover:bg-danger/90 text-sm font-medium text-danger-foreground transition-colors flex items-center justify-center gap-1.5"
-                  >
-                    {logoutMut.isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                    Sign out
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
-
-    </>
-  );
-}
-
-function MenuSection({ label, items, cols, onClose, startDelay, last }: {
-  label: string;
-  items: Item[];
-  cols: 3 | 4;
-  onClose: () => void;
-  startDelay: number;
-  last?: boolean;
-}) {
-  return (
-    <div className={cn(!last && "mb-3")}>
-      <div className="px-2 pt-1 pb-2">
-        <span className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground/80">
-          {label}
-        </span>
-      </div>
-      <div className={cn("grid gap-2", cols === 3 ? "grid-cols-3" : "grid-cols-4")}>
-        {items.map((item, i) => (
-          <motion.div
-            key={item.title}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: startDelay + i * 0.02, duration: 0.16 }}
-          >
-            <Link href={item.href} onClick={onClose}>
-              <button className="w-full flex flex-col items-center justify-center gap-1.5 py-2.5 px-1.5 rounded-xl bg-muted/40 hover:bg-muted/70 active:bg-muted border border-border/40 transition-colors">
-                <div className="w-8 h-8 rounded-full bg-foreground text-background flex items-center justify-center">
-                  <item.icon className="w-[15px] h-[15px]" strokeWidth={2} />
-                </div>
-                <span className="text-[10px] font-medium text-foreground leading-tight text-center">
-                  {item.title}
-                </span>
-              </button>
-            </Link>
-          </motion.div>
-        ))}
-      </div>
-    </div>
+        </>
+      )}
+    </AnimatePresence>
   );
 }
