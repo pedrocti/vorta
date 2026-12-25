@@ -192,6 +192,221 @@ export const CancelMerchantDepositResponse = zod.object({
 
 
 /**
+ * @summary Legacy balances still to move into USD, open items blocking it, and past runs
+ */
+export const AdminGetBalanceMigrationResponse = zod.object({
+  "usdAccounting": zod.boolean(),
+  "remaining": zod.array(zod.object({
+  "currency": zod.string(),
+  "wallets": zod.number(),
+  "balance": zod.string()
+})),
+  "blockers": zod.array(zod.object({
+  "kind": zod.enum(['PENDING_CREDIT', 'WITHDRAWAL', 'TRANSFER', 'CONCIERGE']),
+  "id": zod.string(),
+  "userId": zod.string(),
+  "email": zod.string(),
+  "currency": zod.string(),
+  "amount": zod.string(),
+  "label": zod.string()
+})),
+  "warnings": zod.array(zod.object({
+  "kind": zod.enum(['TRANSFER_QUOTE']),
+  "id": zod.string(),
+  "email": zod.string(),
+  "currency": zod.string(),
+  "amount": zod.string(),
+  "label": zod.string()
+})),
+  "history": zod.array(zod.object({
+  "id": zod.string(),
+  "executedAt": zod.coerce.date(),
+  "walletCount": zod.number(),
+  "usdTotal": zod.string(),
+  "rates": zod.object({
+  "USDT": zod.object({
+  "rate": zod.string().describe('USD per one unit of the currency, up to 10 decimals'),
+  "source": zod.string()
+}).optional(),
+  "EUR": zod.object({
+  "rate": zod.string().describe('USD per one unit of the currency, up to 10 decimals'),
+  "source": zod.string()
+}).optional(),
+  "GBP": zod.object({
+  "rate": zod.string().describe('USD per one unit of the currency, up to 10 decimals'),
+  "source": zod.string()
+}).optional()
+}),
+  "scopeUserIds": zod.array(zod.string()).nullish(),
+  "note": zod.string().nullish(),
+  "executedByEmail": zod.string()
+}))
+})
+
+
+/**
+ * @summary Read-only plan of the balance migration at the given rates
+ */
+export const AdminPreviewBalanceMigrationBody = zod.object({
+  "rates": zod.object({
+  "USDT": zod.object({
+  "rate": zod.string().describe('USD per one unit of the currency, up to 10 decimals'),
+  "source": zod.string()
+}).optional(),
+  "EUR": zod.object({
+  "rate": zod.string().describe('USD per one unit of the currency, up to 10 decimals'),
+  "source": zod.string()
+}).optional(),
+  "GBP": zod.object({
+  "rate": zod.string().describe('USD per one unit of the currency, up to 10 decimals'),
+  "source": zod.string()
+}).optional()
+}),
+  "userIds": zod.array(zod.string()).optional().describe('Limit the run to these users (omit for everyone)')
+})
+
+export const AdminPreviewBalanceMigrationResponse = zod.object({
+  "scope": zod.array(zod.string()).nullish(),
+  "rows": zod.array(zod.object({
+  "userId": zod.string(),
+  "email": zod.string(),
+  "name": zod.string(),
+  "sourceWalletId": zod.string(),
+  "currency": zod.string(),
+  "balance": zod.string(),
+  "rate": zod.string(),
+  "rateSource": zod.string(),
+  "usdCredit": zod.string(),
+  "usdBalanceBefore": zod.string(),
+  "usdBalanceAfter": zod.string()
+})),
+  "dust": zod.array(zod.object({
+  "userId": zod.string(),
+  "email": zod.string(),
+  "sourceWalletId": zod.string(),
+  "currency": zod.string(),
+  "balance": zod.string()
+})),
+  "missingRates": zod.array(zod.string()),
+  "blockers": zod.array(zod.object({
+  "kind": zod.enum(['PENDING_CREDIT', 'WITHDRAWAL', 'TRANSFER', 'CONCIERGE']),
+  "id": zod.string(),
+  "userId": zod.string(),
+  "email": zod.string(),
+  "currency": zod.string(),
+  "amount": zod.string(),
+  "label": zod.string()
+})),
+  "warnings": zod.array(zod.object({
+  "kind": zod.enum(['TRANSFER_QUOTE']),
+  "id": zod.string(),
+  "email": zod.string(),
+  "currency": zod.string(),
+  "amount": zod.string(),
+  "label": zod.string()
+})),
+  "totals": zod.array(zod.object({
+  "currency": zod.string(),
+  "wallets": zod.number(),
+  "balance": zod.string(),
+  "usd": zod.string()
+})),
+  "usdTotal": zod.string(),
+  "fingerprint": zod.string()
+})
+
+
+/**
+ * @summary Run the previewed balance migration (super admin only)
+ */
+export const AdminExecuteBalanceMigrationBody = zod.object({
+  "rates": zod.object({
+  "USDT": zod.object({
+  "rate": zod.string().describe('USD per one unit of the currency, up to 10 decimals'),
+  "source": zod.string()
+}).optional(),
+  "EUR": zod.object({
+  "rate": zod.string().describe('USD per one unit of the currency, up to 10 decimals'),
+  "source": zod.string()
+}).optional(),
+  "GBP": zod.object({
+  "rate": zod.string().describe('USD per one unit of the currency, up to 10 decimals'),
+  "source": zod.string()
+}).optional()
+}),
+  "userIds": zod.array(zod.string()).optional(),
+  "fingerprint": zod.string(),
+  "confirm": zod.string().describe('Must be MIGRATE'),
+  "backupConfirmed": zod.boolean(),
+  "note": zod.string().optional()
+})
+
+export const AdminExecuteBalanceMigrationResponse = zod.object({
+  "migrationId": zod.string(),
+  "walletCount": zod.number(),
+  "usdTotal": zod.string(),
+  "totals": zod.array(zod.object({
+  "currency": zod.string(),
+  "wallets": zod.number(),
+  "balance": zod.string(),
+  "usd": zod.string()
+})),
+  "dust": zod.array(zod.object({
+  "userId": zod.string(),
+  "email": zod.string(),
+  "sourceWalletId": zod.string(),
+  "currency": zod.string(),
+  "balance": zod.string()
+}))
+})
+
+
+/**
+ * @summary One past balance migration run with every wallet it moved
+ */
+export const AdminGetBalanceMigrationRunParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AdminGetBalanceMigrationRunResponse = zod.object({
+  "id": zod.string(),
+  "rates": zod.object({
+  "USDT": zod.object({
+  "rate": zod.string().describe('USD per one unit of the currency, up to 10 decimals'),
+  "source": zod.string()
+}).optional(),
+  "EUR": zod.object({
+  "rate": zod.string().describe('USD per one unit of the currency, up to 10 decimals'),
+  "source": zod.string()
+}).optional(),
+  "GBP": zod.object({
+  "rate": zod.string().describe('USD per one unit of the currency, up to 10 decimals'),
+  "source": zod.string()
+}).optional()
+}),
+  "scopeUserIds": zod.array(zod.string()).nullish(),
+  "fingerprint": zod.string(),
+  "walletCount": zod.number(),
+  "usdTotal": zod.string(),
+  "executedBy": zod.string(),
+  "executedAt": zod.coerce.date(),
+  "note": zod.string().nullish(),
+  "items": zod.array(zod.object({
+  "id": zod.string(),
+  "userId": zod.string(),
+  "email": zod.string(),
+  "currency": zod.string(),
+  "originalBalance": zod.string(),
+  "usdRate": zod.string(),
+  "rateSource": zod.string(),
+  "usdCredit": zod.string(),
+  "debitTransactionId": zod.string(),
+  "creditTransactionId": zod.string()
+}))
+})
+
+
+/**
  * @summary Merchant deposit requests (default open ones)
  */
 export const AdminListMerchantDepositsQueryParams = zod.object({

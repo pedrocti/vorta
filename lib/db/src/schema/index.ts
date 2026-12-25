@@ -17,3 +17,4 @@ export * from "./cards";
 export * from "./feeSchedule";
 export * from "./depositConversions";
 export * from "./merchantDeposits";
+export * from "./balanceMigrations";

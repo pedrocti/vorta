@@ -16,6 +16,7 @@ import dashboardRouter from "./dashboard";
 import adminRouter from "./admin";
 import merchantDepositsRouter from "./merchantDeposits";
 import adminMerchantDepositsRouter from "./adminMerchantDeposits";
+import adminBalanceMigrationRouter from "./adminBalanceMigration";
 
 const router: IRouter = Router();
 
@@ -35,6 +36,7 @@ router.use("/assistant", assistantRouter);
 router.use("/dashboard", dashboardRouter);
 router.use("/merchant-deposits", merchantDepositsRouter);
 router.use("/admin/merchant-deposits", adminMerchantDepositsRouter);
+router.use("/admin/balance-migration", adminBalanceMigrationRouter);
 router.use("/admin", adminRouter);
 
 export default router;
