@@ -32,7 +32,7 @@ const one = async (text, params) => (await sql(text, params))[0];
 
 before(async () => {
   server = spawn("node", [fileURLToPath(new URL("../dist/index.mjs", import.meta.url))], {
-    env: { PATH: process.env.PATH, DATABASE_URL, JWT_SECRET: SECRET, PORT: String(PORT), LOG_LEVEL: "silent", USD_ACCOUNTING: "on" },
+    env: { PATH: process.env.PATH, DATABASE_URL, JWT_SECRET: SECRET, PORT: String(PORT), LOG_LEVEL: "silent", SAVINGS_SCHEDULER: "off", USD_ACCOUNTING: "on" },
     stdio: ["ignore", "ignore", "inherit"],
   });
   for (let i = 0; i < 100; i++) {

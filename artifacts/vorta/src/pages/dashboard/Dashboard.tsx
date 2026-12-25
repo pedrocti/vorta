@@ -1,17 +1,18 @@
 import { useMemo } from "react";
 import { Link } from "wouter";
-import { ArrowRight, ShieldCheck } from "lucide-react";
+import { ArrowRight, ShieldCheck } from "@phosphor-icons/react";
 import {
   useGetDashboardSummary,
   useGetMe,
   useListMyCards,
   useListMyTransfers,
+  useGetSavings,
   getListMyCardsQueryKey,
 } from "@workspace/api-client-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-  BalanceCard, QuickActions, HOME_ACTIONS, SectionHeader, AccountsList, PromoCard,
-  TxList, SpendInsight, useHiddenBalance,
+  BalanceCard, ActionRow, HOME_ACTIONS, SERVICE_ACTIONS, SectionHeader, AccountsList, PromoCard,
+  TxList, SpendInsight, useHiddenBalance, type PromoKind,
 } from "@/components/home/HomeParts";
 
 const ACTIVE_CARD_STATUSES = ["PENDING", "APPROVED", "SHIPPED", "ACTIVE", "SUSPENDED"];
@@ -26,6 +27,7 @@ export default function Dashboard() {
   const { data: user } = useGetMe();
   const { data: cards } = useListMyCards({ query: { queryKey: getListMyCardsQueryKey(), refetchInterval: 60000 } });
   const { data: transfers } = useListMyTransfers();
+  const { data: savings } = useGetSavings();
   const [hidden, toggleHidden] = useHiddenBalance();
 
   // The one thing this user should do next, if anything.
@@ -41,57 +43,70 @@ export default function Dashboard() {
   const overview = summary.overview;
   const hasCard = !!cards?.some((c) => ACTIVE_CARD_STATUSES.includes(c.status));
 
+  // One promotion, always a real product on its real terms.
+  const bestApr = savings ? Math.max(Number(savings.settings.flexibleApr), Number(savings.settings.lockedApr)) : 0;
+  const promo: PromoKind = savings?.settings.enabled && bestApr > 0 && overview.savings.activePlans === 0
+    ? { kind: "savings", apr: String(bestApr) }
+    : hasCard ? { kind: "concierge" } : { kind: "card" };
+
   return (
-    <div className="page-enter grid gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)] lg:gap-8">
-      <div className="space-y-6 min-w-0">
-        <header className="space-y-1 px-1">
-          <h1 className="text-[24px] sm:text-[26px] font-bold tracking-[-0.025em] text-foreground">
-            {greeting()}{user?.firstName ? `, ${user.firstName}` : ""} <span aria-hidden="true">👋</span>
-          </h1>
-          <p className="text-[15px] text-muted-foreground">Here's your account overview.</p>
-        </header>
+    <div className="page-enter mx-auto w-full max-w-[1160px]">
+      <header className="px-1 mb-6 lg:mb-8">
+        <h1 className="text-[24px] sm:text-[28px] font-bold tracking-[-0.03em] text-foreground">
+          {greeting()}{user?.firstName ? `, ${user.firstName}` : ""} <span aria-hidden="true">👋</span>
+        </h1>
+        <p className="text-[15px] text-muted-foreground mt-1">Here's your account overview.</p>
+      </header>
 
-        {nextAction && (
-          <Link href={nextAction.href}
-            className="flex items-center gap-3 rounded-2xl border border-primary/25 bg-primary/[0.07] px-4 py-3 text-[13.5px] text-foreground hover:bg-primary/[0.11] transition-colors">
-            <ShieldCheck className="w-4 h-4 text-primary shrink-0" />
-            <span className="flex-1">{nextAction.label}</span>
-            <ArrowRight className="w-4 h-4 text-primary shrink-0" />
-          </Link>
-        )}
+      <div className="grid gap-y-9 lg:grid-cols-[minmax(0,1fr)_380px] xl:grid-cols-[minmax(0,1fr)_420px] lg:gap-x-10 xl:gap-x-12">
+        <div className="flex flex-col gap-9 min-w-0">
+          {nextAction && (
+            <Link href={nextAction.href}
+              className="-mb-3 flex items-center gap-3 rounded-2xl bg-primary/[0.08] ring-1 ring-inset ring-primary/20 px-4 py-3.5 text-[13.5px] text-foreground hover:bg-primary/[0.12] transition-colors">
+              <ShieldCheck size={18} weight="duotone" className="text-primary shrink-0" />
+              <span className="flex-1">{nextAction.label}</span>
+              <ArrowRight size={16} weight="bold" className="text-primary shrink-0" />
+            </Link>
+          )}
 
-        <BalanceCard overview={overview} hidden={hidden} onToggle={toggleHidden} />
-        <QuickActions actions={HOME_ACTIONS} />
+          <BalanceCard overview={overview} hidden={hidden} onToggle={toggleHidden} />
+          <ActionRow actions={HOME_ACTIONS} framed />
 
-        <div className="space-y-3.5">
-          <SectionHeader title="My Accounts" href="/accounts" />
-          <AccountsList overview={overview} hidden={hidden} username={user?.username} />
+          <section>
+            <SectionHeader title="My Accounts" href="/accounts" />
+            <AccountsList overview={overview} hidden={hidden} username={user?.username} />
+          </section>
+
+          <PromoCard promo={promo} />
+
+          <section>
+            <SectionHeader title="Services" />
+            <ActionRow actions={SERVICE_ACTIONS} highlightFirst={false} size={52} framed />
+          </section>
         </div>
 
-        <PromoCard hasCard={hasCard} />
+        {/* On large screens the account activity sits beside the overview. */}
+        <aside className="hidden lg:flex flex-col gap-9 min-w-0">
+          <section>
+            <SectionHeader title="Recent Transactions" href="/transactions" />
+            <TxList transactions={summary.recentTransactions.slice(0, 6)} hidden={hidden} />
+          </section>
+          <SpendInsight overview={overview} hidden={hidden} />
+        </aside>
       </div>
-
-      {/* On large screens the account activity sits beside the overview. */}
-      <aside className="hidden lg:block space-y-6 min-w-0 lg:pt-[76px]">
-        <div className="space-y-3.5">
-          <SectionHeader title="Recent Transactions" href="/transactions" />
-          <TxList transactions={summary.recentTransactions.slice(0, 5)} hidden={hidden} />
-        </div>
-        <SpendInsight overview={overview} hidden={hidden} />
-      </aside>
     </div>
   );
 }
 
 function DashboardSkeleton() {
   return (
-    <div className="page-enter space-y-6 max-w-2xl">
+    <div className="page-enter space-y-8 max-w-2xl">
       <div className="space-y-2 px-1">
         <Skeleton className="h-7 w-56" />
         <Skeleton className="h-4 w-44" />
       </div>
-      <Skeleton className="h-[214px] w-full rounded-[24px]" />
-      <div className="grid grid-cols-4 gap-3">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[88px] rounded-[20px]" />)}</div>
+      <Skeleton className="h-[232px] w-full rounded-[26px]" />
+      <div className="grid grid-cols-4 gap-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-14 w-14 mx-auto rounded-full" />)}</div>
       <Skeleton className="h-6 w-40" />
       <Skeleton className="h-[140px] w-full rounded-[24px]" />
     </div>

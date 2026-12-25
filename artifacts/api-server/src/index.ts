@@ -1,6 +1,7 @@
 import app from "./app";
 import { logger } from "./lib/logger";
 import { bootstrapAdmin } from "./lib/bootstrap-admin";
+import { startSavingsScheduler } from "./lib/savings";
 
 const rawPort = process.env["PORT"];
 
@@ -26,3 +27,4 @@ app.listen(port, (err) => {
 });
 
 bootstrapAdmin().catch((err) => logger.error({ err }, "Admin bootstrap failed"));
+startSavingsScheduler();

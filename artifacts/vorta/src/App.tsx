@@ -15,6 +15,10 @@ import Verify2FA from "@/pages/auth/Verify2FA";
 import Dashboard from "@/pages/dashboard/Dashboard";
 import Accounts from "@/pages/dashboard/Accounts";
 import Bills from "@/pages/dashboard/Bills";
+import Savings from "@/pages/dashboard/Savings";
+import NewSavingsPlan from "@/pages/dashboard/NewSavingsPlan";
+import SavingsPlanDetail from "@/pages/dashboard/SavingsPlanDetail";
+import AdminSavings from "@/pages/admin/Savings";
 import Transactions from "@/pages/dashboard/Transactions";
 import Profile from "@/pages/dashboard/Profile";
 import Kyc from "@/pages/dashboard/Kyc";
@@ -87,6 +91,15 @@ function Router() {
       </Route>
       <Route path="/accounts">
         <DashboardLayout><Accounts /></DashboardLayout>
+      </Route>
+      <Route path="/savings">
+        <DashboardLayout><Savings /></DashboardLayout>
+      </Route>
+      <Route path="/savings/new">
+        <DashboardLayout><NewSavingsPlan /></DashboardLayout>
+      </Route>
+      <Route path="/savings/:id">
+        <DashboardLayout><SavingsPlanDetail /></DashboardLayout>
       </Route>
       <Route path="/bills">
         <DashboardLayout><Bills /></DashboardLayout>
@@ -210,6 +223,9 @@ function Router() {
       </Route>
       <Route path="/admin/merchant-deposits">
         <RequireAdmin><AdminLayout><AdminMerchantDeposits /></AdminLayout></RequireAdmin>
+      </Route>
+      <Route path="/admin/savings">
+        <RequireAdmin><AdminLayout><AdminSavings /></AdminLayout></RequireAdmin>
       </Route>
       <Route path="/admin/usd-migration">
         <RequireAdmin><AdminLayout><AdminUsdMigration /></AdminLayout></RequireAdmin>

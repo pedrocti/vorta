@@ -192,6 +192,393 @@ export const CancelMerchantDepositResponse = zod.object({
 
 
 /**
+ * @summary HiveSave settings, the user's plans and totals
+ */
+export const GetSavingsResponse = zod.object({
+  "settings": zod.object({
+  "enabled": zod.boolean(),
+  "flexibleApr": zod.string(),
+  "lockedApr": zod.string(),
+  "earlyBreakPenaltyPct": zod.string(),
+  "minLockDays": zod.number(),
+  "maxLockDays": zod.number()
+}),
+  "usdAccounting": zod.boolean(),
+  "plans": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "kind": zod.enum(['FLEX', 'LOCK']),
+  "status": zod.enum(['ACTIVE', 'MATURED', 'BROKEN', 'CLOSED']),
+  "balance": zod.string(),
+  "interestEarned": zod.string(),
+  "targetAmount": zod.string().nullish(),
+  "apr": zod.string(),
+  "penaltyPct": zod.string().nullish(),
+  "maturesAt": zod.coerce.date().nullish(),
+  "breakQuote": zod.object({
+  "penalty": zod.string(),
+  "payout": zod.string()
+}).nullish(),
+  "autosave": zod.object({
+  "active": zod.boolean(),
+  "amount": zod.string().nullish(),
+  "frequency": zod.union([zod.literal('DAILY'),zod.literal('WEEKLY'),zod.literal('MONTHLY'),zod.literal(null)]).nullish(),
+  "nextAt": zod.coerce.date().nullish(),
+  "endsAt": zod.coerce.date().nullish()
+}),
+  "endedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date()
+})),
+  "totals": zod.object({
+  "balance": zod.string(),
+  "interestEarned": zod.string(),
+  "activePlans": zod.number()
+})
+})
+
+
+/**
+ * @summary Create a savings plan
+ */
+export const CreateSavingsPlanBody = zod.object({
+  "name": zod.string(),
+  "kind": zod.enum(['FLEX', 'LOCK']),
+  "targetAmount": zod.string().nullish(),
+  "lockDays": zod.number().nullish(),
+  "initialDeposit": zod.string().nullish(),
+  "autosave": zod.object({
+  "amount": zod.string(),
+  "frequency": zod.enum(['DAILY', 'WEEKLY', 'MONTHLY']),
+  "endsAt": zod.coerce.date().nullish()
+}).nullish()
+})
+
+export const CreateSavingsPlanResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "kind": zod.enum(['FLEX', 'LOCK']),
+  "status": zod.enum(['ACTIVE', 'MATURED', 'BROKEN', 'CLOSED']),
+  "balance": zod.string(),
+  "interestEarned": zod.string(),
+  "targetAmount": zod.string().nullish(),
+  "apr": zod.string(),
+  "penaltyPct": zod.string().nullish(),
+  "maturesAt": zod.coerce.date().nullish(),
+  "breakQuote": zod.object({
+  "penalty": zod.string(),
+  "payout": zod.string()
+}).nullish(),
+  "autosave": zod.object({
+  "active": zod.boolean(),
+  "amount": zod.string().nullish(),
+  "frequency": zod.union([zod.literal('DAILY'),zod.literal('WEEKLY'),zod.literal('MONTHLY'),zod.literal(null)]).nullish(),
+  "nextAt": zod.coerce.date().nullish(),
+  "endsAt": zod.coerce.date().nullish()
+}),
+  "endedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary One savings plan with its history
+ */
+export const GetSavingsPlanParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const GetSavingsPlanResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "kind": zod.enum(['FLEX', 'LOCK']),
+  "status": zod.enum(['ACTIVE', 'MATURED', 'BROKEN', 'CLOSED']),
+  "balance": zod.string(),
+  "interestEarned": zod.string(),
+  "targetAmount": zod.string().nullish(),
+  "apr": zod.string(),
+  "penaltyPct": zod.string().nullish(),
+  "maturesAt": zod.coerce.date().nullish(),
+  "breakQuote": zod.object({
+  "penalty": zod.string(),
+  "payout": zod.string()
+}).nullish(),
+  "autosave": zod.object({
+  "active": zod.boolean(),
+  "amount": zod.string().nullish(),
+  "frequency": zod.union([zod.literal('DAILY'),zod.literal('WEEKLY'),zod.literal('MONTHLY'),zod.literal(null)]).nullish(),
+  "nextAt": zod.coerce.date().nullish(),
+  "endsAt": zod.coerce.date().nullish()
+}),
+  "endedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date()
+}).and(zod.object({
+  "entries": zod.array(zod.object({
+  "id": zod.string(),
+  "type": zod.enum(['DEPOSIT', 'AUTO_DEPOSIT', 'AUTO_SKIPPED', 'INTEREST', 'WITHDRAWAL', 'PENALTY']),
+  "amount": zod.string(),
+  "balanceAfter": zod.string(),
+  "note": zod.string().nullish(),
+  "createdAt": zod.coerce.date()
+}))
+}))
+
+
+/**
+ * @summary Move money from the main balance into a plan
+ */
+export const DepositToSavingsPlanParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const DepositToSavingsPlanBody = zod.object({
+  "amount": zod.string()
+})
+
+export const DepositToSavingsPlanResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "kind": zod.enum(['FLEX', 'LOCK']),
+  "status": zod.enum(['ACTIVE', 'MATURED', 'BROKEN', 'CLOSED']),
+  "balance": zod.string(),
+  "interestEarned": zod.string(),
+  "targetAmount": zod.string().nullish(),
+  "apr": zod.string(),
+  "penaltyPct": zod.string().nullish(),
+  "maturesAt": zod.coerce.date().nullish(),
+  "breakQuote": zod.object({
+  "penalty": zod.string(),
+  "payout": zod.string()
+}).nullish(),
+  "autosave": zod.object({
+  "active": zod.boolean(),
+  "amount": zod.string().nullish(),
+  "frequency": zod.union([zod.literal('DAILY'),zod.literal('WEEKLY'),zod.literal('MONTHLY'),zod.literal(null)]).nullish(),
+  "nextAt": zod.coerce.date().nullish(),
+  "endsAt": zod.coerce.date().nullish()
+}),
+  "endedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Move money from a Flex plan to the main balance
+ */
+export const WithdrawFromSavingsPlanParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const WithdrawFromSavingsPlanBody = zod.object({
+  "amount": zod.string()
+})
+
+export const WithdrawFromSavingsPlanResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "kind": zod.enum(['FLEX', 'LOCK']),
+  "status": zod.enum(['ACTIVE', 'MATURED', 'BROKEN', 'CLOSED']),
+  "balance": zod.string(),
+  "interestEarned": zod.string(),
+  "targetAmount": zod.string().nullish(),
+  "apr": zod.string(),
+  "penaltyPct": zod.string().nullish(),
+  "maturesAt": zod.coerce.date().nullish(),
+  "breakQuote": zod.object({
+  "penalty": zod.string(),
+  "payout": zod.string()
+}).nullish(),
+  "autosave": zod.object({
+  "active": zod.boolean(),
+  "amount": zod.string().nullish(),
+  "frequency": zod.union([zod.literal('DAILY'),zod.literal('WEEKLY'),zod.literal('MONTHLY'),zod.literal(null)]).nullish(),
+  "nextAt": zod.coerce.date().nullish(),
+  "endsAt": zod.coerce.date().nullish()
+}),
+  "endedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary End a Lock early; the penalty is kept
+ */
+export const BreakSavingsLockParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const BreakSavingsLockBody = zod.object({
+  "expectedPenalty": zod.string().optional()
+})
+
+export const BreakSavingsLockResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "kind": zod.enum(['FLEX', 'LOCK']),
+  "status": zod.enum(['ACTIVE', 'MATURED', 'BROKEN', 'CLOSED']),
+  "balance": zod.string(),
+  "interestEarned": zod.string(),
+  "targetAmount": zod.string().nullish(),
+  "apr": zod.string(),
+  "penaltyPct": zod.string().nullish(),
+  "maturesAt": zod.coerce.date().nullish(),
+  "breakQuote": zod.object({
+  "penalty": zod.string(),
+  "payout": zod.string()
+}).nullish(),
+  "autosave": zod.object({
+  "active": zod.boolean(),
+  "amount": zod.string().nullish(),
+  "frequency": zod.union([zod.literal('DAILY'),zod.literal('WEEKLY'),zod.literal('MONTHLY'),zod.literal(null)]).nullish(),
+  "nextAt": zod.coerce.date().nullish(),
+  "endsAt": zod.coerce.date().nullish()
+}),
+  "endedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Close a Flex plan, returning its balance
+ */
+export const CloseSavingsPlanParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const CloseSavingsPlanResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "kind": zod.enum(['FLEX', 'LOCK']),
+  "status": zod.enum(['ACTIVE', 'MATURED', 'BROKEN', 'CLOSED']),
+  "balance": zod.string(),
+  "interestEarned": zod.string(),
+  "targetAmount": zod.string().nullish(),
+  "apr": zod.string(),
+  "penaltyPct": zod.string().nullish(),
+  "maturesAt": zod.coerce.date().nullish(),
+  "breakQuote": zod.object({
+  "penalty": zod.string(),
+  "payout": zod.string()
+}).nullish(),
+  "autosave": zod.object({
+  "active": zod.boolean(),
+  "amount": zod.string().nullish(),
+  "frequency": zod.union([zod.literal('DAILY'),zod.literal('WEEKLY'),zod.literal('MONTHLY'),zod.literal(null)]).nullish(),
+  "nextAt": zod.coerce.date().nullish(),
+  "endsAt": zod.coerce.date().nullish()
+}),
+  "endedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Set or stop automatic saving
+ */
+export const UpdateSavingsAutosaveParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const UpdateSavingsAutosaveBody = zod.object({
+  "active": zod.boolean().optional(),
+  "amount": zod.string().optional(),
+  "frequency": zod.enum(['DAILY', 'WEEKLY', 'MONTHLY']).optional(),
+  "endsAt": zod.coerce.date().nullish()
+})
+
+export const UpdateSavingsAutosaveResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "kind": zod.enum(['FLEX', 'LOCK']),
+  "status": zod.enum(['ACTIVE', 'MATURED', 'BROKEN', 'CLOSED']),
+  "balance": zod.string(),
+  "interestEarned": zod.string(),
+  "targetAmount": zod.string().nullish(),
+  "apr": zod.string(),
+  "penaltyPct": zod.string().nullish(),
+  "maturesAt": zod.coerce.date().nullish(),
+  "breakQuote": zod.object({
+  "penalty": zod.string(),
+  "payout": zod.string()
+}).nullish(),
+  "autosave": zod.object({
+  "active": zod.boolean(),
+  "amount": zod.string().nullish(),
+  "frequency": zod.union([zod.literal('DAILY'),zod.literal('WEEKLY'),zod.literal('MONTHLY'),zod.literal(null)]).nullish(),
+  "nextAt": zod.coerce.date().nullish(),
+  "endsAt": zod.coerce.date().nullish()
+}),
+  "endedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary HiveSave settings, totals and recent plans
+ */
+export const AdminGetSavingsResponse = zod.object({
+  "usdAccounting": zod.boolean(),
+  "settings": zod.object({
+  "enabled": zod.boolean(),
+  "flexibleApr": zod.string(),
+  "lockedApr": zod.string(),
+  "earlyBreakPenaltyPct": zod.string(),
+  "minLockDays": zod.number(),
+  "maxLockDays": zod.number()
+}).and(zod.object({
+  "updatedAt": zod.coerce.date()
+})),
+  "stats": zod.object({
+  "activePlans": zod.number(),
+  "activeLocks": zod.number(),
+  "savers": zod.number(),
+  "totalBalance": zod.string(),
+  "interestPaid": zod.string(),
+  "penaltiesKept": zod.string(),
+  "autosaving": zod.number()
+}),
+  "plans": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "kind": zod.string(),
+  "status": zod.string(),
+  "balance": zod.string(),
+  "interestEarned": zod.string(),
+  "maturesAt": zod.coerce.date().nullish(),
+  "autosaveActive": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "email": zod.string()
+}))
+})
+
+
+/**
+ * @summary Update HiveSave rates, penalty and limits
+ */
+export const AdminUpdateSavingsSettingsBody = zod.object({
+  "enabled": zod.boolean(),
+  "flexibleApr": zod.string(),
+  "lockedApr": zod.string(),
+  "earlyBreakPenaltyPct": zod.string(),
+  "minLockDays": zod.number(),
+  "maxLockDays": zod.number()
+})
+
+export const AdminUpdateSavingsSettingsResponse = zod.object({
+  "ok": zod.boolean()
+})
+
+
+/**
+ * @summary Run interest, maturity and auto-save now (super admin)
+ */
+export const AdminRunSavingsJobsResponse = zod.object({
+  "matured": zod.number(),
+  "accrued": zod.number(),
+  "autosaved": zod.number()
+})
+
+
+/**
  * @summary Legacy balances still to move into USD, open items blocking it, and past runs
  */
 export const AdminGetBalanceMigrationResponse = zod.object({
@@ -950,6 +1337,11 @@ export const GetTransactionResponse = zod.object({
  */
 export const GetDashboardSummaryResponse = zod.object({
   "overview": zod.object({
+  "savings": zod.object({
+  "balance": zod.string(),
+  "activePlans": zod.number(),
+  "interestEarned": zod.string()
+}),
   "usdAccounting": zod.boolean(),
   "currency": zod.string().describe('The primary account\'s currency; USD once USD accounting is on, USDT until then'),
   "balance": zod.string(),

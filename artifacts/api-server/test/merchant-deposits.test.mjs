@@ -31,7 +31,7 @@ const one = async (text, params) => (await sql(text, params))[0];
 before(async () => {
   // USD accounting stays off: merchant deposits credit USD either way.
   server = spawn("node", [fileURLToPath(new URL("../dist/index.mjs", import.meta.url))], {
-    env: { PATH: process.env.PATH, DATABASE_URL, JWT_SECRET: SECRET, PORT: String(PORT), LOG_LEVEL: "silent" },
+    env: { PATH: process.env.PATH, DATABASE_URL, JWT_SECRET: SECRET, PORT: String(PORT), LOG_LEVEL: "silent", SAVINGS_SCHEDULER: "off" },
     stdio: ["ignore", "ignore", "inherit"],
   });
   for (let i = 0; i < 100; i++) {

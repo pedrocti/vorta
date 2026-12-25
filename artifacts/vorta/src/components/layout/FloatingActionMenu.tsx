@@ -2,10 +2,9 @@ import { useState, useEffect } from "react";
 import { Link } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Gift, Plane, Ticket, TrendingUp, Receipt, MessageCircle,
+  Gift, Plane, Ticket, Receipt, MessageCircle,
   ArrowDownLeft, ArrowUpRight, ArrowRightLeft,
-  UserCircle, FileCheck, History, LogOut, Loader2,
-} from "lucide-react";
+  UserCircle, FileCheck, History, LogOut, Loader2, PiggyBank } from "lucide-react";
 import { useLogout } from "@workspace/api-client-react";
 import { clearToken } from "@/lib/auth";
 import { cn } from "@/lib/utils";
@@ -19,12 +18,12 @@ const QUICK_ACTIONS: Item[] = [
 ];
 
 const SERVICES: Item[] = [
+  { title: "HiveSave", icon: PiggyBank,     href: "/savings" },
   { title: "Pay bills", icon: Receipt,       href: "/bills" },
   { title: "Gift",      icon: Gift,          href: "/gift" },
   { title: "Flight",    icon: Plane,         href: "/flight" },
   { title: "Tickets",   icon: Ticket,        href: "/tickets" },
   { title: "Concierge", icon: MessageCircle, href: "/concierge" },
-  { title: "Invest",    icon: TrendingUp,    href: "/invest" },
 ];
 
 // Anything can open this menu: the bottom bar's More tab, the dashboard's More button.

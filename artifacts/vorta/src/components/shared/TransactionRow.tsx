@@ -1,5 +1,5 @@
 import { format } from "date-fns";
-import { ArrowDownLeft, ArrowUpRight, RefreshCw, Send, Gift, Plane, Ticket, Receipt, RotateCcw } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, RefreshCw, Send, Gift, Plane, Ticket, Receipt, RotateCcw, PiggyBank } from "lucide-react";
 import { MoneyDisplay } from "./MoneyDisplay";
 import { StatusBadge } from "./StatusBadge";
 import { Transaction } from "@workspace/api-client-react";
@@ -23,6 +23,8 @@ const typeConfig: Record<string, { icon: any; color: string; label: string }> = 
   REFUND: { icon: RotateCcw, color: "text-success bg-success/10", label: "Refund" },
   BILL_PAYMENT: { icon: Receipt, color: "text-foreground bg-secondary", label: "Bill payment" },
   CONVERSION: { icon: RefreshCw, color: "text-primary bg-primary/10", label: "Conversion" },
+  SAVINGS_DEPOSIT: { icon: PiggyBank, color: "text-primary bg-primary/10", label: "To savings" },
+  SAVINGS_WITHDRAWAL: { icon: PiggyBank, color: "text-success bg-success/10", label: "From savings" },
 };
 
 export function TransactionRow({ transaction }: TransactionRowProps) {
@@ -30,7 +32,7 @@ export function TransactionRow({ transaction }: TransactionRowProps) {
   const Icon = config.icon;
   const isPositive = transaction.type === "CONVERSION"
     ? parseFloat(transaction.balanceAfter) > parseFloat(transaction.balanceBefore)
-    : ["DEPOSIT", "TRANSFER_IN", "ROI_CREDIT", "GIFT_RECEIVED", "REFUND"].includes(transaction.type);
+    : ["DEPOSIT", "TRANSFER_IN", "ROI_CREDIT", "GIFT_RECEIVED", "REFUND", "SAVINGS_WITHDRAWAL"].includes(transaction.type);
 
   return (
     <div className="flex items-center justify-between py-4 border-b border-border/50 last:border-0 hover:bg-secondary/20 px-2 -mx-2 rounded-lg transition-colors cursor-pointer group">

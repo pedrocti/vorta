@@ -229,6 +229,219 @@ export interface BalanceMigrationRun {
   items: BalanceMigrationRunItem[];
 }
 
+export interface SavingsPublicSettings {
+  enabled: boolean;
+  flexibleApr: string;
+  lockedApr: string;
+  earlyBreakPenaltyPct: string;
+  minLockDays: number;
+  maxLockDays: number;
+}
+
+export type SavingsAutosaveFrequency = typeof SavingsAutosaveFrequency[keyof typeof SavingsAutosaveFrequency] | null;
+
+
+export const SavingsAutosaveFrequency = {
+  DAILY: 'DAILY',
+  WEEKLY: 'WEEKLY',
+  MONTHLY: 'MONTHLY',
+} as const;
+
+export interface SavingsAutosave {
+  active: boolean;
+  amount?: string | null;
+  frequency?: SavingsAutosaveFrequency;
+  nextAt?: string | null;
+  endsAt?: string | null;
+}
+
+export interface SavingsBreakQuote {
+  penalty: string;
+  payout: string;
+}
+
+export type SavingsPlanKind = typeof SavingsPlanKind[keyof typeof SavingsPlanKind];
+
+
+export const SavingsPlanKind = {
+  FLEX: 'FLEX',
+  LOCK: 'LOCK',
+} as const;
+
+export type SavingsPlanStatus = typeof SavingsPlanStatus[keyof typeof SavingsPlanStatus];
+
+
+export const SavingsPlanStatus = {
+  ACTIVE: 'ACTIVE',
+  MATURED: 'MATURED',
+  BROKEN: 'BROKEN',
+  CLOSED: 'CLOSED',
+} as const;
+
+export interface SavingsPlan {
+  id: string;
+  name: string;
+  kind: SavingsPlanKind;
+  status: SavingsPlanStatus;
+  balance: string;
+  interestEarned: string;
+  targetAmount?: string | null;
+  apr: string;
+  penaltyPct?: string | null;
+  maturesAt?: string | null;
+  breakQuote?: SavingsBreakQuote | null;
+  autosave: SavingsAutosave;
+  endedAt?: string | null;
+  createdAt: string;
+}
+
+export type SavingsEntryType = typeof SavingsEntryType[keyof typeof SavingsEntryType];
+
+
+export const SavingsEntryType = {
+  DEPOSIT: 'DEPOSIT',
+  AUTO_DEPOSIT: 'AUTO_DEPOSIT',
+  AUTO_SKIPPED: 'AUTO_SKIPPED',
+  INTEREST: 'INTEREST',
+  WITHDRAWAL: 'WITHDRAWAL',
+  PENALTY: 'PENALTY',
+} as const;
+
+export interface SavingsEntry {
+  id: string;
+  type: SavingsEntryType;
+  amount: string;
+  balanceAfter: string;
+  note?: string | null;
+  createdAt: string;
+}
+
+export type SavingsPlanDetail = SavingsPlan & {
+  entries: SavingsEntry[];
+};
+
+export type SavingsOverviewTotals = {
+  balance: string;
+  interestEarned: string;
+  activePlans: number;
+};
+
+export interface SavingsOverview {
+  settings: SavingsPublicSettings;
+  usdAccounting: boolean;
+  plans: SavingsPlan[];
+  totals: SavingsOverviewTotals;
+}
+
+export type SavingsAutosaveInputFrequency = typeof SavingsAutosaveInputFrequency[keyof typeof SavingsAutosaveInputFrequency];
+
+
+export const SavingsAutosaveInputFrequency = {
+  DAILY: 'DAILY',
+  WEEKLY: 'WEEKLY',
+  MONTHLY: 'MONTHLY',
+} as const;
+
+export interface SavingsAutosaveInput {
+  amount: string;
+  frequency: SavingsAutosaveInputFrequency;
+  endsAt?: string | null;
+}
+
+export type CreateSavingsPlanRequestKind = typeof CreateSavingsPlanRequestKind[keyof typeof CreateSavingsPlanRequestKind];
+
+
+export const CreateSavingsPlanRequestKind = {
+  FLEX: 'FLEX',
+  LOCK: 'LOCK',
+} as const;
+
+export interface CreateSavingsPlanRequest {
+  name: string;
+  kind: CreateSavingsPlanRequestKind;
+  targetAmount?: string | null;
+  lockDays?: number | null;
+  initialDeposit?: string | null;
+  autosave?: SavingsAutosaveInput | null;
+}
+
+export interface SavingsAmountRequest {
+  amount: string;
+}
+
+export interface BreakSavingsLockRequest {
+  expectedPenalty?: string;
+}
+
+export type SavingsAutosaveRequestFrequency = typeof SavingsAutosaveRequestFrequency[keyof typeof SavingsAutosaveRequestFrequency];
+
+
+export const SavingsAutosaveRequestFrequency = {
+  DAILY: 'DAILY',
+  WEEKLY: 'WEEKLY',
+  MONTHLY: 'MONTHLY',
+} as const;
+
+export interface SavingsAutosaveRequest {
+  active?: boolean;
+  amount?: string;
+  frequency?: SavingsAutosaveRequestFrequency;
+  endsAt?: string | null;
+}
+
+export interface SavingsSettingsInput {
+  enabled: boolean;
+  flexibleApr: string;
+  lockedApr: string;
+  earlyBreakPenaltyPct: string;
+  minLockDays: number;
+  maxLockDays: number;
+}
+
+export interface OkResponse {
+  ok: boolean;
+}
+
+export interface SavingsJobsResult {
+  matured: number;
+  accrued: number;
+  autosaved: number;
+}
+
+export interface AdminSavingsPlanRow {
+  id: string;
+  name: string;
+  kind: string;
+  status: string;
+  balance: string;
+  interestEarned: string;
+  maturesAt?: string | null;
+  autosaveActive: boolean;
+  createdAt: string;
+  email: string;
+}
+
+export type AdminSavingsOverviewSettings = SavingsSettingsInput & {
+  updatedAt: string;
+};
+
+export type AdminSavingsOverviewStats = {
+  activePlans: number;
+  activeLocks: number;
+  savers: number;
+  totalBalance: string;
+  interestPaid: string;
+  penaltiesKept: string;
+  autosaving: number;
+};
+
+export interface AdminSavingsOverview {
+  usdAccounting: boolean;
+  settings: AdminSavingsOverviewSettings;
+  stats: AdminSavingsOverviewStats;
+  plans: AdminSavingsPlanRow[];
+}
+
 export interface ErrorResponse {
   error: string;
 }
@@ -375,6 +588,12 @@ export interface Wallet {
   updatedAt?: string;
 }
 
+export type DashboardOverviewSavings = {
+  balance: string;
+  activePlans: number;
+  interestEarned: string;
+};
+
 export type DashboardOverviewAccountsItem = {
   walletId: string;
   currency: string;
@@ -437,6 +656,7 @@ export type DashboardOverviewSpend = {
 };
 
 export interface DashboardOverview {
+  savings: DashboardOverviewSavings;
   usdAccounting: boolean;
   /** The primary account's currency; USD once USD accounting is on, USDT until then */
   currency: string;
