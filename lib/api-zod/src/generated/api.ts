@@ -572,6 +572,12 @@ export const GetAdminStatsResponse = zod.object({
   "pendingKyc": zod.number(),
   "pendingWithdrawals": zod.number(),
   "totalAum": zod.string(),
+  "totalAumCurrency": zod.string().optional().describe('Currency of totalAum; USD once USD accounting is on, USDT until then'),
+  "aumByCurrency": zod.array(zod.object({
+  "currency": zod.string(),
+  "balance": zod.string(),
+  "lockedBalance": zod.string()
+})).optional(),
   "newUsersToday": zod.number(),
   "activeUsers": zod.number()
 })

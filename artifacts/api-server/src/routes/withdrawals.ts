@@ -11,6 +11,8 @@ import { eq, and, desc, inArray, sql, count } from "drizzle-orm";
 import speakeasy from "speakeasy";
 import { requireAuth } from "../middlewares/requireAuth";
 import { generateId, generateReference } from "../lib/id";
+import { HttpError, debitWallet } from "../lib/money";
+import { usdAccountingOn, getUsdWallet } from "../lib/usd";
 import { sendEmail } from "@workspace/email";
 
 const router = Router();
@@ -222,7 +224,40 @@ router.post("/", requireAuth, async (req, res) => {
   const txId = generateId("tx");
   const reference = generateReference();
 
-  try {
+  // Once USD accounting is on, the amount the user enters is read as US dollars
+  // and taken from the USD wallet; the admin pays out the equivalent asset.
+  // The screens and the approval workflow are unchanged.
+  if (usdAccountingOn()) {
+    await db.transaction(async (txn) => {
+      const wallet = await getUsdWallet(txn, user.id);
+      const debited = await debitWallet(txn, wallet.id, amount);
+      if (!debited) throw new HttpError(402, "Insufficient balance");
+      await txn.insert(transactionsTable).values({
+        id: txId,
+        userId: user.id,
+        walletId: wallet.id,
+        type: "WITHDRAWAL",
+        status: "PENDING",
+        amount,
+        currency: "USD",
+        ...debited,
+        reference,
+        description: `Withdrawal · ${asset} on ${network}`,
+        metadata: { asset, network, destinationAddress, amountUsd: amount },
+      });
+      await txn.insert(withdrawalsTable).values({
+        id: withdrawalId,
+        userId: user.id,
+        status: "PENDING",
+        asset,
+        network,
+        destinationAddress,
+        amount,
+        reference,
+        transactionId: txId,
+      });
+    });
+  } else try {
     await db.transaction(async (txn) => {
       // Lock the user's USDT wallet row
       const [wallet] = await txn

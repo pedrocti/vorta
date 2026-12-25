@@ -9,6 +9,14 @@ export function usdAccountingOn(): boolean {
   return process.env["USD_ACCOUNTING"] === "on";
 }
 
+// "40.00000000" -> "40.00", "12.5" -> "12.50", "0.125" -> "0.125": cents always
+// shown, extra decimals kept only when they are not zero. String-only, no floats.
+export function formatUsd(amount: string): string {
+  const [whole, fraction = ""] = amount.split(".");
+  const trimmed = fraction.replace(/0+$/, "");
+  return `$${whole}.${trimmed.padEnd(2, "0")}`;
+}
+
 // A positive decimal string with at most `maxDecimals` decimal places and
 // `maxDigits` digits before the point. Never parsed as a float.
 function decimal(raw: unknown, field: string, maxDigits: number, maxDecimals: number): string {

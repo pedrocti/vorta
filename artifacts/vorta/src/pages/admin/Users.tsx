@@ -2,7 +2,7 @@ import { useState } from "react";
 import { format } from "date-fns";
 import { ShieldBan, ShieldCheck, MoreHorizontal, Loader2, Users as UsersIcon, Wallet, Clock } from "lucide-react";
 import { toast } from "sonner";
-import { useGetAdminUsers, useSuspendUser, useAdminCreditUserBalance, getGetAdminUsersQueryKey } from "@workspace/api-client-react";
+import { useGetAdminUsers, useSuspendUser, useAdminCreditUserBalance, getGetAdminUsersQueryKey, useGetAppConfig } from "@workspace/api-client-react";
 import type { AdminCreditRequestCurrency } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -67,10 +67,13 @@ export default function AdminUsers() {
 
   const suspendMut = useSuspendUser();
   const creditMut = useAdminCreditUserBalance();
+  // Once USD accounting is on, every admin credit is in USD.
+  const { data: appConfig } = useGetAppConfig();
+  const usdOnly = appConfig?.usdAccounting === true;
 
   const openCreditDialog = (user: any) => {
     setSelectedUser(user);
-    setCreditCurrency("USDT");
+    setCreditCurrency(usdOnly ? "USD" : "USDT");
     setCreditAmount("");
     setCreditSource("");
     setCreditPending(true);
@@ -331,6 +334,9 @@ export default function AdminUsers() {
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label className="text-[12px]">Currency</Label>
+                {usdOnly ? (
+                  <div className="h-9 px-3 rounded-md border border-border bg-background flex items-center text-sm font-mono">USD</div>
+                ) : (
                 <Select value={creditCurrency} onValueChange={(v) => setCreditCurrency(v as AdminCreditRequestCurrency)}>
                   <SelectTrigger className="bg-background"><SelectValue /></SelectTrigger>
                   <SelectContent>
@@ -340,6 +346,7 @@ export default function AdminUsers() {
                     <SelectItem value="GBP">GBP</SelectItem>
                   </SelectContent>
                 </Select>
+                )}
               </div>
               <div className="space-y-1.5">
                 <Label className="text-[12px]">Amount</Label>

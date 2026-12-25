@@ -556,3 +556,24 @@ test("an approval amount with more than 8 decimals is refused instead of roundin
   assert.equal(await statusOf("transactions", tx), "PENDING");
   assert.equal((await balanceOf(u)).balance, "0.00000000");
 });
+
+test("with USD accounting off, a rejected withdrawal is still refunded to USDT", async () => {
+  const u = await makeUser({ balance: "60" });
+  const w = await withdraw(u, "40");
+  assert.equal((await balanceOf(u)).balance, "20.00000000");
+  assert.equal(await call(admin, `/admin/withdrawals/${w.id}/reject`, { reason: "no" }), 200);
+  assert.equal((await balanceOf(u)).balance, "60.00000000");
+});
+
+test("with USD accounting off, a new user still gets the four wallets", async () => {
+  const name = `u${id().slice(0, 8)}`;
+  const res = await fetch(`${BASE}/auth/register`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: `${name}@test.local`, password: "Str0ng!Passw0rd", firstName: "New", lastName: "User", username: name }),
+  });
+  assert.equal(res.status, 201);
+  const { user } = await res.json();
+  const wallets = (await sql(`select currency::text from wallets where user_id=$1 order by currency::text`, [user.id])).map((w) => w.currency);
+  assert.deepEqual(wallets, ["EUR", "GBP", "USD", "USDT"]);
+});

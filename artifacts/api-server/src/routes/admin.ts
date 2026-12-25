@@ -25,14 +25,14 @@ import { requireAuth } from "../middlewares/requireAuth";
 import { requireAdmin } from "../middlewares/requireAuth";
 import { mapWallet, mapTransaction } from "./wallets";
 import { mapKycDocument } from "./kyc";
-import { mapRequest as mapConciergeRequest, mapMessage as mapConciergeMessage } from "./concierge";
+import { mapRequest as mapConciergeRequest, mapMessage as mapConciergeMessage, formatConcierge } from "./concierge";
 import { mapPartner as mapInvestPartner } from "./invest";
 import { mapTransfer, VALID_CURRENCIES, WalletCurrency } from "./transfers";
 import { mapCard } from "./cards";
 import { mapUser } from "./auth";
 import { generateId } from "../lib/id";
 import { HttpError, creditWallet, writeLedger, type Tx } from "../lib/money";
-import { usdAccountingOn, parseConversion, calculateUsdCredit, getUsdWallet } from "../lib/usd";
+import { usdAccountingOn, parseConversion, calculateUsdCredit, getUsdWallet, formatUsd } from "../lib/usd";
 import { sendEmail, encrypt, invalidateMailerCache, getMailer } from "@workspace/email";
 
 
@@ -91,7 +91,19 @@ router.get("/stats", async (req, res) => {
     .from(transactionsTable)
     .where(and(eq(transactionsTable.type, "WITHDRAWAL"), eq(transactionsTable.status, "PENDING")));
 
-  const [aumResult] = await db.select({ total: sql<string>`COALESCE(SUM(balance::numeric), 0)` }).from(walletsTable).where(eq(walletsTable.currency, "USDT"));
+  // Balances held per currency. The headline total is USD once USD accounting is
+  // on (USDT until then); the breakdown shows what is left in other currencies.
+  const aumByCurrency = await db
+    .select({
+      currency: walletsTable.currency,
+      balance: sql<string>`COALESCE(SUM(${walletsTable.balance}), 0)::text`,
+      lockedBalance: sql<string>`COALESCE(SUM(${walletsTable.lockedBalance}), 0)::text`,
+    })
+    .from(walletsTable)
+    .groupBy(walletsTable.currency)
+    .orderBy(walletsTable.currency);
+  const headlineCurrency = usdAccountingOn() ? "USD" : "USDT";
+  const aumResult = { total: aumByCurrency.find((r) => r.currency === headlineCurrency)?.balance ?? "0" };
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -110,6 +122,8 @@ router.get("/stats", async (req, res) => {
     pendingKyc: Number(pendingKycResult?.count ?? 0),
     pendingWithdrawals: Number(pendingWithdrawalsResult?.count ?? 0),
     totalAum: aumResult?.total ?? "0",
+    totalAumCurrency: headlineCurrency,
+    aumByCurrency,
     newUsersToday: Number(newUsersTodayResult?.count ?? 0),
     activeUsers: Number(activeUsersResult?.count ?? 0),
   });
@@ -1238,11 +1252,18 @@ router.post("/withdrawals/:id/reject", async (req, res) => {
   const { w, before } = await db.transaction(async (txn) => {
     const w = await lockPendingWithdrawal(txn, id);
     const now = new Date();
+    // Refund to the wallet the withdrawal was taken from (USD once USD
+    // accounting is on); withdrawals made before ledger links used USDT.
+    const [debited] = w.transactionId
+      ? await txn.select({ walletId: transactionsTable.walletId }).from(transactionsTable).where(eq(transactionsTable.id, w.transactionId))
+      : [];
     const [wallet] = await txn
       .select()
       .from(walletsTable)
-      .where(and(eq(walletsTable.userId, w.userId), eq(walletsTable.currency, "USDT")));
-    if (!wallet) throw new HttpError(500, "User USDT wallet missing — cannot refund");
+      .where(debited
+        ? eq(walletsTable.id, debited.walletId)
+        : and(eq(walletsTable.userId, w.userId), eq(walletsTable.currency, "USDT")));
+    if (!wallet) throw new HttpError(500, "Wallet for this withdrawal is missing — cannot refund");
 
     await creditWallet(txn, wallet.id, w.amount);
 
@@ -1792,7 +1813,7 @@ router.post("/concierge/requests/:id/quote", async (req, res) => {
     requestId: id,
     authorId: req.user!.userId,
     authorRole: "SYSTEM",
-    body: `Quote issued: ${amount} USDT.${notes ? ` Note: ${notes.trim()}` : ""}`,
+    body: `Quote issued: ${formatConcierge(amount)}.${notes ? ` Note: ${notes.trim()}` : ""}`,
     attachments: null,
   });
 
@@ -1860,12 +1881,29 @@ router.post("/concierge/requests/:id/cancel-refund", async (req, res) => {
       throw new HttpError(409, "Already closed");
     }
     // Refund held funds if any
+    let refundCurrency = "USDT";
     if (request.heldAmount) {
+      // Refund to the wallet the payment was taken from, found through its ledger
+      // row (USD once USD accounting is on). Payments made before ledger rows
+      // existed were always taken from USDT.
+      const [hold] = await txn
+        .select({ walletId: transactionsTable.walletId })
+        .from(transactionsTable)
+        .where(and(
+          eq(transactionsTable.userId, request.userId),
+          sql`${transactionsTable.metadata}->>'conciergeRequestId' = ${id}`,
+          sql`${transactionsTable.metadata}->>'hold' = 'true'`,
+        ))
+        .orderBy(desc(transactionsTable.createdAt))
+        .limit(1);
       const [wallet] = await txn
         .select()
         .from(walletsTable)
-        .where(and(eq(walletsTable.userId, request.userId), eq(walletsTable.currency, "USDT")));
+        .where(hold
+          ? eq(walletsTable.id, hold.walletId)
+          : and(eq(walletsTable.userId, request.userId), eq(walletsTable.currency, "USDT")));
       if (!wallet) throw new HttpError(500, "Failed to cancel");
+      refundCurrency = wallet.currency;
       const balances = await creditWallet(txn, wallet.id, request.heldAmount);
       await writeLedger(txn, {
         userId: request.userId,
@@ -1886,7 +1924,7 @@ router.post("/concierge/requests/:id/cancel-refund", async (req, res) => {
     await txn.insert(conciergeMessagesTable).values({
       id: generateId("cncm"),
       requestId: id, authorId: req.user!.userId, authorRole: "SYSTEM",
-      body: `Admin cancelled: ${reason.trim()}.${request.heldAmount ? ` Refunded ${request.heldAmount} USDT.` : ""}`,
+      body: `Admin cancelled: ${reason.trim()}.${request.heldAmount ? ` Refunded ${refundCurrency === "USD" ? formatUsd(request.heldAmount) : `${request.heldAmount} ${refundCurrency}`}.` : ""}`,
       attachments: null,
     });
     await auditTx(
@@ -2478,15 +2516,23 @@ router.patch("/fees/:key", async (req, res) => {
 // ============================================================================
 router.post("/users/:userId/credit", async (req, res) => {
   const userId = req.params["userId"] as string;
-  const { currency, amount, source, pending } = req.body ?? {};
+  const { currency: requestedCurrency, amount: rawAmount, source, pending } = req.body ?? {};
 
-  if (!currency || !VALID_CURRENCIES.includes(currency)) {
-    res.status(400).json({ error: `Unsupported currency: ${currency}` });
+  // Once USD accounting is on, every admin credit is in USD.
+  const usd = usdAccountingOn();
+  if (usd && requestedCurrency && requestedCurrency !== "USD") {
+    res.status(400).json({ error: "Only USD credits are allowed while USD accounting is on" });
     return;
   }
-  const amountNum = parseFloat(String(amount));
-  if (isNaN(amountNum) || amountNum <= 0) {
-    res.status(400).json({ error: "Amount must be a positive number" });
+  const currency: WalletCurrency = usd ? "USD" : requestedCurrency;
+  if (!currency || !VALID_CURRENCIES.includes(currency)) {
+    res.status(400).json({ error: `Unsupported currency: ${requestedCurrency}` });
+    return;
+  }
+  // An exact decimal string, never a float: at most 8 decimals, like the wallet.
+  const amount = typeof rawAmount === "number" ? String(rawAmount) : rawAmount;
+  if (!isValidAmount(amount)) {
+    res.status(400).json({ error: "Amount must be a positive number with at most 8 decimals" });
     return;
   }
   if (!source || typeof source !== "string" || !source.trim()) {
@@ -2504,15 +2550,17 @@ router.post("/users/:userId/credit", async (req, res) => {
   let result: { transactionId: string } | null = null;
 
   await db.transaction(async (txn) => {
-    const [wallet] = await txn
-      .select()
-      .from(walletsTable)
-      .where(and(eq(walletsTable.userId, userId), eq(walletsTable.currency, currency as WalletCurrency)))
-      .for("update")
-      .limit(1);
+    const [wallet] = usd
+      ? [await getUsdWallet(txn, userId)]
+      : await txn
+          .select()
+          .from(walletsTable)
+          .where(and(eq(walletsTable.userId, userId), eq(walletsTable.currency, currency)))
+          .for("update")
+          .limit(1);
     if (!wallet) throw new Error("WALLET_MISSING");
 
-    const credit = amountNum.toFixed(8);
+    const credit = amount;
     let balanceBefore = wallet.balance;
     let balanceAfter = wallet.balance;
     if (isPending) {
@@ -2531,18 +2579,18 @@ router.post("/users/:userId/credit", async (req, res) => {
       walletId: wallet.id,
       type: "DEPOSIT",
       status: isPending ? "PENDING" : "COMPLETED",
-      amount: amountNum.toFixed(8),
+      amount: credit,
       currency,
       balanceBefore,
       balanceAfter,
       reference: `admin-credit-${txId}`,
       description: source.trim(),
-      metadata: isPending ? { pending: true, lockedAmount: amountNum.toFixed(8), creditedBy: req.user!.userId } : { creditedBy: req.user!.userId },
+      metadata: isPending ? { pending: true, lockedAmount: credit, creditedBy: req.user!.userId } : { creditedBy: req.user!.userId },
       completedAt: isPending ? null : new Date(),
     });
 
     await auditTx(txn, req.user!.userId, "CREDIT_BALANCE", "user", userId, req.ip ?? "", req.headers["user-agent"], null, {
-      currency, amount: amountNum.toFixed(8), source: source.trim(), pending: isPending, transactionId: txId,
+      currency, amount: credit, source: source.trim(), pending: isPending, transactionId: txId,
     });
 
     result = { transactionId: txId };
