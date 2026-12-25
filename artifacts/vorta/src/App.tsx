@@ -35,6 +35,9 @@ import Withdraw from "@/pages/dashboard/Withdraw";
 import WithdrawHistory from "@/pages/dashboard/WithdrawHistory";
 import DepositSession from "@/pages/dashboard/DepositSession";
 import DepositFiat from "@/pages/dashboard/DepositFiat";
+import DepositCrypto from "@/pages/dashboard/DepositCrypto";
+import DepositMerchant from "@/pages/dashboard/DepositMerchant";
+import DepositUnavailable from "@/pages/dashboard/DepositUnavailable";
 import MerchantDepositDetail from "@/pages/dashboard/MerchantDepositDetail";
 
 import AdminDashboard from "@/pages/admin/Dashboard";
@@ -142,6 +145,18 @@ function Router() {
       </Route>
       <Route path="/deposit/merchant/:id">
         <DashboardLayout><MerchantDepositDetail /></DashboardLayout>
+      </Route>
+      <Route path="/deposit/crypto">
+        <DashboardLayout><DepositCrypto /></DashboardLayout>
+      </Route>
+      <Route path="/deposit/merchant">
+        <DashboardLayout><DepositMerchant /></DashboardLayout>
+      </Route>
+      <Route path="/deposit/card">
+        <DashboardLayout><DepositUnavailable kind="card" /></DashboardLayout>
+      </Route>
+      <Route path="/deposit/bank">
+        <DashboardLayout><DepositUnavailable kind="bank" /></DashboardLayout>
       </Route>
       <Route path="/deposit/fiat">
         <DashboardLayout><DepositFiat /></DashboardLayout>

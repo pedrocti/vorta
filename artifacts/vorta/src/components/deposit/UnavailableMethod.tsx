@@ -1,67 +1,53 @@
-import { useEffect, useState } from "react";
-import { CreditCard, Landmark, Loader2, Globe2, Coins, Store } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
+import { CreditCard, Bank, GlobeHemisphereWest, CurrencyBtc, Storefront } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
+import { IconChip, surface } from "@/components/home/HomeParts";
+import { useBeeNavigate } from "@/components/deposit/BeeLoader";
+import { methodById } from "@/components/deposit/DepositParts";
+import { cn } from "@/lib/utils";
 
-// Shown when a user picks a deposit method Vorta can't offer yet. It has no
-// input fields: nothing is typed, sent or stored.
+// Shown for a deposit method VortaHive can't offer yet. It has no input
+// fields: nothing is typed, sent or stored.
 type Kind = "card" | "bank";
 
-const COPY: Record<Kind, { title: string; noun: string; icon: React.ElementType }> = {
+const COPY: Record<Kind, { title: string; noun: string; icon: typeof CreditCard }> = {
   card: { title: "Card deposits", noun: "card deposits", icon: CreditCard },
-  bank: { title: "Bank transfer deposits", noun: "bank transfer deposits", icon: Landmark },
+  bank: { title: "Bank transfer deposits", noun: "bank transfer deposits", icon: Bank },
 };
 
-const CHECK_MS = 1200;
-
-export function UnavailableMethod({ kind, onChoose }: { kind: Kind; onChoose: (m: "crypto" | "merchant") => void }) {
-  const [checking, setChecking] = useState(true);
+export function UnavailableMethod({ kind }: { kind: Kind }) {
+  const { go, loader } = useBeeNavigate();
   const c = COPY[kind];
-
-  useEffect(() => {
-    setChecking(true);
-    const t = setTimeout(() => setChecking(false), CHECK_MS);
-    return () => clearTimeout(t);
-  }, [kind]);
+  const crypto = methodById("crypto");
+  const merchant = methodById("merchant");
 
   return (
-    <Card className="bg-card/50 backdrop-blur-sm border-border/50">
-      <CardContent className="p-8 sm:p-10">
-        {checking ? (
-          <div className="flex flex-col items-center justify-center gap-3 py-8" role="status" aria-live="polite">
-            <Loader2 className="w-6 h-6 animate-spin text-primary" />
-            <div className="text-[13px] text-muted-foreground">Checking availability in your region…</div>
-          </div>
-        ) : (
-          <div className="max-w-md mx-auto text-center space-y-5 page-enter" role="status" aria-live="polite">
-            <div className="relative mx-auto w-14 h-14">
-              <div className="w-14 h-14 rounded-2xl bg-muted/50 border border-border/60 flex items-center justify-center">
-                <c.icon className="w-6 h-6 text-foreground" strokeWidth={1.5} />
-              </div>
-              <div className="absolute -bottom-1.5 -right-1.5 w-6 h-6 rounded-full bg-card border border-border flex items-center justify-center">
-                <Globe2 className="w-3.5 h-3.5 text-muted-foreground" />
-              </div>
-            </div>
-            <div className="space-y-2">
-              <h2 className="text-lg font-semibold tracking-tight text-foreground">
-                {c.title} aren't available in your region yet
-              </h2>
-              <p className="text-sm text-muted-foreground leading-relaxed">
-                We're bringing {c.noun} to more countries with licensed partners. You'll be among the first to know when they arrive.
-                In the meantime, you can deposit with crypto or through a merchant.
-              </p>
-            </div>
-            <div className="flex flex-col sm:flex-row gap-2 justify-center pt-1">
-              <Button onClick={() => onChoose("crypto")}>
-                <Coins className="w-4 h-4 mr-1.5" /> Deposit with crypto
-              </Button>
-              <Button variant="outline" onClick={() => onChoose("merchant")}>
-                <Store className="w-4 h-4 mr-1.5" /> Use a merchant
-              </Button>
-            </div>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+    <div className={cn(surface, "p-7 sm:p-9")}>
+      <div className="max-w-md mx-auto text-center space-y-5" role="status" aria-live="polite">
+        <div className="relative mx-auto w-fit">
+          <IconChip icon={c.icon} tone="muted" size={60} />
+          <span className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-[hsl(220_9%_12%)] ring-1 ring-white/10 flex items-center justify-center text-muted-foreground">
+            <GlobeHemisphereWest size={15} weight="duotone" />
+          </span>
+        </div>
+        <div className="space-y-2">
+          <h2 className="text-[18px] font-semibold tracking-[-0.01em] text-foreground">
+            {c.title} aren't available in your region yet
+          </h2>
+          <p className="text-[13.5px] text-muted-foreground leading-relaxed">
+            We're bringing {c.noun} to more countries with licensed partners. You'll be among the first to know when they arrive.
+            In the meantime, you can deposit with crypto or through a merchant.
+          </p>
+        </div>
+        <div className="flex flex-col sm:flex-row gap-2 justify-center pt-1">
+          <Button className="rounded-full" onClick={() => go(crypto.href, crypto.opening)}>
+            <CurrencyBtc size={17} weight="duotone" className="mr-1.5" /> Deposit with crypto
+          </Button>
+          <Button variant="outline" className="rounded-full" onClick={() => go(merchant.href, merchant.opening)}>
+            <Storefront size={17} weight="duotone" className="mr-1.5" /> Use a merchant
+          </Button>
+        </div>
+      </div>
+      {loader}
+    </div>
   );
 }
