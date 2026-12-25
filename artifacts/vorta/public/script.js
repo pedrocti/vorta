@@ -82,9 +82,9 @@ if(trackedHero&&beeField){
   const smoothing=1-Math.exp(-dt*6);
   px+=(targetX-px)*smoothing;py+=(targetY-py)*smoothing;
   beeNodes.forEach((bee,i)=>{
-   const p=paths[i],angle=elapsed*Math.PI*2/p.period+p.phase;
-   const x=Math.sin(angle)*Math.min(width*p.x,108)+px*p.depth;
-   const y=Math.sin(angle*2+p.phase)*Math.min(height*p.y,70)+py*p.depth;
+   const p=paths[i],calm=motion.matches?.5:1,angle=elapsed*calm*Math.PI*2/p.period+p.phase;
+   const x=Math.sin(angle)*Math.min(width*p.x,108)*calm+px*p.depth;
+   const y=Math.sin(angle*2+p.phase)*Math.min(height*p.y,70)*calm+py*p.depth;
    const rotation=Math.cos(angle)*p.tilt+Math.sin(elapsed*15+p.phase)*1.6;
    const scale=1+Math.sin(angle+p.phase)*.055;
    bee.style.transform='translate3d(calc(-50% + '+x.toFixed(2)+'px),calc(-50% + '+y.toFixed(2)+'px),0)';
@@ -93,7 +93,7 @@ if(trackedHero&&beeField){
   frame=requestAnimationFrame(animate);
  }
  function sync(){
-  enabled=!motion.matches||override;
+  enabled=true;
   beeField.classList.toggle('is-flying',enabled);
   if(toggle){toggle.hidden=!motion.matches;toggle.textContent=override?'Stop bees':'Animate bees';toggle.setAttribute('aria-pressed',String(override))}
   if(frame){cancelAnimationFrame(frame);frame=0}
@@ -127,4 +127,81 @@ if(trackedHero&&beeField){
  document.querySelectorAll('a[href="login.html"]').forEach(a=>a.remove());
  document.querySelectorAll('.nav-cta, .mobile-nav a[href="open-account.html"]').forEach(a=>{a.href=home;a.textContent='Go to dashboard'});
  document.querySelectorAll('a[href="open-account.html"]').forEach(a=>{a.href=home});
+})();
+
+// Hero slides: crossfade every 7 s; the video plays only while it is showing.
+(()=>{
+ const slides=$$('.hero-slide'),dots=$$('.hero-dots button');
+ if(slides.length<2)return;
+ let current=0,timer=0;
+ function show(n){
+  current=(n+slides.length)%slides.length;
+  slides.forEach((s,i)=>{
+   s.classList.toggle('is-active',i===current);
+   const v=s.querySelector('video');
+   if(v){if(i===current){v.currentTime=0;v.play().catch(()=>{})}else v.pause()}
+  });
+  dots.forEach((d,i)=>{d.classList.toggle('is-active',i===current);d.setAttribute('aria-pressed',String(i===current))});
+ }
+ function start(){clearInterval(timer);timer=setInterval(()=>{if(!document.hidden)show(current+1)},7000)}
+ dots.forEach((d,i)=>d.addEventListener('click',()=>{show(i);start()}));
+ start();
+})();
+
+// Headline: Save. / Spend. / Send. / Invest. rolling in every 2.6 s.
+(()=>{
+ const words=$$('.h1-rotator>span');
+ if(words.length<2)return;
+ let i=0;
+ setInterval(()=>{
+  if(document.hidden)return;
+  const out=words[i];i=(i+1)%words.length;const inn=words[i];
+  out.classList.remove('is-on');out.classList.add('is-off');
+  inn.classList.remove('is-off');inn.classList.add('is-on');
+  setTimeout(()=>out.classList.remove('is-off'),750);
+ },2600);
+})();
+
+// 24/7 support: open the live chat, or the contact page if the chat can't load.
+(()=>{
+ const pill=$('#supportPill');
+ if(!pill)return;
+ pill.addEventListener('click',()=>{
+  if(typeof window.smartsupp==='function'){try{window.smartsupp('chat:open');return}catch{}}
+  location.href='contact.html';
+ });
+})();
+
+// Live markets strip: prices from /api/market/ticker, refreshed every minute.
+(()=>{
+ const box=$('#market'),track=$('#marketTrack');
+ if(!box||!track)return;
+ const money=(n,cur)=>{
+  const digits=n>=1000?2:n>=1?2:4;
+  const s=n.toLocaleString('en-US',{minimumFractionDigits:digits,maximumFractionDigits:digits});
+  return cur==='NGN'?'₦'+s:cur==='USD'?'$'+s:s;
+ };
+ const label={stock:'Stock',crypto:'Crypto',fx:'FX'};
+ let last={};
+ function item(x){
+  const fxPair=x.kind==='fx'&&x.symbol!=='USD/NGN';
+  const price=fxPair?x.price.toFixed(4):money(x.price,x.currency);
+  const chg=x.changePct==null?'':'<span class="chg '+(x.changePct>=0?'up':'down')+'">'+(x.changePct>=0?'▲ ':'▼ ')+Math.abs(x.changePct).toFixed(2)+'%</span>';
+  const moved=last[x.symbol]!=null&&last[x.symbol]!==x.price;
+  return '<li class="market-item'+(moved?' flash':'')+'" title="'+x.name+'"><span class="kind">'+label[x.kind]+'</span><b>'+x.symbol+'</b><span class="px">'+price+'</span>'+chg+'</li>';
+ }
+ async function load(){
+  try{
+   const res=await fetch('/api/market/ticker',{headers:{accept:'application/json'}});
+   if(!res.ok)throw new Error(String(res.status));
+   const data=await res.json();
+   if(!data.items||!data.items.length){box.hidden=true;return}
+   const html=data.items.map(item).join('');
+   track.innerHTML='<ul class="market-list">'+html+'</ul><ul class="market-list" aria-hidden="true">'+html+'</ul>';
+   track.style.setProperty('--market-duration',Math.max(24,data.items.length*5)+'s');
+   data.items.forEach(x=>{last[x.symbol]=x.price});
+   box.hidden=false;
+  }catch{if(!track.children.length)box.hidden=true}
+ }
+ load();setInterval(()=>{if(!document.hidden)load()},60000);
 })();
