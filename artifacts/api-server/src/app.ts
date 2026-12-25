@@ -9,6 +9,13 @@ import { HttpError } from "./lib/money";
 
 const app: Express = express();
 
+// Railway puts one proxy in front of the app. Trusting exactly that one hop makes
+// req.ip the visitor's real address (used in audit logs) while a visitor can't fake
+// it: only the address Railway's proxy adds to X-Forwarded-For is believed.
+// TRUST_PROXY can override the hop count if the setup ever changes (e.g. Cloudflare in front).
+const hops = Number(process.env["TRUST_PROXY"] ?? 1);
+app.set("trust proxy", Number.isInteger(hops) && hops >= 0 ? hops : 1);
+
 app.use(
   pinoHttp({
     logger,
