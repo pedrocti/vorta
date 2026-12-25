@@ -33,6 +33,79 @@ export interface AdminCreditRequest {
   pending?: boolean;
 }
 
+export interface AdminCreateUserRequest {
+  firstName: string;
+  lastName: string;
+  email: string;
+  username?: string | null;
+  /** Optional; recorded as an admin credit in the account currency */
+  openingBalance?: string | null;
+  /** Hold the opening balance as pending until released */
+  pending?: boolean;
+  /** Required with an opening balance */
+  source?: string | null;
+}
+
+export type AdminCreateUserResponseOpeningBalance = {
+  amount: string;
+  currency: string;
+  pending: boolean;
+} | null;
+
+export type UserRole = typeof UserRole[keyof typeof UserRole];
+
+
+export const UserRole = {
+  USER: 'USER',
+  ADMIN: 'ADMIN',
+  SUPER_ADMIN: 'SUPER_ADMIN',
+} as const;
+
+export type UserKycStatus = typeof UserKycStatus[keyof typeof UserKycStatus];
+
+
+export const UserKycStatus = {
+  NOT_STARTED: 'NOT_STARTED',
+  PENDING: 'PENDING',
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED',
+} as const;
+
+export interface User {
+  id: string;
+  email: string;
+  username: string;
+  firstName: string;
+  lastName: string;
+  /** @nullable */
+  phoneNumber?: string | null;
+  /** @nullable */
+  country?: string | null;
+  /** @nullable */
+  address?: string | null;
+  /** @nullable */
+  dateOfBirth?: string | null;
+  /** @nullable */
+  profileImage?: string | null;
+  role: UserRole;
+  kycStatus: UserKycStatus;
+  kycTier: number;
+  twoFactorEnabled: boolean;
+  isActive: boolean;
+  isSuspended: boolean;
+  /** @nullable */
+  lastLoginAt?: string | null;
+  createdAt: string;
+}
+
+export interface AdminCreateUserResponse {
+  user: User;
+  transactionId?: string | null;
+  openingBalance?: AdminCreateUserResponseOpeningBalance;
+  setPasswordUrl: string;
+  setPasswordExpiresHours: number;
+}
+
 export interface AdminCreditResponse {
   success?: boolean;
   transactionId?: string;
@@ -618,52 +691,6 @@ export interface TwoFactorSetup {
   qrCode: string;
   secret: string;
   backupCodes: string[];
-}
-
-export type UserRole = typeof UserRole[keyof typeof UserRole];
-
-
-export const UserRole = {
-  USER: 'USER',
-  ADMIN: 'ADMIN',
-  SUPER_ADMIN: 'SUPER_ADMIN',
-} as const;
-
-export type UserKycStatus = typeof UserKycStatus[keyof typeof UserKycStatus];
-
-
-export const UserKycStatus = {
-  NOT_STARTED: 'NOT_STARTED',
-  PENDING: 'PENDING',
-  APPROVED: 'APPROVED',
-  REJECTED: 'REJECTED',
-} as const;
-
-export interface User {
-  id: string;
-  email: string;
-  username: string;
-  firstName: string;
-  lastName: string;
-  /** @nullable */
-  phoneNumber?: string | null;
-  /** @nullable */
-  country?: string | null;
-  /** @nullable */
-  address?: string | null;
-  /** @nullable */
-  dateOfBirth?: string | null;
-  /** @nullable */
-  profileImage?: string | null;
-  role: UserRole;
-  kycStatus: UserKycStatus;
-  kycTier: number;
-  twoFactorEnabled: boolean;
-  isActive: boolean;
-  isSuspended: boolean;
-  /** @nullable */
-  lastLoginAt?: string | null;
-  createdAt: string;
 }
 
 export interface AuthResponse {

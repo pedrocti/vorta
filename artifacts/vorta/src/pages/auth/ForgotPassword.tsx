@@ -70,7 +70,7 @@ export default function ForgotPassword() {
                   </div>
                 </div>
                 <div className="text-[12px] text-muted-foreground leading-relaxed space-y-2">
-                  <p>The link expires in 30 minutes. If you don't see it in a few minutes, check your spam folder.</p>
+                  <p>The link expires in 1 hour. If you don't see it in a few minutes, check your spam folder.</p>
                 </div>
                 <Button
                   variant="outline"

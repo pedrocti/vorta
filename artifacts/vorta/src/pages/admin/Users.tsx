@@ -6,6 +6,8 @@ import { useGetAdminUsers, useSuspendUser, useAdminCreditUserBalance, getGetAdmi
 import type { AdminCreditRequestCurrency } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { CreateAccountDialog } from "@/components/admin/CreateAccountDialog";
+import { UserPlus } from "lucide-react";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Card, CardContent } from "@/components/ui/card";
@@ -52,6 +54,7 @@ export default function AdminUsers() {
   const [suspendReason, setSuspendReason] = useState("");
 
   const [creditDialogOpen, setCreditDialogOpen] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
   const [creditCurrency, setCreditCurrency] = useState<AdminCreditRequestCurrency>("USDT");
   const [creditAmount, setCreditAmount] = useState("");
   const [creditSource, setCreditSource] = useState("");
@@ -142,10 +145,12 @@ export default function AdminUsers() {
 
   return (
     <div className="space-y-6 page-enter">
-      <PageHeader 
-        title="User Management" 
+      <PageHeader
+        title="User Management"
         description="View and manage platform users."
+        actions={<Button onClick={() => setCreateOpen(true)}><UserPlus className="w-4 h-4 mr-2" />Create account</Button>}
       />
+      <CreateAccountDialog open={createOpen} onOpenChange={setCreateOpen} currency={usdOnly ? "USD" : "USDT"} />
 
       <div className="flex flex-col sm:flex-row gap-4 mb-6">
         <div className="flex-1">

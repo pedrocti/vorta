@@ -4,6 +4,7 @@ import {
   usersTable,
   walletsTable,
   transactionsTable,
+  passwordResetTokensTable,
   kycDocumentsTable,
   kycProfilesTable,
   conciergeRequestsTable,
@@ -29,7 +30,9 @@ import { mapRequest as mapConciergeRequest, mapMessage as mapConciergeMessage, f
 import { mapPartner as mapInvestPartner } from "./invest";
 import { mapTransfer, VALID_CURRENCIES, WalletCurrency } from "./transfers";
 import { mapCard } from "./cards";
-import { mapUser } from "./auth";
+import { mapUser, createUserWallets } from "./auth";
+import { hashPassword } from "../lib/auth";
+import { randomBytes } from "node:crypto";
 import { generateId } from "../lib/id";
 import { HttpError, creditWallet, writeLedger, type Tx } from "../lib/money";
 import { usdAccountingOn, parseConversion, calculateUsdCredit, getUsdWallet, formatUsd } from "../lib/usd";
@@ -2511,6 +2514,59 @@ router.patch("/fees/:key", async (req, res) => {
 
 
 
+// Credits a user's balance inside the caller's transaction: spendable straight away,
+// or held as pending (locked) until an admin releases it. Writes the transaction row
+// and the CREDIT_BALANCE audit entry. Used by "Credit Balance" and "Create account".
+async function creditUserInTx(txn: Tx, opts: {
+  userId: string; currency: WalletCurrency; amount: string; source: string; pending: boolean;
+  adminId: string; ip: string; userAgent: string | undefined;
+}): Promise<string> {
+  const { userId, currency, amount, source, pending } = opts;
+  const [wallet] = usdAccountingOn()
+    ? [await getUsdWallet(txn, userId)]
+    : await txn
+        .select()
+        .from(walletsTable)
+        .where(and(eq(walletsTable.userId, userId), eq(walletsTable.currency, currency)))
+        .for("update")
+        .limit(1);
+  if (!wallet) throw new Error("WALLET_MISSING");
+
+  let balanceBefore = wallet.balance;
+  let balanceAfter = wallet.balance;
+  if (pending) {
+    await txn
+      .update(walletsTable)
+      .set({ lockedBalance: sql`${walletsTable.lockedBalance} + ${amount}::numeric(18,8)` })
+      .where(eq(walletsTable.id, wallet.id));
+  } else {
+    ({ balanceBefore, balanceAfter } = await creditWallet(txn, wallet.id, amount));
+  }
+
+  const txId = generateId("txn");
+  await txn.insert(transactionsTable).values({
+    id: txId,
+    userId,
+    walletId: wallet.id,
+    type: "DEPOSIT",
+    status: pending ? "PENDING" : "COMPLETED",
+    amount,
+    currency,
+    balanceBefore,
+    balanceAfter,
+    reference: `admin-credit-${txId}`,
+    description: source,
+    metadata: pending ? { pending: true, lockedAmount: amount, creditedBy: opts.adminId } : { creditedBy: opts.adminId },
+    completedAt: pending ? null : new Date(),
+  });
+
+  await auditTx(txn, opts.adminId, "CREDIT_BALANCE", "user", userId, opts.ip, opts.userAgent, null, {
+    currency, amount, source, pending, transactionId: txId,
+  });
+
+  return txId;
+}
+
 // ============================================================================
 // Manual balance credit — admin-initiated, no user request required
 // ============================================================================
@@ -2550,49 +2606,10 @@ router.post("/users/:userId/credit", async (req, res) => {
   let result: { transactionId: string } | null = null;
 
   await db.transaction(async (txn) => {
-    const [wallet] = usd
-      ? [await getUsdWallet(txn, userId)]
-      : await txn
-          .select()
-          .from(walletsTable)
-          .where(and(eq(walletsTable.userId, userId), eq(walletsTable.currency, currency)))
-          .for("update")
-          .limit(1);
-    if (!wallet) throw new Error("WALLET_MISSING");
-
-    const credit = amount;
-    let balanceBefore = wallet.balance;
-    let balanceAfter = wallet.balance;
-    if (isPending) {
-      await txn
-        .update(walletsTable)
-        .set({ lockedBalance: sql`${walletsTable.lockedBalance} + ${credit}::numeric(18,8)` })
-        .where(eq(walletsTable.id, wallet.id));
-    } else {
-      ({ balanceBefore, balanceAfter } = await creditWallet(txn, wallet.id, credit));
-    }
-
-    const txId = generateId("txn");
-    await txn.insert(transactionsTable).values({
-      id: txId,
-      userId,
-      walletId: wallet.id,
-      type: "DEPOSIT",
-      status: isPending ? "PENDING" : "COMPLETED",
-      amount: credit,
-      currency,
-      balanceBefore,
-      balanceAfter,
-      reference: `admin-credit-${txId}`,
-      description: source.trim(),
-      metadata: isPending ? { pending: true, lockedAmount: credit, creditedBy: req.user!.userId } : { creditedBy: req.user!.userId },
-      completedAt: isPending ? null : new Date(),
+    const txId = await creditUserInTx(txn, {
+      userId, currency, amount, source: source.trim(), pending: isPending,
+      adminId: req.user!.userId, ip: req.ip ?? "", userAgent: req.headers["user-agent"],
     });
-
-    await auditTx(txn, req.user!.userId, "CREDIT_BALANCE", "user", userId, req.ip ?? "", req.headers["user-agent"], null, {
-      currency, amount: credit, source: source.trim(), pending: isPending, transactionId: txId,
-    });
-
     result = { transactionId: txId };
   }).catch((err) => {
     if ((err as Error).message === "WALLET_MISSING") {
@@ -2605,6 +2622,99 @@ router.post("/users/:userId/credit", async (req, res) => {
   if (!result) return; // wallet-missing case already responded
 
   res.status(201).json({ success: true, transactionId: (result as { transactionId: string }).transactionId, pending: isPending });
+});
+
+// ============================================================================
+// Create an account — admin-initiated, optionally with an opening balance
+// ============================================================================
+// POST /api/admin/users { firstName, lastName, email, username?, openingBalance?, pending?, source? }
+// Creates the user and their wallet, records any opening balance as an ordinary admin
+// credit (pending or spendable) with its own audit entry, and issues a one-time
+// "set your password" link (also emailed when email is set up). The account starts
+// unverified: KYC is done the normal way.
+const SET_PASSWORD_HOURS = 72;
+
+router.post("/users", async (req, res) => {
+  const b = req.body ?? {};
+  const text = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+  const firstName = text(b.firstName, 60);
+  const lastName = text(b.lastName, 60);
+  const email = text(b.email, 200).toLowerCase();
+  if (!firstName || !lastName) throw new HttpError(400, "First and last name are required");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) throw new HttpError(400, "Enter a valid email address");
+
+  const rawBalance = b.openingBalance === undefined || b.openingBalance === null ? "" : String(b.openingBalance).trim();
+  const hasBalance = rawBalance !== "" && rawBalance !== "0";
+  if (hasBalance && !isValidAmount(rawBalance)) throw new HttpError(400, "Opening balance must be a positive number with at most 8 decimals");
+  const source = text(b.source, 300);
+  if (hasBalance && !source) throw new HttpError(400, "Source is required for an opening balance: where is this money coming from?");
+  const pending = b.pending === undefined ? true : !!b.pending;
+
+  const [taken] = await db.select({ id: usersTable.id }).from(usersTable).where(eq(usersTable.email, email)).limit(1);
+  if (taken) throw new HttpError(409, "An account with that email already exists");
+
+  // Username: the one given, or one made from the email, kept unique.
+  let username = text(b.username, 30).replace(/^@/, "");
+  if (username && !/^[A-Za-z0-9_.]{3,30}$/.test(username)) throw new HttpError(400, "Username can use letters, numbers, dots and underscores (3–30)");
+  if (username) {
+    const [u] = await db.select({ id: usersTable.id }).from(usersTable).where(sql`lower(${usersTable.username}) = ${username.toLowerCase()}`).limit(1);
+    if (u) throw new HttpError(409, "Username already taken");
+  } else {
+    const base = (email.split("@")[0] ?? "user").toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 20) || "user";
+    for (let i = 0; i < 10 && !username; i++) {
+      const candidate = i === 0 ? base : `${base}${Math.floor(1000 + Math.random() * 9000)}`;
+      const [u] = await db.select({ id: usersTable.id }).from(usersTable).where(sql`lower(${usersTable.username}) = ${candidate}`).limit(1);
+      if (!u) username = candidate;
+    }
+    if (!username) throw new HttpError(409, "Couldn't make a free username; please enter one");
+  }
+
+  // Nobody knows this password: the user sets their own through the link.
+  const passwordHash = await hashPassword(randomBytes(32).toString("base64url") + "Aa1!");
+  const userId = generateId("usr");
+  const tokenId = generateId("rst") + randomBytes(16).toString("hex");
+  const currency: WalletCurrency = usdAccountingOn() ? "USD" : "USDT";
+
+  let transactionId: string | null = null;
+  const created = await db.transaction(async (txn) => {
+    const [user] = await txn.insert(usersTable).values({
+      id: userId, email, passwordHash, username, firstName, lastName,
+    }).returning();
+    await createUserWallets(txn, userId);
+    await auditTx(txn, req.user!.userId, "ADMIN_CREATE_USER", "user", userId, req.ip ?? "", req.headers["user-agent"], null, {
+      email, username, openingBalance: hasBalance ? rawBalance : null, currency: hasBalance ? currency : null, pending: hasBalance ? pending : null,
+    });
+    if (hasBalance) {
+      transactionId = await creditUserInTx(txn, {
+        userId, currency, amount: rawBalance, source, pending,
+        adminId: req.user!.userId, ip: req.ip ?? "", userAgent: req.headers["user-agent"],
+      });
+    }
+    await txn.insert(passwordResetTokensTable).values({
+      id: tokenId, userId, tokenHash: tokenId, used: false,
+      expiresAt: new Date(Date.now() + SET_PASSWORD_HOURS * 3_600_000),
+    });
+    return user!;
+  });
+
+  const base = process.env["APP_BASE_URL"] || `${req.protocol}://${req.get("host")}`;
+  const setPasswordUrl = `${base.replace(/\/$/, "")}/reset-password?token=${tokenId}`;
+
+  void (async () => {
+    try {
+      await sendEmail("passwordResetUser", created.email, { userName: created.firstName, resetUrl: setPasswordUrl }, req.log);
+    } catch (err) {
+      req.log.warn({ err, userId }, "Set-password email not sent (is email set up?)");
+    }
+  })();
+
+  res.status(201).json({
+    user: mapUser(created),
+    transactionId,
+    openingBalance: hasBalance ? { amount: rawBalance, currency, pending } : null,
+    setPasswordUrl,
+    setPasswordExpiresHours: SET_PASSWORD_HOURS,
+  });
 });
 
 // POST /api/admin/transactions/:id/release — move a pending admin credit into spendable balance

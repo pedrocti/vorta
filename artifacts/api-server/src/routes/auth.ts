@@ -31,7 +31,7 @@ const LEGACY_CURRENCIES = ["USDT", "EUR", "USD", "GBP"] as const;
 
 // New users get one USD wallet once USD accounting is on, and the four legacy
 // wallets until then. Runs in the same transaction that creates the user.
-async function createUserWallets(tx: Tx, userId: string) {
+export async function createUserWallets(tx: Tx, userId: string) {
   const currencies = usdAccountingOn() ? (["USD"] as const) : LEGACY_CURRENCIES;
   for (const currency of currencies) {
     await tx.insert(walletsTable).values({

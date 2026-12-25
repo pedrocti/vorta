@@ -1392,6 +1392,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/AdminUserList"
 
+    post:
+      operationId: adminCreateUser
+      tags: [admin]
+      summary: Create an account, optionally with an opening balance (pending or spendable)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminCreateUserRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminCreateUserResponse'
+        '400':
+          description: Invalid input
+        '409':
+          description: Email or username already in use
   /admin/users/{id}:
     get:
       operationId: getAdminUser
@@ -4066,6 +4087,55 @@ components:
         pending:
           type: boolean
           default: true
+    AdminCreateUserRequest:
+      type: object
+      required: [firstName, lastName, email]
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        email:
+          type: string
+        username:
+          type: string
+          nullable: true
+        openingBalance:
+          type: string
+          nullable: true
+          description: Optional; recorded as an admin credit in the account currency
+        pending:
+          type: boolean
+          default: true
+          description: Hold the opening balance as pending until released
+        source:
+          type: string
+          nullable: true
+          description: Required with an opening balance
+    AdminCreateUserResponse:
+      type: object
+      required: [user, setPasswordUrl, setPasswordExpiresHours]
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+        transactionId:
+          type: string
+          nullable: true
+        openingBalance:
+          type: object
+          nullable: true
+          required: [amount, currency, pending]
+          properties:
+            amount:
+              type: string
+            currency:
+              type: string
+            pending:
+              type: boolean
+        setPasswordUrl:
+          type: string
+        setPasswordExpiresHours:
+          type: integer
     AdminCreditResponse:
       type: object
       properties:
