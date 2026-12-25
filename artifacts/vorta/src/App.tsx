@@ -52,6 +52,7 @@ import AdminConciergeDetail from "@/pages/admin/ConciergeDetail";
 import AdminAuditLog from "@/pages/admin/AuditLog";
 import AdminDepositWallets from "@/pages/admin/DepositWallets";
 import AdminDeposits from "@/pages/admin/Deposits";
+import AdminUsdMigration from "@/pages/admin/UsdMigration";
 import AdminMerchantDeposits from "@/pages/admin/MerchantDeposits";
 import AdminMerchantDepositDetail from "@/pages/admin/MerchantDepositDetail";
 import AdminWithdrawals from "@/pages/admin/Withdrawals";
@@ -209,6 +210,9 @@ function Router() {
       </Route>
       <Route path="/admin/merchant-deposits">
         <RequireAdmin><AdminLayout><AdminMerchantDeposits /></AdminLayout></RequireAdmin>
+      </Route>
+      <Route path="/admin/usd-migration">
+        <RequireAdmin><AdminLayout><AdminUsdMigration /></AdminLayout></RequireAdmin>
       </Route>
       <Route path="/admin/deposits">
         <RequireAdmin><AdminLayout><AdminDeposits /></AdminLayout></RequireAdmin>

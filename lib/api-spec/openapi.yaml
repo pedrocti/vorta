@@ -8,6 +8,8 @@ servers:
   - url: /api
     description: Base API path
 tags:
+  - name: admin-balance-migration
+    description: Moving legacy balances into USD
   - name: health
     description: Health operations
   - name: auth
@@ -166,6 +168,84 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MerchantDeposit'
+  /admin/balance-migration:
+    get:
+      operationId: adminGetBalanceMigration
+      tags: [admin-balance-migration]
+      summary: Legacy balances still to move into USD, open items blocking it, and past runs
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BalanceMigrationStatus'
+  /admin/balance-migration/preview:
+    post:
+      operationId: adminPreviewBalanceMigration
+      tags: [admin-balance-migration]
+      summary: Read-only plan of the balance migration at the given rates
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BalanceMigrationPreviewRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BalanceMigrationPlan'
+        '400':
+          description: Invalid rates
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/balance-migration/execute:
+    post:
+      operationId: adminExecuteBalanceMigration
+      tags: [admin-balance-migration]
+      summary: Run the previewed balance migration (super admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BalanceMigrationExecuteRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BalanceMigrationResult'
+        '409':
+          description: Balances changed since the preview, open items remain, or nothing to move
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/balance-migration/{id}:
+    get:
+      operationId: adminGetBalanceMigrationRun
+      tags: [admin-balance-migration]
+      summary: One past balance migration run with every wallet it moved
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BalanceMigrationRun'
   /admin/merchant-deposits:
     get:
       operationId: adminListMerchantDeposits
@@ -3625,6 +3705,307 @@ components:
       required:
         - status
 
+    BalanceMigrationRate:
+      type: object
+      required: [rate, source]
+      properties:
+        rate:
+          type: string
+          description: USD per one unit of the currency, up to 10 decimals
+        source:
+          type: string
+    BalanceMigrationRates:
+      type: object
+      properties:
+        USDT:
+          $ref: '#/components/schemas/BalanceMigrationRate'
+        EUR:
+          $ref: '#/components/schemas/BalanceMigrationRate'
+        GBP:
+          $ref: '#/components/schemas/BalanceMigrationRate'
+    BalanceMigrationPreviewRequest:
+      type: object
+      required: [rates]
+      properties:
+        rates:
+          $ref: '#/components/schemas/BalanceMigrationRates'
+        userIds:
+          type: array
+          description: Limit the run to these users (omit for everyone)
+          items:
+            type: string
+    BalanceMigrationExecuteRequest:
+      type: object
+      required: [rates, fingerprint, confirm, backupConfirmed]
+      properties:
+        rates:
+          $ref: '#/components/schemas/BalanceMigrationRates'
+        userIds:
+          type: array
+          items:
+            type: string
+        fingerprint:
+          type: string
+        confirm:
+          type: string
+          description: Must be MIGRATE
+        backupConfirmed:
+          type: boolean
+        note:
+          type: string
+    BalanceMigrationBlocker:
+      type: object
+      required: [kind, id, userId, email, currency, amount, label]
+      properties:
+        kind:
+          type: string
+          enum: [PENDING_CREDIT, WITHDRAWAL, TRANSFER, CONCIERGE]
+        id:
+          type: string
+        userId:
+          type: string
+        email:
+          type: string
+        currency:
+          type: string
+        amount:
+          type: string
+        label:
+          type: string
+    BalanceMigrationWarning:
+      type: object
+      required: [kind, id, email, currency, amount, label]
+      properties:
+        kind:
+          type: string
+          enum: [TRANSFER_QUOTE]
+        id:
+          type: string
+        email:
+          type: string
+        currency:
+          type: string
+        amount:
+          type: string
+        label:
+          type: string
+    BalanceMigrationPlanRow:
+      type: object
+      required: [userId, email, name, sourceWalletId, currency, balance, rate, rateSource, usdCredit, usdBalanceBefore, usdBalanceAfter]
+      properties:
+        userId:
+          type: string
+        email:
+          type: string
+        name:
+          type: string
+        sourceWalletId:
+          type: string
+        currency:
+          type: string
+        balance:
+          type: string
+        rate:
+          type: string
+        rateSource:
+          type: string
+        usdCredit:
+          type: string
+        usdBalanceBefore:
+          type: string
+        usdBalanceAfter:
+          type: string
+    BalanceMigrationDust:
+      type: object
+      required: [userId, email, sourceWalletId, currency, balance]
+      properties:
+        userId:
+          type: string
+        email:
+          type: string
+        sourceWalletId:
+          type: string
+        currency:
+          type: string
+        balance:
+          type: string
+    BalanceMigrationTotal:
+      type: object
+      required: [currency, wallets, balance, usd]
+      properties:
+        currency:
+          type: string
+        wallets:
+          type: integer
+        balance:
+          type: string
+        usd:
+          type: string
+    BalanceMigrationPlan:
+      type: object
+      required: [rows, dust, missingRates, blockers, warnings, totals, usdTotal, fingerprint]
+      properties:
+        scope:
+          type: array
+          nullable: true
+          items:
+            type: string
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/BalanceMigrationPlanRow'
+        dust:
+          type: array
+          items:
+            $ref: '#/components/schemas/BalanceMigrationDust'
+        missingRates:
+          type: array
+          items:
+            type: string
+        blockers:
+          type: array
+          items:
+            $ref: '#/components/schemas/BalanceMigrationBlocker'
+        warnings:
+          type: array
+          items:
+            $ref: '#/components/schemas/BalanceMigrationWarning'
+        totals:
+          type: array
+          items:
+            $ref: '#/components/schemas/BalanceMigrationTotal'
+        usdTotal:
+          type: string
+        fingerprint:
+          type: string
+    BalanceMigrationRunSummary:
+      type: object
+      required: [id, executedAt, walletCount, usdTotal, rates, executedByEmail]
+      properties:
+        id:
+          type: string
+        executedAt:
+          type: string
+          format: date-time
+        walletCount:
+          type: integer
+        usdTotal:
+          type: string
+        rates:
+          $ref: '#/components/schemas/BalanceMigrationRates'
+        scopeUserIds:
+          type: array
+          nullable: true
+          items:
+            type: string
+        note:
+          type: string
+          nullable: true
+        executedByEmail:
+          type: string
+    BalanceMigrationStatus:
+      type: object
+      required: [usdAccounting, remaining, blockers, warnings, history]
+      properties:
+        usdAccounting:
+          type: boolean
+        remaining:
+          type: array
+          items:
+            type: object
+            required: [currency, wallets, balance]
+            properties:
+              currency:
+                type: string
+              wallets:
+                type: integer
+              balance:
+                type: string
+        blockers:
+          type: array
+          items:
+            $ref: '#/components/schemas/BalanceMigrationBlocker'
+        warnings:
+          type: array
+          items:
+            $ref: '#/components/schemas/BalanceMigrationWarning'
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/BalanceMigrationRunSummary'
+    BalanceMigrationResult:
+      type: object
+      required: [migrationId, walletCount, usdTotal, totals, dust]
+      properties:
+        migrationId:
+          type: string
+        walletCount:
+          type: integer
+        usdTotal:
+          type: string
+        totals:
+          type: array
+          items:
+            $ref: '#/components/schemas/BalanceMigrationTotal'
+        dust:
+          type: array
+          items:
+            $ref: '#/components/schemas/BalanceMigrationDust'
+    BalanceMigrationRunItem:
+      type: object
+      required: [id, userId, email, currency, originalBalance, usdRate, rateSource, usdCredit, debitTransactionId, creditTransactionId]
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        email:
+          type: string
+        currency:
+          type: string
+        originalBalance:
+          type: string
+        usdRate:
+          type: string
+        rateSource:
+          type: string
+        usdCredit:
+          type: string
+        debitTransactionId:
+          type: string
+        creditTransactionId:
+          type: string
+    BalanceMigrationRun:
+      type: object
+      required: [id, rates, fingerprint, walletCount, usdTotal, executedBy, executedAt, items]
+      properties:
+        id:
+          type: string
+        rates:
+          $ref: '#/components/schemas/BalanceMigrationRates'
+        scopeUserIds:
+          type: array
+          nullable: true
+          items:
+            type: string
+        fingerprint:
+          type: string
+        walletCount:
+          type: integer
+        usdTotal:
+          type: string
+        executedBy:
+          type: string
+        executedAt:
+          type: string
+          format: date-time
+        note:
+          type: string
+          nullable: true
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/BalanceMigrationRunItem'
     ErrorResponse:
       type: object
       required: [error]

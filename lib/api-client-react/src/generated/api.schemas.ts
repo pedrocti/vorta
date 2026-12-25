@@ -65,6 +65,170 @@ export interface HealthStatus {
   status: string;
 }
 
+export interface BalanceMigrationRate {
+  /** USD per one unit of the currency, up to 10 decimals */
+  rate: string;
+  source: string;
+}
+
+export interface BalanceMigrationRates {
+  USDT?: BalanceMigrationRate;
+  EUR?: BalanceMigrationRate;
+  GBP?: BalanceMigrationRate;
+}
+
+export interface BalanceMigrationPreviewRequest {
+  rates: BalanceMigrationRates;
+  /** Limit the run to these users (omit for everyone) */
+  userIds?: string[];
+}
+
+export interface BalanceMigrationExecuteRequest {
+  rates: BalanceMigrationRates;
+  userIds?: string[];
+  fingerprint: string;
+  /** Must be MIGRATE */
+  confirm: string;
+  backupConfirmed: boolean;
+  note?: string;
+}
+
+export type BalanceMigrationBlockerKind = typeof BalanceMigrationBlockerKind[keyof typeof BalanceMigrationBlockerKind];
+
+
+export const BalanceMigrationBlockerKind = {
+  PENDING_CREDIT: 'PENDING_CREDIT',
+  WITHDRAWAL: 'WITHDRAWAL',
+  TRANSFER: 'TRANSFER',
+  CONCIERGE: 'CONCIERGE',
+} as const;
+
+export interface BalanceMigrationBlocker {
+  kind: BalanceMigrationBlockerKind;
+  id: string;
+  userId: string;
+  email: string;
+  currency: string;
+  amount: string;
+  label: string;
+}
+
+export type BalanceMigrationWarningKind = typeof BalanceMigrationWarningKind[keyof typeof BalanceMigrationWarningKind];
+
+
+export const BalanceMigrationWarningKind = {
+  TRANSFER_QUOTE: 'TRANSFER_QUOTE',
+} as const;
+
+export interface BalanceMigrationWarning {
+  kind: BalanceMigrationWarningKind;
+  id: string;
+  email: string;
+  currency: string;
+  amount: string;
+  label: string;
+}
+
+export interface BalanceMigrationPlanRow {
+  userId: string;
+  email: string;
+  name: string;
+  sourceWalletId: string;
+  currency: string;
+  balance: string;
+  rate: string;
+  rateSource: string;
+  usdCredit: string;
+  usdBalanceBefore: string;
+  usdBalanceAfter: string;
+}
+
+export interface BalanceMigrationDust {
+  userId: string;
+  email: string;
+  sourceWalletId: string;
+  currency: string;
+  balance: string;
+}
+
+export interface BalanceMigrationTotal {
+  currency: string;
+  wallets: number;
+  balance: string;
+  usd: string;
+}
+
+export interface BalanceMigrationPlan {
+  scope?: string[] | null;
+  rows: BalanceMigrationPlanRow[];
+  dust: BalanceMigrationDust[];
+  missingRates: string[];
+  blockers: BalanceMigrationBlocker[];
+  warnings: BalanceMigrationWarning[];
+  totals: BalanceMigrationTotal[];
+  usdTotal: string;
+  fingerprint: string;
+}
+
+export interface BalanceMigrationRunSummary {
+  id: string;
+  executedAt: string;
+  walletCount: number;
+  usdTotal: string;
+  rates: BalanceMigrationRates;
+  scopeUserIds?: string[] | null;
+  note?: string | null;
+  executedByEmail: string;
+}
+
+export type BalanceMigrationStatusRemainingItem = {
+  currency: string;
+  wallets: number;
+  balance: string;
+};
+
+export interface BalanceMigrationStatus {
+  usdAccounting: boolean;
+  remaining: BalanceMigrationStatusRemainingItem[];
+  blockers: BalanceMigrationBlocker[];
+  warnings: BalanceMigrationWarning[];
+  history: BalanceMigrationRunSummary[];
+}
+
+export interface BalanceMigrationResult {
+  migrationId: string;
+  walletCount: number;
+  usdTotal: string;
+  totals: BalanceMigrationTotal[];
+  dust: BalanceMigrationDust[];
+}
+
+export interface BalanceMigrationRunItem {
+  id: string;
+  userId: string;
+  email: string;
+  currency: string;
+  originalBalance: string;
+  usdRate: string;
+  rateSource: string;
+  usdCredit: string;
+  debitTransactionId: string;
+  creditTransactionId: string;
+}
+
+export interface BalanceMigrationRun {
+  id: string;
+  rates: BalanceMigrationRates;
+  scopeUserIds?: string[] | null;
+  fingerprint: string;
+  walletCount: number;
+  usdTotal: string;
+  executedBy: string;
+  executedAt: string;
+  note?: string | null;
+  items: BalanceMigrationRunItem[];
+}
+
 export interface ErrorResponse {
   error: string;
 }

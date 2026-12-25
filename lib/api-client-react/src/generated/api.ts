@@ -45,6 +45,12 @@ import type {
   AssistantStatus,
   AuditLogList,
   AuthResponse,
+  BalanceMigrationExecuteRequest,
+  BalanceMigrationPlan,
+  BalanceMigrationPreviewRequest,
+  BalanceMigrationResult,
+  BalanceMigrationRun,
+  BalanceMigrationStatus,
   CardAdminApplication,
   CardApplication,
   CardApproveRequest,
@@ -745,6 +751,302 @@ export const useCancelMerchantDeposit = <TError = ErrorType<unknown>,
       > => {
       return useMutation(getCancelMerchantDepositMutationOptions(options));
     }
+
+export const getAdminGetBalanceMigrationUrl = () => {
+
+
+
+
+  return `/api/admin/balance-migration`
+}
+
+/**
+ * @summary Legacy balances still to move into USD, open items blocking it, and past runs
+ */
+export const adminGetBalanceMigration = async ( options?: RequestInit): Promise<BalanceMigrationStatus> => {
+
+  return customFetch<BalanceMigrationStatus>(getAdminGetBalanceMigrationUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAdminGetBalanceMigrationQueryKey = () => {
+    return [
+    `/api/admin/balance-migration`
+    ] as const;
+    }
+
+
+export const getAdminGetBalanceMigrationQueryOptions = <TData = Awaited<ReturnType<typeof adminGetBalanceMigration>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminGetBalanceMigration>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAdminGetBalanceMigrationQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof adminGetBalanceMigration>>> = ({ signal }) => adminGetBalanceMigration({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof adminGetBalanceMigration>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type AdminGetBalanceMigrationQueryResult = NonNullable<Awaited<ReturnType<typeof adminGetBalanceMigration>>>
+export type AdminGetBalanceMigrationQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Legacy balances still to move into USD, open items blocking it, and past runs
+ */
+
+export function useAdminGetBalanceMigration<TData = Awaited<ReturnType<typeof adminGetBalanceMigration>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminGetBalanceMigration>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getAdminGetBalanceMigrationQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getAdminPreviewBalanceMigrationUrl = () => {
+
+
+
+
+  return `/api/admin/balance-migration/preview`
+}
+
+/**
+ * @summary Read-only plan of the balance migration at the given rates
+ */
+export const adminPreviewBalanceMigration = async (balanceMigrationPreviewRequest: BalanceMigrationPreviewRequest, options?: RequestInit): Promise<BalanceMigrationPlan> => {
+
+  return customFetch<BalanceMigrationPlan>(getAdminPreviewBalanceMigrationUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      balanceMigrationPreviewRequest,)
+  }
+);}
+
+
+
+
+export const getAdminPreviewBalanceMigrationMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminPreviewBalanceMigration>>, TError,{data: BodyType<BalanceMigrationPreviewRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminPreviewBalanceMigration>>, TError,{data: BodyType<BalanceMigrationPreviewRequest>}, TContext> => {
+
+const mutationKey = ['adminPreviewBalanceMigration'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminPreviewBalanceMigration>>, {data: BodyType<BalanceMigrationPreviewRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  adminPreviewBalanceMigration(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminPreviewBalanceMigrationMutationResult = NonNullable<Awaited<ReturnType<typeof adminPreviewBalanceMigration>>>
+    export type AdminPreviewBalanceMigrationMutationBody = BodyType<BalanceMigrationPreviewRequest>
+    export type AdminPreviewBalanceMigrationMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Read-only plan of the balance migration at the given rates
+ */
+export const useAdminPreviewBalanceMigration = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminPreviewBalanceMigration>>, TError,{data: BodyType<BalanceMigrationPreviewRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminPreviewBalanceMigration>>,
+        TError,
+        {data: BodyType<BalanceMigrationPreviewRequest>},
+        TContext
+      > => {
+      return useMutation(getAdminPreviewBalanceMigrationMutationOptions(options));
+    }
+
+export const getAdminExecuteBalanceMigrationUrl = () => {
+
+
+
+
+  return `/api/admin/balance-migration/execute`
+}
+
+/**
+ * @summary Run the previewed balance migration (super admin only)
+ */
+export const adminExecuteBalanceMigration = async (balanceMigrationExecuteRequest: BalanceMigrationExecuteRequest, options?: RequestInit): Promise<BalanceMigrationResult> => {
+
+  return customFetch<BalanceMigrationResult>(getAdminExecuteBalanceMigrationUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      balanceMigrationExecuteRequest,)
+  }
+);}
+
+
+
+
+export const getAdminExecuteBalanceMigrationMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminExecuteBalanceMigration>>, TError,{data: BodyType<BalanceMigrationExecuteRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminExecuteBalanceMigration>>, TError,{data: BodyType<BalanceMigrationExecuteRequest>}, TContext> => {
+
+const mutationKey = ['adminExecuteBalanceMigration'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminExecuteBalanceMigration>>, {data: BodyType<BalanceMigrationExecuteRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  adminExecuteBalanceMigration(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminExecuteBalanceMigrationMutationResult = NonNullable<Awaited<ReturnType<typeof adminExecuteBalanceMigration>>>
+    export type AdminExecuteBalanceMigrationMutationBody = BodyType<BalanceMigrationExecuteRequest>
+    export type AdminExecuteBalanceMigrationMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Run the previewed balance migration (super admin only)
+ */
+export const useAdminExecuteBalanceMigration = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminExecuteBalanceMigration>>, TError,{data: BodyType<BalanceMigrationExecuteRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminExecuteBalanceMigration>>,
+        TError,
+        {data: BodyType<BalanceMigrationExecuteRequest>},
+        TContext
+      > => {
+      return useMutation(getAdminExecuteBalanceMigrationMutationOptions(options));
+    }
+
+export const getAdminGetBalanceMigrationRunUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/balance-migration/${id}`
+}
+
+/**
+ * @summary One past balance migration run with every wallet it moved
+ */
+export const adminGetBalanceMigrationRun = async (id: string, options?: RequestInit): Promise<BalanceMigrationRun> => {
+
+  return customFetch<BalanceMigrationRun>(getAdminGetBalanceMigrationRunUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAdminGetBalanceMigrationRunQueryKey = (id: string,) => {
+    return [
+    `/api/admin/balance-migration/${id}`
+    ] as const;
+    }
+
+
+export const getAdminGetBalanceMigrationRunQueryOptions = <TData = Awaited<ReturnType<typeof adminGetBalanceMigrationRun>>, TError = ErrorType<unknown>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminGetBalanceMigrationRun>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAdminGetBalanceMigrationRunQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof adminGetBalanceMigrationRun>>> = ({ signal }) => adminGetBalanceMigrationRun(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof adminGetBalanceMigrationRun>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type AdminGetBalanceMigrationRunQueryResult = NonNullable<Awaited<ReturnType<typeof adminGetBalanceMigrationRun>>>
+export type AdminGetBalanceMigrationRunQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary One past balance migration run with every wallet it moved
+ */
+
+export function useAdminGetBalanceMigrationRun<TData = Awaited<ReturnType<typeof adminGetBalanceMigrationRun>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminGetBalanceMigrationRun>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getAdminGetBalanceMigrationRunQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
 
 export const getAdminListMerchantDepositsUrl = (params?: AdminListMerchantDepositsParams,) => {
   const normalizedParams = new URLSearchParams();

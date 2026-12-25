@@ -29,6 +29,13 @@
       "when": 1798158486555,
       "tag": "0003_add_merchant_deposits",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798161090914,
+      "tag": "0004_add_balance_migrations",
+      "breakpoints": true
     }
   ]
 }
