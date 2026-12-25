@@ -818,3 +818,21 @@ html{scroll-padding-top:90px}
 .c3-tap{width:clamp(14px,4vw,22px);height:auto;color:#d8d6d0}
 .c3-tap i{display:none}
 @media(max-width:580px){.card3d-stage{width:min(56%,215px);margin-bottom:34px}}
+
+/* v12 — Cards page uses the homepage 3D card */
+.cards-page .card-view{min-height:420px;padding-bottom:96px}
+.card-view .card3d-stage{width:min(62%,320px)}
+.card-view .card-type-label{position:absolute;left:0;right:0;bottom:64px;text-align:center;font-size:10.5px;letter-spacing:.2em;color:#9c9a95;z-index:3}
+.card3d-stage.is-virtual .card3d-front .card3d-face{background:linear-gradient(132deg,#f6d58b 0%,#d6a14a 45%,#8c5e1e 100%);border-color:#ffe7ad80}
+.card3d-stage.is-virtual .c3-brand,.card3d-stage.is-virtual .c3-number,.card3d-stage.is-virtual .c3-bottom,.card3d-stage.is-virtual .c3-tap{color:#2a1c06;text-shadow:none}
+.card3d-stage.is-virtual .c3-brand b{color:#6b4410}
+.card3d-stage.is-virtual .c3-bottom small{color:#4a3410;opacity:1}
+.card3d-stage.is-virtual .c3-brand img{filter:brightness(.45) sepia(1) saturate(2.4) hue-rotate(-12deg)}
+.card3d-stage.is-virtual .card3d-back .card3d-face{background:linear-gradient(140deg,#3a3a3c,#1d1d1f 60%,#111);border-color:#ffffff1f}
+.card3d-stage.is-virtual .c3-virtual{color:#d9d6cf}
+.card3d-stage.is-virtual .c3-mark{filter:none}
+.c3-frozen{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:3;padding:5px 11px;border-radius:999px;background:#0b1b2acc;color:#cfe8ff;font-size:clamp(8px,2.2vw,11px);font-weight:700;letter-spacing:.18em;border:1px solid #9fd2ff55;opacity:0;transition:opacity .25s}
+.card3d-stage.is-frozen .card3d-front .card3d-face{filter:grayscale(.85) brightness(.75)}
+.card3d-stage.is-frozen .c3-frozen{opacity:1}
+.card3d-front .card3d-face{transition:filter .3s,background .3s}
+@media(max-width:580px){.cards-page .card-view{min-height:340px;padding-bottom:88px}.card-view .card3d-stage{width:min(62%,230px);margin-right:6%}.card-view .c3-number{font-size:clamp(10px,3vw,14px);letter-spacing:.03em}.card-view .card-type-label{bottom:56px;font-size:9.5px}}
