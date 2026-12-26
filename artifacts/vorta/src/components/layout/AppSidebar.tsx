@@ -2,7 +2,7 @@ import { Link, useLocation } from "wouter";
 import { VortaLogo } from "@/components/shared/VortaLogo";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
 import {   Home, ArrowRightLeft, UserCircle, FileCheck, LogOut, Loader2, Sparkles, ArrowUpRight , MessageCircle, TrendingUp, Send, CreditCard,
-  ShieldCheck, Wallet, ArrowDownLeft, Receipt, PiggyBank, Globe, LifeBuoy } from "lucide-react";
+  ShieldCheck, Wallet, ArrowDownLeft, Receipt, PiggyBank, Globe, LifeBuoy, Landmark } from "lucide-react";
 import { useGetMe, useLogout } from "@workspace/api-client-react";
 import { clearToken } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
@@ -24,6 +24,7 @@ const mainNavItems = [
   { title: "Pay bills", url: "/bills", icon: Receipt },
   { title: "Concierge", url: "/concierge", icon: MessageCircle },
   { title: "Invest", url: "/invest", icon: TrendingUp },
+  { title: "Loans", url: "/loans", icon: Landmark },
   { title: "Transactions", url: "/transactions", icon: ArrowRightLeft },
 ];
 

@@ -14,6 +14,7 @@ production database.
 | `0002_add_deposit_conversions.sql` | Creates `deposit_conversions`, one row per deposit converted to USD at approval. Run it with `--single-transaction`; a second run fails with "already exists" and changes nothing. | Yes, once, **before** the Phase 2b deposit-conversion code is deployed. Applied to production on: _(fill in)_ |
 | `0003_add_merchant_deposits.sql` | Creates `merchant_deposits`, the merchant deposit requests. Run it with `--single-transaction`; a second run fails with "already exists" and changes nothing. | Yes, once, **before** the merchant deposit code is deployed. |
 | `0007_add_payment_links.sql` | Creates `payment_links`, the admin payment links clients pay through `/pay/<code>`. Run it with `--single-transaction`; a second run fails with "already exists" and changes nothing. | Yes, once, **before** the payment links code is deployed. |
+| `0008_add_loan_applications.sql` | Creates `loan_applications` (personal and business loan applications). Run it with `--single-transaction`; a second run fails with "already exists" and changes nothing. | Yes, once, **before** the loans code is deployed. |
 
 ## Applying a migration to production
 

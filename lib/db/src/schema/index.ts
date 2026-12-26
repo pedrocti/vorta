@@ -21,3 +21,4 @@ export * from "./balanceMigrations";
 export * from "./savings";
 export * from "./support";
 export * from "./paymentLinks";
+export * from "./loans";

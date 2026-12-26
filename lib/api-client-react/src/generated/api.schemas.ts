@@ -5,6 +5,144 @@
  * Vorta fintech API specification
  * OpenAPI spec version: 0.1.0
  */
+export type LoanApplicationLoanType = typeof LoanApplicationLoanType[keyof typeof LoanApplicationLoanType];
+
+
+export const LoanApplicationLoanType = {
+  PERSONAL: 'PERSONAL',
+  BUSINESS: 'BUSINESS',
+} as const;
+
+export type LoanApplicationPreferredContact = typeof LoanApplicationPreferredContact[keyof typeof LoanApplicationPreferredContact];
+
+
+export const LoanApplicationPreferredContact = {
+  EMAIL: 'EMAIL',
+  PHONE: 'PHONE',
+  WHATSAPP: 'WHATSAPP',
+} as const;
+
+export type LoanApplicationStatus = typeof LoanApplicationStatus[keyof typeof LoanApplicationStatus];
+
+
+export const LoanApplicationStatus = {
+  SUBMITTED: 'SUBMITTED',
+  IN_REVIEW: 'IN_REVIEW',
+  CONTACTED: 'CONTACTED',
+  APPROVED: 'APPROVED',
+  DECLINED: 'DECLINED',
+  WITHDRAWN: 'WITHDRAWN',
+} as const;
+
+export interface LoanApplication {
+  id: string;
+  reference: string;
+  loanType: LoanApplicationLoanType;
+  amount: string;
+  currency: string;
+  termMonths: number;
+  purpose: string;
+  employmentStatus?: string | null;
+  monthlyIncomeBand?: string | null;
+  businessName?: string | null;
+  businessRegistration?: string | null;
+  businessYears?: string | null;
+  monthlyRevenueBand?: string | null;
+  contactPhone?: string | null;
+  preferredContact: LoanApplicationPreferredContact;
+  status: LoanApplicationStatus;
+  userNote?: string | null;
+  termsAcceptedAt: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LoanApplicationList {
+  applications: LoanApplication[];
+}
+
+export type AdminLoanApplicationUser = {
+  id: string;
+  email: string;
+  name: string;
+  kycStatus: string;
+  phone?: string | null;
+};
+
+export type AdminLoanApplication = LoanApplication & ({
+  adminNote?: string | null;
+  reviewedAt?: string | null;
+  user: AdminLoanApplicationUser;
+});
+
+export type AdminLoanApplicationListCounts = {[key: string]: number};
+
+export interface AdminLoanApplicationList {
+  applications: AdminLoanApplication[];
+  counts: AdminLoanApplicationListCounts;
+}
+
+export type AdminLoanApplicationDetailHistoryItemAfter = { [key: string]: unknown } | null;
+
+export type AdminLoanApplicationDetailHistoryItem = {
+  action: string;
+  at: string;
+  after?: AdminLoanApplicationDetailHistoryItemAfter;
+};
+
+export type AdminLoanApplicationDetail = AdminLoanApplication & {
+  history: AdminLoanApplicationDetailHistoryItem[];
+};
+
+export type LoanApplicationInputLoanType = typeof LoanApplicationInputLoanType[keyof typeof LoanApplicationInputLoanType];
+
+
+export const LoanApplicationInputLoanType = {
+  PERSONAL: 'PERSONAL',
+  BUSINESS: 'BUSINESS',
+} as const;
+
+export type LoanApplicationInputPreferredContact = typeof LoanApplicationInputPreferredContact[keyof typeof LoanApplicationInputPreferredContact];
+
+
+export const LoanApplicationInputPreferredContact = {
+  EMAIL: 'EMAIL',
+  PHONE: 'PHONE',
+  WHATSAPP: 'WHATSAPP',
+} as const;
+
+export interface LoanApplicationInput {
+  loanType: LoanApplicationInputLoanType;
+  amount: string;
+  termMonths: number;
+  purpose: string;
+  employmentStatus?: string | null;
+  monthlyIncomeBand?: string | null;
+  businessName?: string | null;
+  businessRegistration?: string | null;
+  businessYears?: string | null;
+  monthlyRevenueBand?: string | null;
+  contactPhone?: string | null;
+  preferredContact: LoanApplicationInputPreferredContact;
+  acceptTerms: boolean;
+}
+
+export type LoanStatusInputStatus = typeof LoanStatusInputStatus[keyof typeof LoanStatusInputStatus];
+
+
+export const LoanStatusInputStatus = {
+  IN_REVIEW: 'IN_REVIEW',
+  CONTACTED: 'CONTACTED',
+  APPROVED: 'APPROVED',
+  DECLINED: 'DECLINED',
+} as const;
+
+export interface LoanStatusInput {
+  status: LoanStatusInputStatus;
+  userNote?: string | null;
+  adminNote?: string | null;
+}
+
 export type PaymentLinkPublicMethod = typeof PaymentLinkPublicMethod[keyof typeof PaymentLinkPublicMethod];
 
 
@@ -2352,6 +2490,10 @@ export interface CardCloseRequest {
 }
 
 export type AdminListPaymentLinksParams = {
+status?: string;
+};
+
+export type AdminListLoanApplicationsParams = {
 status?: string;
 };
 
