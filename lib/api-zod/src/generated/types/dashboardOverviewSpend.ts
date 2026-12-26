@@ -7,7 +7,15 @@
  */
 import type { DashboardOverviewSpendCategoriesItem } from './dashboardOverviewSpendCategoriesItem';
 
+/**
+ * Spend Insight over the last periodDays days, across the USD and USDT accounts
+ */
 export type DashboardOverviewSpend = {
+  periodDays: number;
+  /** Money out in the period */
   total: string;
+  moneyIn: string;
+  transactionCount: number;
+  /** Largest first */
   categories: DashboardOverviewSpendCategoriesItem[];
 };

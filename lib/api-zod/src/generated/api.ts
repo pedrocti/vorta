@@ -2279,13 +2279,17 @@ export const GetDashboardSummaryResponse = zod.object({
 }))
 }),
   "spend": zod.object({
-  "total": zod.string(),
+  "periodDays": zod.number(),
+  "total": zod.string().describe('Money out in the period'),
+  "moneyIn": zod.string(),
+  "transactionCount": zod.number(),
   "categories": zod.array(zod.object({
-  "key": zod.enum(['bills', 'concierge', 'transfers', 'other']),
+  "key": zod.enum(['bills', 'concierge', 'transfers', 'withdrawals', 'investments', 'fees', 'other']),
   "label": zod.string(),
-  "amount": zod.string()
-}))
-})
+  "amount": zod.string(),
+  "count": zod.number()
+})).describe('Largest first')
+}).describe('Spend Insight over the last periodDays days, across the USD and USDT accounts')
 }).optional(),
   "wallets": zod.array(zod.object({
   "id": zod.string(),

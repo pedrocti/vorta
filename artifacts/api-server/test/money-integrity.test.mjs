@@ -595,11 +595,14 @@ test("the dashboard overview adds up from the ledger", async () => {
   assert.equal(overview.currency, "USDT");
   assert.equal(overview.balance, "45.00000000");
   assert.deepEqual(overview.month, { moneyIn: "0.00000000", moneyOut: "55.00000000", net: "-55.00000000" });
-  assert.deepEqual(overview.spend.categories.map((c) => [c.key, c.amount]), [
-    ["concierge", "25.00000000"],
-    ["transfers", "30.00000000"],
+  // Largest first.
+  assert.deepEqual(overview.spend.categories.map((c) => [c.key, c.amount, c.count]), [
+    ["transfers", "30.00000000", 1],
+    ["concierge", "25.00000000", 1],
   ]);
   assert.equal(overview.spend.total, "55.00000000");
+  assert.equal(overview.spend.periodDays, 30);
+  assert.equal(overview.spend.moneyIn, "0.00000000");
   assert.equal(overview.held.total, "25.00000000");
   assert.deepEqual(overview.held.items.map((h) => h.kind), ["CONCIERGE"]);
   assert.equal(overview.pending.depositsInReview, 1);
@@ -614,5 +617,26 @@ test("a pending withdrawal shows as held and as spending", async () => {
   await withdraw(u, "30");
   const { overview } = await get(u, "/dashboard/summary");
   assert.equal(overview.held.total, "30.00000000");
-  assert.deepEqual(overview.spend.categories.map((c) => [c.key, c.amount]), [["other", "30.00000000"]]);
+  assert.deepEqual(overview.spend.categories.map((c) => [c.key, c.amount]), [["withdrawals", "30.00000000"]]);
+});
+
+test("Spend Insight covers the last 30 days, not just this month, and counts money in", async () => {
+  const u = await makeUser({ balance: "500" });
+  const w = (await sql(`select id from wallets where user_id=$1 and currency='USDT'`, [u.id]))[0].id;
+  const row = (type, amount, daysAgo) => sql(
+    `insert into transactions (id,user_id,wallet_id,type,status,amount,currency,balance_before,balance_after,reference,created_at)
+     values ($1,$2,$3,$4,'COMPLETED',$5,'USDT',0,0,$1, now() - ($6 || ' days')::interval)`,
+    [`t${id()}`, u.id, w, type, amount, String(daysAgo)]);
+  await row("DEPOSIT", "400", 25);       // inside the window, even if it was last month
+  await row("BILL_PAYMENT", "60", 20);
+  await row("FEE", "2", 20);
+  await row("BILL_PAYMENT", "999", 45);  // outside the window
+  const { overview } = await get(u, "/dashboard/summary");
+  assert.equal(overview.spend.moneyIn, "400.00000000");
+  assert.equal(overview.spend.total, "62.00000000");
+  assert.equal(overview.spend.transactionCount, 3);
+  assert.deepEqual(overview.spend.categories.map((c) => [c.key, c.amount, c.count]), [
+    ["bills", "60.00000000", 1],
+    ["fees", "2.00000000", 1],
+  ]);
 });

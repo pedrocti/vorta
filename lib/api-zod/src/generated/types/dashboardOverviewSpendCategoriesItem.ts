@@ -11,4 +11,5 @@ export type DashboardOverviewSpendCategoriesItem = {
   key: DashboardOverviewSpendCategoriesItemKey;
   label: string;
   amount: string;
+  count: number;
 };

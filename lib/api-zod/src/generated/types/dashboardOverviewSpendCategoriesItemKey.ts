@@ -13,5 +13,8 @@ export const DashboardOverviewSpendCategoriesItemKey = {
   bills: 'bills',
   concierge: 'concierge',
   transfers: 'transfers',
+  withdrawals: 'withdrawals',
+  investments: 'investments',
+  fees: 'fees',
   other: 'other',
 } as const;
