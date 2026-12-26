@@ -15,9 +15,12 @@ export type Frequency = "DAILY" | "WEEKLY" | "MONTHLY";
 // ---- settings --------------------------------------------------------------
 
 export async function getSavingsSettings(exec: Exec = db): Promise<SavingsSettings> {
-  await exec.insert(savingsSettingsTable).values({ id: "default" }).onConflictDoNothing();
+  // Read first; create the default row only the first time (one trip, no write, on every later call).
   const [row] = await exec.select().from(savingsSettingsTable).where(eq(savingsSettingsTable.id, "default"));
-  return row!;
+  if (row) return row;
+  await exec.insert(savingsSettingsTable).values({ id: "default" }).onConflictDoNothing();
+  const [created] = await exec.select().from(savingsSettingsTable).where(eq(savingsSettingsTable.id, "default"));
+  return created!;
 }
 
 // ---- input checking --------------------------------------------------------

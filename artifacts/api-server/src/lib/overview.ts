@@ -83,98 +83,88 @@ export async function buildOverview(userId: string, wallets: Wallet[]) {
   // This calendar month (UTC), in the primary currency.
   const now = new Date();
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
-  const monthRows = await db
-    .select()
-    .from(transactionsTable)
-    .where(and(
-      eq(transactionsTable.userId, userId),
-      eq(transactionsTable.currency, primaryCurrency),
-      gte(transactionsTable.createdAt, monthStart),
-    ))
-    .orderBy(desc(transactionsTable.createdAt))
-    .limit(2000);
-
-  const month = await tally(monthRows);
-
-  // Spend Insight: the last 30 days across the dollar accounts.
   const windowStart = new Date(now.getTime() - SPEND_WINDOW_DAYS * 24 * 60 * 60 * 1000);
-  const windowRows = await db
-    .select()
-    .from(transactionsTable)
-    .where(and(
-      eq(transactionsTable.userId, userId),
-      inArray(transactionsTable.currency, [...DOLLAR_CURRENCIES]),
-      gte(transactionsTable.createdAt, windowStart),
-    ))
-    .orderBy(desc(transactionsTable.createdAt))
-    .limit(5000);
-  const recent = await tally(windowRows);
 
-  // Held: money already taken from the balance for something still in progress.
+  // All of these are independent, so they go to the database together.
+  const [monthRows, windowRows, pendingWithdrawals, heldTransfers, heldConcierge, [{ cryptoInReview }], [{ merchantInProgress }], { rows: savingsRows }] = await Promise.all([
+    // This calendar month (UTC), in the primary currency.
+    db.select().from(transactionsTable)
+      .where(and(
+        eq(transactionsTable.userId, userId),
+        eq(transactionsTable.currency, primaryCurrency),
+        gte(transactionsTable.createdAt, monthStart),
+      ))
+      .orderBy(desc(transactionsTable.createdAt))
+      .limit(2000),
+    // Spend Insight: the last 30 days across the dollar accounts.
+    db.select().from(transactionsTable)
+      .where(and(
+        eq(transactionsTable.userId, userId),
+        inArray(transactionsTable.currency, [...DOLLAR_CURRENCIES]),
+        gte(transactionsTable.createdAt, windowStart),
+      ))
+      .orderBy(desc(transactionsTable.createdAt))
+      .limit(5000),
+    // Held: money already taken from the balance for something still in progress.
+    db.select({ id: transactionsTable.id, amount: transactionsTable.amount, description: transactionsTable.description })
+      .from(transactionsTable)
+      .where(and(
+        eq(transactionsTable.userId, userId),
+        eq(transactionsTable.currency, primaryCurrency),
+        eq(transactionsTable.type, "WITHDRAWAL"),
+        eq(transactionsTable.status, "PENDING"),
+      )),
+    db.select({ id: transferRequestsTable.id, amount: transferRequestsTable.heldAmount, type: transferRequestsTable.destinationType })
+      .from(transferRequestsTable)
+      .where(and(
+        eq(transferRequestsTable.userId, userId),
+        eq(transferRequestsTable.sourceCurrency, primaryCurrency),
+        inArray(transferRequestsTable.status, ["PAID_HOLDING", "PROCESSING"]),
+      )),
+    db.select({ id: conciergeRequestsTable.id, title: conciergeRequestsTable.title, amount: transactionsTable.amount })
+      .from(conciergeRequestsTable)
+      .innerJoin(transactionsTable, and(
+        eq(transactionsTable.userId, conciergeRequestsTable.userId),
+        sql`${transactionsTable.metadata}->>'conciergeRequestId' = ${conciergeRequestsTable.id}`,
+        sql`${transactionsTable.metadata}->>'hold' = 'true'`,
+      ))
+      .where(and(
+        eq(conciergeRequestsTable.userId, userId),
+        eq(transactionsTable.currency, primaryCurrency),
+        inArray(conciergeRequestsTable.status, ["PAID_HOLDING", "FULFILLING"]),
+      )),
+    // Pending: money on its way in that can't be spent yet.
+    db.select({ cryptoInReview: sql<number>`count(*)::int` })
+      .from(transactionsTable)
+      .where(and(
+        eq(transactionsTable.userId, userId),
+        eq(transactionsTable.type, "DEPOSIT"),
+        eq(transactionsTable.status, "PENDING"),
+        sql`${transactionsTable.metadata}->>'depositSessionId' is not null`,
+      )),
+    db.select({ merchantInProgress: sql<number>`count(*)::int` })
+      .from(merchantDepositsTable)
+      .where(and(
+        eq(merchantDepositsTable.userId, userId),
+        inArray(merchantDepositsTable.status, ["REQUESTED", "INSTRUCTIONS_SENT", "PAID"]),
+      )),
+    // HiveSave: money the user has put aside. Plans only exist in USD.
+    db.execute(sql`
+      select coalesce(sum(balance), 0)::text as balance, count(*)::int as plans,
+             coalesce(sum(interest_earned), 0)::text as interest
+      from savings_plans where user_id = ${userId} and status = 'ACTIVE'`),
+  ]);
+
+  const [month, recent] = await Promise.all([tally(monthRows), tally(windowRows)]);
+
   const held: { kind: "WITHDRAWAL" | "TRANSFER" | "CONCIERGE"; id: string; label: string; amount: string }[] = [];
-  const pendingWithdrawals = await db
-    .select({ id: transactionsTable.id, amount: transactionsTable.amount, description: transactionsTable.description })
-    .from(transactionsTable)
-    .where(and(
-      eq(transactionsTable.userId, userId),
-      eq(transactionsTable.currency, primaryCurrency),
-      eq(transactionsTable.type, "WITHDRAWAL"),
-      eq(transactionsTable.status, "PENDING"),
-    ));
   for (const w of pendingWithdrawals) held.push({ kind: "WITHDRAWAL", id: w.id, label: w.description ?? "Withdrawal", amount: w.amount });
-
-  const heldTransfers = await db
-    .select({ id: transferRequestsTable.id, amount: transferRequestsTable.heldAmount, type: transferRequestsTable.destinationType })
-    .from(transferRequestsTable)
-    .where(and(
-      eq(transferRequestsTable.userId, userId),
-      eq(transferRequestsTable.sourceCurrency, primaryCurrency),
-      inArray(transferRequestsTable.status, ["PAID_HOLDING", "PROCESSING"]),
-    ));
   for (const t of heldTransfers) {
     if (t.amount) held.push({ kind: "TRANSFER", id: t.id, label: `Transfer · ${t.type.replace(/_/g, " ").toLowerCase()}`, amount: t.amount });
   }
-
-  const heldConcierge = await db
-    .select({ id: conciergeRequestsTable.id, title: conciergeRequestsTable.title, amount: transactionsTable.amount })
-    .from(conciergeRequestsTable)
-    .innerJoin(transactionsTable, and(
-      eq(transactionsTable.userId, conciergeRequestsTable.userId),
-      sql`${transactionsTable.metadata}->>'conciergeRequestId' = ${conciergeRequestsTable.id}`,
-      sql`${transactionsTable.metadata}->>'hold' = 'true'`,
-    ))
-    .where(and(
-      eq(conciergeRequestsTable.userId, userId),
-      eq(transactionsTable.currency, primaryCurrency),
-      inArray(conciergeRequestsTable.status, ["PAID_HOLDING", "FULFILLING"]),
-    ));
   for (const c of heldConcierge) held.push({ kind: "CONCIERGE", id: c.id, label: c.title, amount: c.amount });
-
   const heldTotal = held.reduce((sum, h) => sum + units(h.amount), 0n);
 
-  // Pending: money on its way in that can't be spent yet.
-  const [{ cryptoInReview }] = await db
-    .select({ cryptoInReview: sql<number>`count(*)::int` })
-    .from(transactionsTable)
-    .where(and(
-      eq(transactionsTable.userId, userId),
-      eq(transactionsTable.type, "DEPOSIT"),
-      eq(transactionsTable.status, "PENDING"),
-      sql`${transactionsTable.metadata}->>'depositSessionId' is not null`,
-    ));
-  const [{ merchantInProgress }] = await db
-    .select({ merchantInProgress: sql<number>`count(*)::int` })
-    .from(merchantDepositsTable)
-    .where(and(
-      eq(merchantDepositsTable.userId, userId),
-      inArray(merchantDepositsTable.status, ["REQUESTED", "INSTRUCTIONS_SENT", "PAID"]),
-    ));
-
-  // HiveSave: money the user has put aside. Plans only exist in USD.
-  const { rows: savingsRows } = await db.execute(sql`
-    select coalesce(sum(balance), 0)::text as balance, count(*)::int as plans,
-           coalesce(sum(interest_earned), 0)::text as interest
-    from savings_plans where user_id = ${userId} and status = 'ACTIVE'`);
   const savingsRow = savingsRows[0] as { balance: string; plans: number; interest: string };
 
   return {

@@ -14,8 +14,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { openLiveChat } from "@/lib/liveChat";
 import {
   BalanceCard, ActionRow, HOME_ACTIONS, SERVICE_ACTIONS, SectionHeader, AccountsList, PromoCard,
-  TxList, SpendInsight, useHiddenBalance, type PromoKind,
+  TxList, SpendInsight, useHiddenBalance, surface, type PromoKind,
 } from "@/components/home/HomeParts";
+import { cn } from "@/lib/utils";
 
 const ACTIVE_CARD_STATUSES = ["PENDING", "APPROVED", "SHIPPED", "ACTIVE", "SUSPENDED"];
 
@@ -25,7 +26,7 @@ function greeting() {
 }
 
 export default function Dashboard() {
-  const { data: summary, isLoading } = useGetDashboardSummary();
+  const { data: summary, isLoading, isError, refetch, isFetching } = useGetDashboardSummary();
   const { data: user } = useGetMe();
   const { data: cards } = useListMyCards({ query: { queryKey: getListMyCardsQueryKey(), refetchInterval: 60000 } });
   const { data: transfers } = useListMyTransfers();
@@ -43,6 +44,21 @@ export default function Dashboard() {
     return null;
   }, [user, cards, transfers]);
 
+  // A failed load says so and offers a retry, instead of showing the skeleton forever.
+  if (isError && !summary) {
+    return (
+      <div className="page-enter mx-auto w-full max-w-[560px] pt-10">
+        <div className={cn(surface, "p-8 flex flex-col items-center text-center gap-4")} role="alert">
+          <h1 className="text-[20px] font-semibold tracking-[-0.02em]">Your dashboard didn't load</h1>
+          <p className="text-[13.5px] text-muted-foreground">Check your connection and try again. Your money is safe; this only affects what's shown.</p>
+          <button type="button" onClick={() => refetch()} disabled={isFetching}
+            className="rounded-full bg-primary px-5 py-2.5 text-[14px] font-semibold text-primary-foreground disabled:opacity-60">
+            {isFetching ? "Trying again…" : "Try again"}
+          </button>
+        </div>
+      </div>
+    );
+  }
   if (isLoading || !summary?.overview) return <DashboardSkeleton />;
   const overview = summary.overview;
   const hasCard = !!cards?.some((c) => ACTIVE_CARD_STATUSES.includes(c.status));
