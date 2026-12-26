@@ -1,7 +1,7 @@
 import { Link, useLocation } from "wouter";
 import { VortaLogo } from "@/components/shared/VortaLogo";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
-import { LayoutDashboard, Users, FileCheck, ArrowRightLeft, ScrollText, LogOut, Loader2, Inbox, Wallet, Mail , MessageCircle, BookOpen, Send,
+import { LayoutDashboard, Users, FileCheck, ArrowRightLeft, ScrollText, LogOut, Loader2, Inbox, Wallet, Mail, MailOpen, MessageCircle, BookOpen, Send,
   Percent,
   Clock,
   CreditCard, Store, Coins, PiggyBank, Globe, LifeBuoy, Link2, Landmark } from "lucide-react";
@@ -70,6 +70,7 @@ const navSections = [
       { title: "Deposit Wallets", url: "/admin/deposit-wallets", icon: Wallet },
       { title: "Fee Schedule", url: "/admin/fees", icon: Percent },
       { title: "Email Settings", url: "/admin/settings/smtp", icon: Mail },
+      { title: "Email Templates", url: "/admin/settings/email-templates", icon: MailOpen },
     ],
   },
 ];

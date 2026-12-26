@@ -8,6 +8,8 @@ servers:
   - url: /api
     description: Base API path
 tags:
+  - name: admin-email
+    description: Email templates (admin)
   - name: support
     description: Support tickets
   - name: admin-support
@@ -594,6 +596,60 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/LoanApplication'
+  /admin/email-templates:
+    get:
+      operationId: adminListEmailTemplates
+      tags: [admin-email]
+      summary: Every email the platform sends, with when, who and subject
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailTemplateList'
+  /admin/email-templates/{key}:
+    get:
+      operationId: adminGetEmailTemplate
+      tags: [admin-email]
+      summary: One email rendered with sample data
+      parameters:
+        - name: key
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailTemplatePreview'
+  /admin/email-templates/{key}/send-test:
+    post:
+      operationId: adminSendEmailTemplateTest
+      tags: [admin-email]
+      summary: Send one email with sample data to an address
+      parameters:
+        - name: key
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TestSmtpInput'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TestSmtpResult'
   /admin/support/tickets:
     get:
       operationId: adminListSupportTickets
@@ -4375,6 +4431,33 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
 components:
   schemas:
+    EmailTemplateSummary:
+      type: object
+      required: [key, name, area, audience, trigger, file, subject]
+      properties:
+        key: {type: string}
+        name: {type: string}
+        area: {type: string}
+        audience: {type: string, enum: [USER, ADMIN]}
+        trigger: {type: string, description: What makes the platform send it}
+        file: {type: string, description: Template file in the repository}
+        subject: {type: string, description: Subject rendered with sample data}
+    EmailTemplateList:
+      type: object
+      required: [templates]
+      properties:
+        templates:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmailTemplateSummary'
+    EmailTemplatePreview:
+      allOf:
+        - $ref: '#/components/schemas/EmailTemplateSummary'
+        - type: object
+          required: [html, text]
+          properties:
+            html: {type: string}
+            text: {type: string}
     LoanApplication:
       type: object
       required: [id, reference, loanType, amount, currency, termMonths, purpose, preferredContact, status, termsAcceptedAt, createdAt, updatedAt]

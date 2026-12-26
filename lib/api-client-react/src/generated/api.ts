@@ -95,6 +95,8 @@ import type {
   DepositConversionPreview,
   DepositSession,
   DepositWallet,
+  EmailTemplateList,
+  EmailTemplatePreview,
   ErrorResponse,
   Fee,
   FeeUpdateRequest,
@@ -2431,6 +2433,232 @@ export const useAdminSetLoanStatus = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getAdminSetLoanStatusMutationOptions(options));
+    }
+
+export const getAdminListEmailTemplatesUrl = () => {
+
+
+
+
+  return `/api/admin/email-templates`
+}
+
+/**
+ * @summary Every email the platform sends, with when, who and subject
+ */
+export const adminListEmailTemplates = async ( options?: RequestInit): Promise<EmailTemplateList> => {
+
+  return customFetch<EmailTemplateList>(getAdminListEmailTemplatesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAdminListEmailTemplatesQueryKey = () => {
+    return [
+    `/api/admin/email-templates`
+    ] as const;
+    }
+
+
+export const getAdminListEmailTemplatesQueryOptions = <TData = Awaited<ReturnType<typeof adminListEmailTemplates>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminListEmailTemplates>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAdminListEmailTemplatesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof adminListEmailTemplates>>> = ({ signal }) => adminListEmailTemplates({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof adminListEmailTemplates>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type AdminListEmailTemplatesQueryResult = NonNullable<Awaited<ReturnType<typeof adminListEmailTemplates>>>
+export type AdminListEmailTemplatesQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Every email the platform sends, with when, who and subject
+ */
+
+export function useAdminListEmailTemplates<TData = Awaited<ReturnType<typeof adminListEmailTemplates>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminListEmailTemplates>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getAdminListEmailTemplatesQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getAdminGetEmailTemplateUrl = (key: string,) => {
+
+
+
+
+  return `/api/admin/email-templates/${key}`
+}
+
+/**
+ * @summary One email rendered with sample data
+ */
+export const adminGetEmailTemplate = async (key: string, options?: RequestInit): Promise<EmailTemplatePreview> => {
+
+  return customFetch<EmailTemplatePreview>(getAdminGetEmailTemplateUrl(key),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAdminGetEmailTemplateQueryKey = (key: string,) => {
+    return [
+    `/api/admin/email-templates/${key}`
+    ] as const;
+    }
+
+
+export const getAdminGetEmailTemplateQueryOptions = <TData = Awaited<ReturnType<typeof adminGetEmailTemplate>>, TError = ErrorType<unknown>>(key: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminGetEmailTemplate>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAdminGetEmailTemplateQueryKey(key);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof adminGetEmailTemplate>>> = ({ signal }) => adminGetEmailTemplate(key, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(key), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof adminGetEmailTemplate>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type AdminGetEmailTemplateQueryResult = NonNullable<Awaited<ReturnType<typeof adminGetEmailTemplate>>>
+export type AdminGetEmailTemplateQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary One email rendered with sample data
+ */
+
+export function useAdminGetEmailTemplate<TData = Awaited<ReturnType<typeof adminGetEmailTemplate>>, TError = ErrorType<unknown>>(
+ key: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminGetEmailTemplate>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getAdminGetEmailTemplateQueryOptions(key,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getAdminSendEmailTemplateTestUrl = (key: string,) => {
+
+
+
+
+  return `/api/admin/email-templates/${key}/send-test`
+}
+
+/**
+ * @summary Send one email with sample data to an address
+ */
+export const adminSendEmailTemplateTest = async (key: string,
+    testSmtpInput: TestSmtpInput, options?: RequestInit): Promise<TestSmtpResult> => {
+
+  return customFetch<TestSmtpResult>(getAdminSendEmailTemplateTestUrl(key),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      testSmtpInput,)
+  }
+);}
+
+
+
+
+export const getAdminSendEmailTemplateTestMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminSendEmailTemplateTest>>, TError,{key: string;data: BodyType<TestSmtpInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminSendEmailTemplateTest>>, TError,{key: string;data: BodyType<TestSmtpInput>}, TContext> => {
+
+const mutationKey = ['adminSendEmailTemplateTest'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminSendEmailTemplateTest>>, {key: string;data: BodyType<TestSmtpInput>}> = (props) => {
+          const {key,data} = props ?? {};
+
+          return  adminSendEmailTemplateTest(key,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminSendEmailTemplateTestMutationResult = NonNullable<Awaited<ReturnType<typeof adminSendEmailTemplateTest>>>
+    export type AdminSendEmailTemplateTestMutationBody = BodyType<TestSmtpInput>
+    export type AdminSendEmailTemplateTestMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Send one email with sample data to an address
+ */
+export const useAdminSendEmailTemplateTest = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminSendEmailTemplateTest>>, TError,{key: string;data: BodyType<TestSmtpInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminSendEmailTemplateTest>>,
+        TError,
+        {key: string;data: BodyType<TestSmtpInput>},
+        TContext
+      > => {
+      return useMutation(getAdminSendEmailTemplateTestMutationOptions(options));
     }
 
 export const getAdminListSupportTicketsUrl = (params?: AdminListSupportTicketsParams,) => {

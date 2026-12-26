@@ -959,6 +959,60 @@ export const AdminSetLoanStatusResponse = zod.object({
 
 
 /**
+ * @summary Every email the platform sends, with when, who and subject
+ */
+export const AdminListEmailTemplatesResponse = zod.object({
+  "templates": zod.array(zod.object({
+  "key": zod.string(),
+  "name": zod.string(),
+  "area": zod.string(),
+  "audience": zod.enum(['USER', 'ADMIN']),
+  "trigger": zod.string().describe('What makes the platform send it'),
+  "file": zod.string().describe('Template file in the repository'),
+  "subject": zod.string().describe('Subject rendered with sample data')
+}))
+})
+
+
+/**
+ * @summary One email rendered with sample data
+ */
+export const AdminGetEmailTemplateParams = zod.object({
+  "key": zod.coerce.string()
+})
+
+export const AdminGetEmailTemplateResponse = zod.object({
+  "key": zod.string(),
+  "name": zod.string(),
+  "area": zod.string(),
+  "audience": zod.enum(['USER', 'ADMIN']),
+  "trigger": zod.string().describe('What makes the platform send it'),
+  "file": zod.string().describe('Template file in the repository'),
+  "subject": zod.string().describe('Subject rendered with sample data')
+}).and(zod.object({
+  "html": zod.string(),
+  "text": zod.string()
+}))
+
+
+/**
+ * @summary Send one email with sample data to an address
+ */
+export const AdminSendEmailTemplateTestParams = zod.object({
+  "key": zod.coerce.string()
+})
+
+export const AdminSendEmailTemplateTestBody = zod.object({
+  "toAddress": zod.string().email()
+})
+
+export const AdminSendEmailTemplateTestResponse = zod.object({
+  "success": zod.boolean(),
+  "message": zod.string().nullish()
+})
+
+
+/**
  * @summary Support queue
  */
 export const AdminListSupportTicketsQueryParams = zod.object({
