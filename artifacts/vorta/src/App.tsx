@@ -102,11 +102,11 @@ function Router() {
     <ErrorBoundary>
       <Switch>
       <Route path="/">
-        {() => isAuthenticated() ? <RootRedirect /> : <PageRedirect to="index.html" />}
+        {() => isAuthenticated() ? <RootRedirect /> : <PageRedirect to="/" />}
       </Route>
 
-      <Route path="/login">{() => <PageRedirect to="login.html" />}</Route>
-      <Route path="/register">{() => <PageRedirect to="open-account.html" />}</Route>
+      <Route path="/login">{() => <PageRedirect to="/login" />}</Route>
+      <Route path="/register">{() => <PageRedirect to="/open-account" />}</Route>
       <Route path="/forgot-password" component={ForgotPassword} />
       <Route path="/reset-password" component={ResetPassword} />
       <Route path="/pay/:code" component={PayLink} />
@@ -338,7 +338,8 @@ function Router() {
 // The public pages are static HTML in public/, outside the React app.
 function PageRedirect({ to }: { to: string }) {
   useEffect(() => {
-    window.location.replace(import.meta.env.BASE_URL + to);
+    // "to" starts with "/"; join without doubling the slash ("//login" would be read as a host).
+    window.location.replace(import.meta.env.BASE_URL.replace(/\/$/, "") + to);
   }, [to]);
   return null;
 }

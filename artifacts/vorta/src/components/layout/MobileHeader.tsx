@@ -16,7 +16,7 @@ export function MobileHeader() {
         <VortaLogo size="md" />
       </Link>
       <div className="flex items-center gap-2.5">
-      <a href="/index.html" aria-label="Back to homepage"
+      <a href="/" aria-label="Back to homepage"
         className="h-10 px-3.5 rounded-full bg-white/[0.05] ring-1 ring-inset ring-white/[0.07] flex items-center gap-1.5 text-[13px] font-medium text-foreground/90 hover:text-foreground">
         <Globe size={17} weight="duotone" className="text-primary" /> Home
       </a>

@@ -128,7 +128,7 @@ export function AdminSidebar() {
                 <div className="px-2 pt-2 pb-1 text-[9.5px] uppercase tracking-[0.15em] font-semibold text-muted-foreground/70">Website</div>
                 <SidebarMenuItem>
                   <SidebarMenuButton asChild>
-                    <a href="/index.html">
+                    <a href="/">
                       <Globe className="w-4 h-4" strokeWidth={1.75} />
                       <span>Back to homepage</span>
                     </a>

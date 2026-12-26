@@ -70,6 +70,36 @@ const webRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "../../vorta/dist/public",
 );
+// Website pages at clean addresses (/about, not /about.html). The marketing
+// savings page is /save-invest because /savings is the app's HiveSave page.
+const PAGES: Record<string, string> = {
+  "/about": "about.html",
+  "/business": "business.html",
+  "/cards": "cards.html",
+  "/contact": "contact.html",
+  "/personal": "personal.html",
+  "/open-account": "open-account.html",
+  "/login": "login.html",
+  "/register": "open-account.html",
+  "/save-invest": "savings.html",
+};
+const OLD_PAGE_URLS: Record<string, string> = {
+  "/index.html": "/",
+  ...Object.fromEntries(Object.entries(PAGES).filter(([url]) => url !== "/register").map(([url, file]) => [`/${file}`, url])),
+};
+// Old links and bookmarks ending in .html move permanently to the clean address.
+app.use((req, res, next) => {
+  if (req.method !== "GET" && req.method !== "HEAD") return next();
+  const clean = OLD_PAGE_URLS[req.path];
+  if (!clean) return next();
+  const q = req.originalUrl.indexOf("?");
+  res.redirect(301, clean + (q >= 0 ? req.originalUrl.slice(q) : ""));
+});
+app.get(Object.keys(PAGES), (req, res, next) => {
+  const file = PAGES[req.path.toLowerCase().replace(/\/+$/, "")];
+  if (!file) return next();
+  res.sendFile(path.join(webRoot, file));
+});
 app.use(express.static(webRoot));
 app.get(/^\/(?!api(\/|$))/, (_req, res) => {
   res.sendFile(path.join(webRoot, "app.html"));
