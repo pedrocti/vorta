@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 type Props = {
   size?: "sm" | "md" | "lg";
-  /** Show "Vorta" beside the mark (default). */
+  /** Show "VORTA" beside the mark (default). */
   showWordmark?: boolean;
   className?: string;
 };
@@ -16,8 +16,8 @@ export function VortaLogo({ size = "md", showWordmark = true, className }: Props
     <div className={cn("flex items-center gap-2.5", className)}>
       <VortaMark size={mark} />
       {showWordmark && (
-        <span className={cn("font-extrabold tracking-[-0.05em] leading-none whitespace-nowrap", text)}>
-          <span className="text-foreground">Vorta</span>
+        <span className={cn("font-extrabold tracking-[0.06em] leading-none whitespace-nowrap", text)}>
+          <span className="text-foreground">VORTA</span>
         </span>
       )}
     </div>
