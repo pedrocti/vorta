@@ -100,10 +100,11 @@ loansRouter.post("/applications", async (req, res) => {
   const termMonths = Number(b["termMonths"]);
   if (!Number.isInteger(termMonths) || termMonths < 1 || termMonths > 120) throw new HttpError(400, "Choose a repayment period between 1 and 120 months");
   const purpose = text(b["purpose"], "What the loan is for", 1000, 10);
-  const preferredContact = oneOf(b["preferredContact"] ?? "EMAIL", "How we should contact you", ["EMAIL", "PHONE", "WHATSAPP"])!;
+  // Email or a phone call. (WHATSAPP stays valid in the database for older applications.)
+  const preferredContact = oneOf(b["preferredContact"] ?? "EMAIL", "How we should contact you", ["EMAIL", "PHONE"])!;
   const contactPhone = optText(b["contactPhone"], "Phone number", 30);
   if (contactPhone && !/^\+?[\d\s()-]{7,30}$/.test(contactPhone)) throw new HttpError(400, "That phone number doesn't look right");
-  if (preferredContact !== "EMAIL" && !contactPhone) throw new HttpError(400, "Add a phone number so we can call or message you");
+  if (preferredContact !== "EMAIL" && !contactPhone) throw new HttpError(400, "Add a phone number so we can call you");
 
   let personal = { employmentStatus: null as string | null, monthlyIncomeBand: null as string | null };
   let business = { businessName: null as string | null, businessRegistration: null as string | null, businessYears: null as string | null, monthlyRevenueBand: null as string | null };

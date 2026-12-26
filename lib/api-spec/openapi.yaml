@@ -4533,7 +4533,7 @@ components:
           nullable: true
         preferredContact:
           type: string
-          enum: [EMAIL, PHONE, WHATSAPP]
+          enum: [EMAIL, PHONE]
         acceptTerms:
           type: boolean
     LoanStatusInput:

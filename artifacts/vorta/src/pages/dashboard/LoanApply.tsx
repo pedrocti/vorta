@@ -55,7 +55,7 @@ export default function LoanApply() {
     : business && !f.businessName.trim() ? "Enter your business name"
     : business && !f.businessYears ? "Choose how long the business has been running"
     : business && !f.monthlyRevenueBand ? "Choose your monthly revenue"
-    : f.preferredContact !== "EMAIL" && f.contactPhone.trim().length < 7 ? "Add a phone number so we can call or message you"
+    : f.preferredContact !== "EMAIL" && f.contactPhone.trim().length < 7 ? "Add a phone number so we can call you"
     : !f.acceptTerms ? "Please accept the loan application terms"
     : null;
 
@@ -129,8 +129,8 @@ export default function LoanApply() {
 
       <section className={box} aria-label="How we contact you">
         <h2 className="text-[14px] font-semibold">How should we contact you?</h2>
-        <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Contact method">
-          {([["EMAIL", "Email"], ["PHONE", "Phone call"], ["WHATSAPP", "WhatsApp"]] as const).map(([k, l]) => (
+        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Contact method">
+          {([["EMAIL", "Email"], ["PHONE", "Call"]] as const).map(([k, l]) => (
             <button key={k} type="button" role="radio" aria-checked={f.preferredContact === k} onClick={() => set("preferredContact", k)}
               className={cn("rounded-xl border px-3 py-2.5 text-[13px] font-medium transition-colors",
                 f.preferredContact === k ? "border-primary/60 bg-primary/10 text-foreground" : "border-border/60 text-muted-foreground hover:text-foreground")}>{l}</button>
