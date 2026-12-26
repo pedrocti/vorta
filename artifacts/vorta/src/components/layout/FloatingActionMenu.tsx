@@ -32,6 +32,7 @@ const ACCOUNT: Item[] = [
 ];
 
 import { OPEN_MORE_EVENT } from "@/lib/moreMenu";
+import { useFeature } from "@/lib/features";
 export { OPEN_MORE_EVENT, openMoreMenu } from "@/lib/moreMenu";
 
 const sheetSurface =
@@ -39,6 +40,8 @@ const sheetSurface =
 
 export function FloatingActionMenu() {
   const [open, setOpen] = useState(false);
+  const loansOn = useFeature("loans");
+  const services = SERVICES.filter((s) => s.href !== "/loans" || loansOn);
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   const logoutMut = useLogout();
   const { data: me } = useGetMe();
@@ -134,7 +137,7 @@ export function FloatingActionMenu() {
               {/* Services: round chips, like the dashboard */}
               <div className="mt-6 mb-3 px-1 text-[11.5px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Services</div>
               <div className="grid grid-cols-4 gap-y-5 gap-x-2">
-                {SERVICES.map((s, i) => (
+                {services.map((s, i) => (
                   <motion.div key={s.title} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.04 + i * 0.025, duration: 0.2 }}>
                     <Link href={s.href} onClick={close} className="flex flex-col items-center gap-2 active:scale-95 transition-transform">
                       <IconChip icon={s.icon} tone="plain" size={50} />

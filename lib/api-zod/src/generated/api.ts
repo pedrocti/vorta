@@ -1013,6 +1013,50 @@ export const AdminSendEmailTemplateTestResponse = zod.object({
 
 
 /**
+ * @summary Which optional services are switched on
+ */
+export const GetFeaturesResponse = zod.object({
+  "loans": zod.boolean()
+})
+
+
+/**
+ * @summary Service switches with who changed them last
+ */
+export const AdminListFeaturesResponse = zod.object({
+  "features": zod.array(zod.object({
+  "key": zod.string(),
+  "label": zod.string(),
+  "enabled": zod.boolean(),
+  "updatedAt": zod.coerce.date().nullable(),
+  "updatedBy": zod.string().nullable()
+}))
+})
+
+
+/**
+ * @summary Switch a service on or off for users
+ */
+export const AdminSetFeatureParams = zod.object({
+  "key": zod.coerce.string()
+})
+
+export const AdminSetFeatureBody = zod.object({
+  "enabled": zod.boolean()
+})
+
+export const AdminSetFeatureResponse = zod.object({
+  "features": zod.array(zod.object({
+  "key": zod.string(),
+  "label": zod.string(),
+  "enabled": zod.boolean(),
+  "updatedAt": zod.coerce.date().nullable(),
+  "updatedBy": zod.string().nullable()
+}))
+})
+
+
+/**
  * @summary Support queue
  */
 export const AdminListSupportTicketsQueryParams = zod.object({

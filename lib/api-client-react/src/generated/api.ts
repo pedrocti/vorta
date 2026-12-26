@@ -26,6 +26,7 @@ import type {
   AdminCreateUserResponse,
   AdminCreditRequest,
   AdminCreditResponse,
+  AdminFeatureList,
   AdminListCardsParams,
   AdminListConciergeRequestsParams,
   AdminListKycProfileQueueParams,
@@ -98,6 +99,8 @@ import type {
   EmailTemplateList,
   EmailTemplatePreview,
   ErrorResponse,
+  FeatureInput,
+  Features,
   Fee,
   FeeUpdateRequest,
   ForgotPasswordInput,
@@ -2659,6 +2662,232 @@ export const useAdminSendEmailTemplateTest = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getAdminSendEmailTemplateTestMutationOptions(options));
+    }
+
+export const getGetFeaturesUrl = () => {
+
+
+
+
+  return `/api/features`
+}
+
+/**
+ * @summary Which optional services are switched on
+ */
+export const getFeatures = async ( options?: RequestInit): Promise<Features> => {
+
+  return customFetch<Features>(getGetFeaturesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetFeaturesQueryKey = () => {
+    return [
+    `/api/features`
+    ] as const;
+    }
+
+
+export const getGetFeaturesQueryOptions = <TData = Awaited<ReturnType<typeof getFeatures>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getFeatures>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetFeaturesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getFeatures>>> = ({ signal }) => getFeatures({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getFeatures>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetFeaturesQueryResult = NonNullable<Awaited<ReturnType<typeof getFeatures>>>
+export type GetFeaturesQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Which optional services are switched on
+ */
+
+export function useGetFeatures<TData = Awaited<ReturnType<typeof getFeatures>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getFeatures>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetFeaturesQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getAdminListFeaturesUrl = () => {
+
+
+
+
+  return `/api/admin/features`
+}
+
+/**
+ * @summary Service switches with who changed them last
+ */
+export const adminListFeatures = async ( options?: RequestInit): Promise<AdminFeatureList> => {
+
+  return customFetch<AdminFeatureList>(getAdminListFeaturesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAdminListFeaturesQueryKey = () => {
+    return [
+    `/api/admin/features`
+    ] as const;
+    }
+
+
+export const getAdminListFeaturesQueryOptions = <TData = Awaited<ReturnType<typeof adminListFeatures>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminListFeatures>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAdminListFeaturesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof adminListFeatures>>> = ({ signal }) => adminListFeatures({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof adminListFeatures>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type AdminListFeaturesQueryResult = NonNullable<Awaited<ReturnType<typeof adminListFeatures>>>
+export type AdminListFeaturesQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Service switches with who changed them last
+ */
+
+export function useAdminListFeatures<TData = Awaited<ReturnType<typeof adminListFeatures>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminListFeatures>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getAdminListFeaturesQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getAdminSetFeatureUrl = (key: string,) => {
+
+
+
+
+  return `/api/admin/features/${key}`
+}
+
+/**
+ * @summary Switch a service on or off for users
+ */
+export const adminSetFeature = async (key: string,
+    featureInput: FeatureInput, options?: RequestInit): Promise<AdminFeatureList> => {
+
+  return customFetch<AdminFeatureList>(getAdminSetFeatureUrl(key),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      featureInput,)
+  }
+);}
+
+
+
+
+export const getAdminSetFeatureMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminSetFeature>>, TError,{key: string;data: BodyType<FeatureInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminSetFeature>>, TError,{key: string;data: BodyType<FeatureInput>}, TContext> => {
+
+const mutationKey = ['adminSetFeature'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminSetFeature>>, {key: string;data: BodyType<FeatureInput>}> = (props) => {
+          const {key,data} = props ?? {};
+
+          return  adminSetFeature(key,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminSetFeatureMutationResult = NonNullable<Awaited<ReturnType<typeof adminSetFeature>>>
+    export type AdminSetFeatureMutationBody = BodyType<FeatureInput>
+    export type AdminSetFeatureMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Switch a service on or off for users
+ */
+export const useAdminSetFeature = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminSetFeature>>, TError,{key: string;data: BodyType<FeatureInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminSetFeature>>,
+        TError,
+        {key: string;data: BodyType<FeatureInput>},
+        TContext
+      > => {
+      return useMutation(getAdminSetFeatureMutationOptions(options));
     }
 
 export const getAdminListSupportTicketsUrl = (params?: AdminListSupportTicketsParams,) => {

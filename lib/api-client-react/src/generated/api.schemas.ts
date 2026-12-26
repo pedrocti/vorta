@@ -5,6 +5,28 @@
  * Vorta fintech API specification
  * OpenAPI spec version: 0.1.0
  */
+export interface Features {
+  loans: boolean;
+}
+
+export interface AdminFeature {
+  key: string;
+  label: string;
+  enabled: boolean;
+  /** @nullable */
+  updatedAt: string | null;
+  /** @nullable */
+  updatedBy: string | null;
+}
+
+export interface AdminFeatureList {
+  features: AdminFeature[];
+}
+
+export interface FeatureInput {
+  enabled: boolean;
+}
+
 export type EmailTemplateSummaryAudience = typeof EmailTemplateSummaryAudience[keyof typeof EmailTemplateSummaryAudience];
 
 

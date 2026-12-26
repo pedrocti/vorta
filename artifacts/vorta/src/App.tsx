@@ -84,6 +84,7 @@ import AdminMerchantDepositDetail from "@/pages/admin/MerchantDepositDetail";
 import AdminWithdrawals from "@/pages/admin/Withdrawals";
 import AdminSmtpSettings from "@/pages/admin/SmtpSettings";
 import AdminEmailTemplates from "@/pages/admin/EmailTemplates";
+import { FeatureGate } from "@/lib/features";
 
 import AdminFees from "@/pages/admin/Fees";
 import AdminPendingCredits from "@/pages/admin/PendingCredits";
@@ -171,16 +172,16 @@ function Router() {
         <DashboardLayout><MerchantDepositDetail /></DashboardLayout>
       </Route>
       <Route path="/loans/terms">
-        <DashboardLayout><LoanTerms /></DashboardLayout>
+        <DashboardLayout><FeatureGate feature="loans" title="Loans"><LoanTerms /></FeatureGate></DashboardLayout>
       </Route>
       <Route path="/loans/apply/:type">
-        <DashboardLayout><LoanApply /></DashboardLayout>
+        <DashboardLayout><FeatureGate feature="loans" title="Loans"><LoanApply /></FeatureGate></DashboardLayout>
       </Route>
       <Route path="/loans/:id">
         <DashboardLayout><LoanDetail /></DashboardLayout>
       </Route>
       <Route path="/loans">
-        <DashboardLayout><Loans /></DashboardLayout>
+        <DashboardLayout><FeatureGate feature="loans" title="Loans"><Loans /></FeatureGate></DashboardLayout>
       </Route>
       <Route path="/deposit/crypto">
         <DashboardLayout><DepositCrypto /></DashboardLayout>

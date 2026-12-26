@@ -18,6 +18,7 @@ import { sendEmail } from "@workspace/email";
 import { requireAuth, requireAdmin } from "../middlewares/requireAuth";
 import { HttpError } from "../lib/money";
 import { generateId } from "../lib/id";
+import { featureEnabled } from "../lib/features";
 
 export const LOAN_TYPES = ["PERSONAL", "BUSINESS"] as const;
 const OPEN = ["SUBMITTED", "IN_REVIEW", "CONTACTED"];
@@ -88,6 +89,8 @@ export const loansRouter = Router();
 loansRouter.use(requireAuth);
 
 loansRouter.post("/applications", async (req, res) => {
+  // Switched off by an admin: no new applications. Existing ones stay viewable.
+  if (!(await featureEnabled("loans"))) throw new HttpError(403, "Loan applications aren't available right now");
   const b = (req.body ?? {}) as Record<string, unknown>;
   if (b["acceptTerms"] !== true) throw new HttpError(400, "Please accept the loan application terms");
   const loanType = oneOf(b["loanType"], "Loan type", LOAN_TYPES) as "PERSONAL" | "BUSINESS";

@@ -22,3 +22,4 @@ export * from "./savings";
 export * from "./support";
 export * from "./paymentLinks";
 export * from "./loans";
+export * from "./platformFeatures";

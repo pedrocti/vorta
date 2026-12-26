@@ -8,6 +8,8 @@ servers:
   - url: /api
     description: Base API path
 tags:
+  - name: features
+    description: Service on/off switches
   - name: admin-email
     description: Email templates (admin)
   - name: support
@@ -650,6 +652,54 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TestSmtpResult'
+  /features:
+    get:
+      operationId: getFeatures
+      tags: [features]
+      summary: Which optional services are switched on
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Features'
+  /admin/features:
+    get:
+      operationId: adminListFeatures
+      tags: [features]
+      summary: Service switches with who changed them last
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminFeatureList'
+  /admin/features/{key}:
+    put:
+      operationId: adminSetFeature
+      tags: [features]
+      summary: Switch a service on or off for users
+      parameters:
+        - name: key
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeatureInput'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminFeatureList'
   /admin/support/tickets:
     get:
       operationId: adminListSupportTickets
@@ -4431,6 +4481,33 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
 components:
   schemas:
+    Features:
+      type: object
+      required: [loans]
+      properties:
+        loans: {type: boolean}
+    AdminFeature:
+      type: object
+      required: [key, label, enabled, updatedAt, updatedBy]
+      properties:
+        key: {type: string}
+        label: {type: string}
+        enabled: {type: boolean}
+        updatedAt: {type: ['string', 'null'], format: date-time}
+        updatedBy: {type: ['string', 'null']}
+    AdminFeatureList:
+      type: object
+      required: [features]
+      properties:
+        features:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminFeature'
+    FeatureInput:
+      type: object
+      required: [enabled]
+      properties:
+        enabled: {type: boolean}
     EmailTemplateSummary:
       type: object
       required: [key, name, area, audience, trigger, file, subject]

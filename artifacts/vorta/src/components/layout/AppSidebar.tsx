@@ -3,6 +3,7 @@ import { VortaLogo } from "@/components/shared/VortaLogo";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
 import {   Home, ArrowRightLeft, UserCircle, FileCheck, LogOut, Loader2, Sparkles, ArrowUpRight , MessageCircle, TrendingUp, Send, CreditCard,
   ShieldCheck, Wallet, ArrowDownLeft, Receipt, PiggyBank, Globe, LifeBuoy, Landmark } from "lucide-react";
+import { useFeature } from "@/lib/features";
 import { useGetMe, useLogout } from "@workspace/api-client-react";
 import { clearToken } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
@@ -24,7 +25,7 @@ const mainNavItems = [
   { title: "Pay bills", url: "/bills", icon: Receipt },
   { title: "Concierge", url: "/concierge", icon: MessageCircle },
   { title: "Invest", url: "/invest", icon: TrendingUp },
-  { title: "Loans", url: "/loans", icon: Landmark },
+  { title: "Loans", url: "/loans", icon: Landmark, feature: "loans" as const },
   { title: "Transactions", url: "/transactions", icon: ArrowRightLeft },
 ];
 
@@ -37,6 +38,8 @@ const accountNavItems = [
 export function AppSidebar() {
   const [location] = useLocation();
   const { data: user, isLoading } = useGetMe();
+  const loansOn = useFeature("loans");
+  const visibleMainNav = mainNavItems.filter((i) => !("feature" in i) || (i.feature === "loans" && loansOn));
   const logoutMut = useLogout();
 
   const handleLogout = () => {
@@ -63,7 +66,7 @@ export function AppSidebar() {
           </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {mainNavItems.map((item) => (
+              {visibleMainNav.map((item) => (
                 <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton
                     asChild
