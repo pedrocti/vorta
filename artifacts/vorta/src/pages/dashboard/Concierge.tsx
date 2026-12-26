@@ -1,162 +1,133 @@
 import { useState } from "react";
-import { useLocation } from "wouter";
+import { Link } from "wouter";
 import { format } from "date-fns";
-import {
-  Gift, Plane, Ticket, Receipt, Inbox, ArrowRight, Clock,
-  MessageCircle, DollarSign, Check, X, CircleDot, Sparkles,
-} from "lucide-react";
+import { motion } from "framer-motion";
+import { ChatCircleText, CurrencyDollar, Package, CaretRight, Tray } from "@phosphor-icons/react";
 import { useListMyConciergeRequests, getListMyConciergeRequestsQueryKey } from "@workspace/api-client-react";
 import type { ConciergeRequest } from "@workspace/api-client-react";
-import { PageHeader } from "@/components/shared/PageHeader";
-import { EmptyState } from "@/components/shared/EmptyState";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { IconChip, surface } from "@/components/home/HomeParts";
+import { StepHeader } from "@/components/deposit/DepositParts";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SERVICES, StatusPill, MiniProgress, nextLine, usd, ServiceCard, type ServiceKey } from "@/components/concierge/ConciergeParts";
 import { cn } from "@/lib/utils";
 
-const CATEGORY_META = {
-  GIFT:         { icon: Gift,    label: "Gift",         color: "text-pink-400" },
-  FLIGHT:       { icon: Plane,   label: "Flight",       color: "text-sky-400" },
-  EVENT:        { icon: Ticket,  label: "Event",        color: "text-purple-400" },
-  BILL_PAYMENT: { icon: Receipt, label: "Bill payment", color: "text-emerald-400" },
-} as const;
+const HOW = [
+  { icon: ChatCircleText, title: "Tell us", text: "Answer a few quick questions." },
+  { icon: CurrencyDollar, title: "Approve the price", text: "One clear price. Pay nothing until you agree." },
+  { icon: Package, title: "We handle it", text: "Track every step right here." },
+];
 
-const STATUS_META: Record<string, { label: string; color: string; icon: React.ComponentType<{ className?: string }> }> = {
-  NEW:          { label: "Submitted",        color: "bg-secondary/40 text-muted-foreground border-border/50", icon: CircleDot },
-  CLARIFYING:   { label: "Team responding",  color: "bg-primary/10 text-primary border-primary/30",            icon: MessageCircle },
-  QUOTED:       { label: "Quote ready",      color: "bg-warning/10 text-warning border-warning/30",            icon: DollarSign },
-  PAID_HOLDING: { label: "Funds held",       color: "bg-warning/10 text-warning border-warning/30",            icon: DollarSign },
-  FULFILLING:   { label: "Fulfilling",       color: "bg-primary/10 text-primary border-primary/30",            icon: Sparkles },
-  COMPLETED:    { label: "Completed",        color: "bg-success/10 text-success border-success/30",            icon: Check },
-  CANCELLED:    { label: "Cancelled",        color: "bg-danger/10 text-danger border-danger/30",               icon: X },
-};
+const isOpen = (r: ConciergeRequest) => r.status !== "COMPLETED" && r.status !== "CANCELLED";
 
 export default function Concierge() {
-  const [, setLocation] = useLocation();
   const { data: requests, isLoading } = useListMyConciergeRequests({
     query: { queryKey: getListMyConciergeRequestsQueryKey(), refetchInterval: 30000 },
   });
-
-  const [filter, setFilter] = useState<"OPEN" | "CLOSED" | "ALL">("OPEN");
-
-  const filtered = requests?.filter((r) => {
-    if (filter === "ALL") return true;
-    if (filter === "OPEN") return r.status !== "COMPLETED" && r.status !== "CANCELLED";
-    return r.status === "COMPLETED" || r.status === "CANCELLED";
-  });
+  const [tab, setTab] = useState<"OPEN" | "CLOSED">("OPEN");
+  const open = requests?.filter(isOpen) ?? [];
+  const closed = requests?.filter((r) => !isOpen(r)) ?? [];
+  const shown = tab === "OPEN" ? open : closed;
+  const waiting = open.filter((r) => r.status === "QUOTED" || r.status === "CLARIFYING");
 
   return (
-    <div className="space-y-6 page-enter">
-      <PageHeader
-        title="My concierge requests"
-        description="Track your gift, flight, event, and bill-payment requests."
-      />
+    <div className="max-w-3xl mx-auto page-enter">
+      <StepHeader back="/dashboard" backLabel="Back to dashboard" title="Concierge"
+        sub="Gifts, flights, tickets and bills, arranged by our team. You approve the price before anything is paid." />
 
-      {/* Quick launchers */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-        <QuickLauncher icon={Gift}    label="Send a gift"    onClick={() => setLocation("/gift")} />
-        <QuickLauncher icon={Plane}   label="Book a flight"  onClick={() => setLocation("/flight")} />
-        <QuickLauncher icon={Ticket}  label="Event tickets"  onClick={() => setLocation("/tickets")} />
-        <QuickLauncher icon={Receipt} label="Pay a bill"     onClick={() => setLocation("/bills")} />
-      </div>
+      {waiting.length > 0 && (
+        <Link href={`/concierge/${waiting[0]!.id}`}
+          className={cn(surface, "flex items-center gap-3.5 p-4 mb-6 ring-1 ring-primary/40 hover:ring-primary/70 transition-colors")}>
+          <span className="relative grid place-items-center">
+            <span className="absolute inline-flex w-3 h-3 rounded-full bg-primary/60 animate-ping" />
+            <span className="relative w-2.5 h-2.5 rounded-full bg-primary" />
+          </span>
+          <span className="flex-1 min-w-0">
+            <span className="block text-[14.5px] font-semibold">
+              {waiting.length === 1 ? "One request needs you" : `${waiting.length} requests need you`}
+            </span>
+            <span className="block text-[13px] text-muted-foreground truncate">{nextLine(waiting[0]!.status, waiting[0]!.quotedAmount)}</span>
+          </span>
+          <CaretRight size={18} className="text-primary shrink-0" />
+        </Link>
+      )}
 
-      {/* Filter tabs */}
-      <div className="flex gap-1 border-b border-border/40 -mb-px">
-        {(["OPEN", "CLOSED", "ALL"] as const).map((f) => (
-          <button
-            key={f}
-            onClick={() => setFilter(f)}
-            className={cn(
-              "px-3 py-2 text-xs font-medium transition-colors border-b-2",
-              filter === f
-                ? "border-primary text-primary"
-                : "border-transparent text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {f === "OPEN" ? "Open" : f === "CLOSED" ? "Closed" : "All"}
-          </button>
+      <div className="grid grid-cols-2 gap-3">
+        {(Object.keys(SERVICES) as ServiceKey[]).map((k, i) => (
+          <motion.div key={k} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05, duration: 0.25 }}>
+            <ServiceCard k={k} />
+          </motion.div>
         ))}
       </div>
 
-      {isLoading ? (
-        <div className="space-y-3">
-          {[...Array(2)].map((_, i) => <Skeleton key={i} className="h-24 w-full rounded-xl" />)}
+      <div className="grid grid-cols-3 gap-2 sm:gap-3 mt-6">
+        {HOW.map((h, i) => (
+          <div key={h.title} className="rounded-[18px] bg-white/[0.025] ring-1 ring-inset ring-white/[0.05] p-3 sm:p-4">
+            <div className="flex items-center gap-2 text-primary">
+              <span className="text-[11px] font-semibold tabular-nums">{i + 1}</span>
+              <h.icon size={17} weight="duotone" />
+            </div>
+            <div className="text-[13px] sm:text-[14px] font-semibold mt-2">{h.title}</div>
+            <div className="text-[12px] text-muted-foreground mt-0.5 leading-snug">{h.text}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="flex items-center justify-between mt-9 mb-3 px-1">
+        <h2 className="text-[18px] font-semibold tracking-[-0.02em]">Your requests</h2>
+        <div className="flex gap-1.5" role="tablist" aria-label="Filter requests">
+          {([["OPEN", `Open${open.length ? ` · ${open.length}` : ""}`], ["CLOSED", "Past"]] as const).map(([k, l]) => (
+            <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
+              className={cn("rounded-full px-3 py-1.5 text-[12.5px] font-medium transition-colors",
+                tab === k ? "bg-primary/15 text-primary" : "text-muted-foreground hover:bg-white/[0.05]")}>
+              {l}
+            </button>
+          ))}
         </div>
-      ) : !filtered || filtered.length === 0 ? (
-        <Card className="bg-card/50 backdrop-blur-sm border-border/50">
-          <CardContent className="p-0">
-            <EmptyState
-              icon={Inbox}
-              title={filter === "OPEN" ? "No open requests" : filter === "CLOSED" ? "No closed requests" : "No requests yet"}
-              description={
-                filter === "ALL"
-                  ? "When you submit a request through one of the services above, it'll appear here."
-                  : "Try a different filter or start a new request above."
-              }
-              className="border-0 rounded-none bg-transparent"
-            />
-          </CardContent>
-        </Card>
+      </div>
+
+      {isLoading ? (
+        <div className="space-y-3">{[0, 1].map((i) => <Skeleton key={i} className="h-24 w-full rounded-[22px]" />)}</div>
+      ) : shown.length === 0 ? (
+        <div className={cn(surface, "p-8 flex flex-col items-center text-center gap-3")}>
+          <IconChip icon={Tray} tone="muted" size={48} />
+          <div className="text-[15px] font-semibold">{tab === "OPEN" ? "Nothing in progress" : "No past requests yet"}</div>
+          <div className="text-[13px] text-muted-foreground max-w-xs">
+            {tab === "OPEN" ? "Pick a service above to start. It takes about a minute." : "Finished and cancelled requests will show here."}
+          </div>
+        </div>
       ) : (
         <div className="space-y-3">
-          {filtered.map((r) => <RequestRow key={r.id} request={r} onOpen={() => setLocation(`/concierge/${r.id}`)} />)}
+          {shown.map((r, i) => (
+            <motion.div key={r.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04, duration: 0.2 }}>
+              <RequestRow r={r} />
+            </motion.div>
+          ))}
         </div>
       )}
     </div>
   );
 }
 
-function QuickLauncher({ icon: Icon, label, onClick }: { icon: React.ComponentType<{ className?: string }>; label: string; onClick: () => void }) {
+function RequestRow({ r }: { r: ConciergeRequest }) {
+  const s = SERVICES[r.category as ServiceKey];
   return (
-    <button
-      onClick={onClick}
-      className="rounded-xl bg-card/50 backdrop-blur-sm border border-border/50 hover:border-primary/40 hover:bg-card transition-all p-3 sm:p-4 text-left group"
-    >
-      <Icon className="w-4 h-4 text-primary mb-2 group-hover:scale-110 transition-transform" />
-      <div className="text-xs font-medium">{label}</div>
-    </button>
-  );
-}
-
-function RequestRow({ request, onOpen }: { request: ConciergeRequest; onOpen: () => void }) {
-  const catMeta = CATEGORY_META[request.category as keyof typeof CATEGORY_META];
-  const statusMeta = STATUS_META[request.status];
-  const CatIcon = catMeta?.icon ?? Inbox;
-  const StatusIcon = statusMeta?.icon ?? CircleDot;
-
-  return (
-    <button
-      onClick={onOpen}
-      className="w-full text-left rounded-xl bg-card/50 backdrop-blur-sm border border-border/50 hover:border-border hover:bg-card transition-all group p-4 sm:p-5"
-    >
-      <div className="flex items-start gap-3">
-        <div className={cn("w-10 h-10 rounded-lg bg-secondary/40 border border-border/40 flex items-center justify-center shrink-0", catMeta?.color)}>
-          <CatIcon className="w-4 h-4" />
-        </div>
+    <Link href={`/concierge/${r.id}`} className={cn(surface, "group block p-4 sm:p-5 hover:ring-white/[0.12] transition-colors")}>
+      <div className="flex items-start gap-3.5">
+        {s && <IconChip icon={s.icon} tone="plain" size={42} />}
         <div className="flex-1 min-w-0">
-          <div className="flex items-start justify-between gap-3 mb-1">
-            <div className="text-sm font-semibold tracking-tight truncate">{request.title}</div>
-            <span className={cn("inline-flex items-center gap-1 text-[10px] uppercase tracking-[0.1em] px-2 py-0.5 rounded-full border font-medium shrink-0", statusMeta?.color)}>
-              <StatusIcon className="w-3 h-3" />
-              {statusMeta?.label ?? request.status}
-            </span>
+          <div className="flex items-start justify-between gap-3">
+            <div className="text-[15px] font-semibold tracking-[-0.01em] truncate">{r.title}</div>
+            <StatusPill status={r.status} />
           </div>
-          <div className="flex items-center gap-3 text-[11px] text-muted-foreground flex-wrap">
-            <span>{catMeta?.label ?? request.category}</span>
-            <span className="flex items-center gap-1">
-              <Clock className="w-3 h-3" />
-              {format(new Date(request.createdAt), "MMM d, HH:mm")}
-            </span>
-            {request.quotedAmount && (
-              <span className="flex items-center gap-1 text-foreground/85">
-                <DollarSign className="w-3 h-3" />
-                {request.quotedAmount} USDT
-              </span>
-            )}
+          <div className="text-[12.5px] text-muted-foreground mt-0.5">
+            {s?.label ?? r.category} · {format(new Date(r.createdAt), "d MMM, HH:mm")}
+            {r.quotedAmount && <> · <span className="text-foreground/85">{usd(r.quotedAmount)}</span></>}
           </div>
+          <div className="mt-3"><MiniProgress status={r.status} /></div>
+          <div className="text-[12.5px] text-muted-foreground mt-2 line-clamp-1">{nextLine(r.status, r.quotedAmount)}</div>
         </div>
-        <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors shrink-0 mt-2 hidden sm:block" />
+        <CaretRight size={18} className="text-muted-foreground group-hover:text-primary transition-colors shrink-0 mt-3 hidden sm:block" />
       </div>
-    </button>
+    </Link>
   );
 }

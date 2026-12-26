@@ -54,8 +54,8 @@ const GIFT_OCCASION_LABELS: Record<string, string> = {
 };
 const GIFT_BUDGET_LABELS: Record<string, string> = {
   "under-100": "Under $100",
-  "100-300": "$100 – $300",
-  "300-1000": "$300 – $1,000",
+  "100-300": "$100 to $300",
+  "300-1000": "$300 to $1,000",
   "1000-plus": "$1,000+",
 };
 
@@ -98,8 +98,8 @@ const FLIGHT_TRIP_LABELS: Record<string, string> = {
 };
 const FLIGHT_FLEX_LABELS: Record<string, string> = {
   "exact-dates": "Exact dates",
-  "plus-minus-1": "±1 day flexibility",
-  "plus-minus-3": "±3 days flexibility",
+  "plus-minus-1": "1 day either side",
+  "plus-minus-3": "3 days either side",
   "flexible": "Flexible within a week",
 };
 const FLIGHT_CABIN_LABELS: Record<string, string> = {
@@ -146,12 +146,12 @@ const EVENT_OCCASION_LABELS: Record<string, string> = {
 };
 const EVENT_BUDGET_LABELS: Record<string, string> = {
   "under-200": "Under $200",
-  "200-500": "$200 – $500",
-  "500-1500": "$500 – $1,500",
+  "200-500": "$200 to $500",
+  "500-1500": "$500 to $1,500",
   "1500-plus": "$1,500+",
 };
 
-// ---------- BILL_PAYMENT (placeholder — no page yet, but format defensively) ----------
+// ---------- BILL_PAYMENT ----------
 function formatBillPayment(d: Record<string, unknown>): DetailField[] {
   const out: DetailField[] = [];
   push(out, "Bill type", asString(d.billType));
