@@ -108,7 +108,6 @@ export type LoanApplicationInputPreferredContact = typeof LoanApplicationInputPr
 export const LoanApplicationInputPreferredContact = {
   EMAIL: 'EMAIL',
   PHONE: 'PHONE',
-  WHATSAPP: 'WHATSAPP',
 } as const;
 
 export interface LoanApplicationInput {

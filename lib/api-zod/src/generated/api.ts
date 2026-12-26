@@ -763,7 +763,7 @@ export const ApplyForLoanBody = zod.object({
   "businessYears": zod.string().nullish(),
   "monthlyRevenueBand": zod.string().nullish(),
   "contactPhone": zod.string().nullish(),
-  "preferredContact": zod.enum(['EMAIL', 'PHONE', 'WHATSAPP']),
+  "preferredContact": zod.enum(['EMAIL', 'PHONE']),
   "acceptTerms": zod.boolean()
 })
 

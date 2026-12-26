@@ -51,7 +51,7 @@ async function req(user, method, path, body) {
   return { status: res.status, body: await res.json().catch(() => ({})) };
 }
 const PERSONAL = { loanType: "PERSONAL", amount: "50,000", termMonths: 12, purpose: "School fees for my two children", employmentStatus: "employed", monthlyIncomeBand: "3K_5K", preferredContact: "EMAIL", acceptTerms: true };
-const BUSINESS = { loanType: "BUSINESS", amount: "750000", termMonths: 24, purpose: "Buy stock for the new shop branch", businessName: "Okoro Motors Ltd", businessRegistration: "RC123456", businessYears: "1_3", monthlyRevenueBand: "20K_50K", preferredContact: "WHATSAPP", contactPhone: "+1 512 555 0100", acceptTerms: true };
+const BUSINESS = { loanType: "BUSINESS", amount: "750000", termMonths: 24, purpose: "Buy stock for the new shop branch", businessName: "Okoro Motors Ltd", businessRegistration: "RC123456", businessYears: "1_3", monthlyRevenueBand: "20K_50K", preferredContact: "PHONE", contactPhone: "+1 512 555 0100", acceptTerms: true };
 
 test("personal and business applications, then admin review", async () => {
   const user = await makeUser();
@@ -106,6 +106,7 @@ test("validation and access", async () => {
   assert.equal((await bad({ purpose: "cash" })).status, 400, "purpose needs a few words");
   assert.equal((await bad({ employmentStatus: "" })).status, 400);
   assert.equal((await bad({ preferredContact: "PHONE" })).status, 400, "phone needed to call");
+  assert.equal((await bad({ preferredContact: "WHATSAPP", contactPhone: "+1 512 555 0100" })).status, 400, "only email or call");
   assert.equal((await req(user, "POST", "/loans/applications", { ...BUSINESS, businessName: "" })).status, 400);
   assert.equal((await req(user, "POST", "/loans/applications", { ...BUSINESS, amount: "499999" })).status, 400, "below the $500,000 business minimum");
   const ok = await req(user, "POST", "/loans/applications", PERSONAL);

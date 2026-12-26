@@ -75,7 +75,7 @@ export default function LoanDetail() {
             <Row k="Monthly income" v={label(INCOME, a.monthlyIncomeBand)} />
           </>
         )}
-        <Row k="Contact by" v={a.preferredContact === "EMAIL" ? "Email" : `${a.preferredContact === "PHONE" ? "Phone call" : "WhatsApp"} · ${a.contactPhone}`} />
+        <Row k="Contact by" v={a.preferredContact === "EMAIL" ? "Email" : `${a.preferredContact === "PHONE" ? "Call" : "WhatsApp"} · ${a.contactPhone}`} />
       </div>
 
       {open && (confirm ? (

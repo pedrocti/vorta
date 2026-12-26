@@ -75,7 +75,7 @@ export default function AdminLoanDetail() {
         )}
         <Row k="Applicant">{a.user.name} · {a.user.email}</Row>
         <Row k="KYC">{a.user.kycStatus}</Row>
-        <Row k="Contact by">{a.preferredContact === "EMAIL" ? `Email · ${a.user.email}` : `${a.preferredContact === "PHONE" ? "Phone call" : "WhatsApp"} · ${a.contactPhone}`}</Row>
+        <Row k="Contact by">{a.preferredContact === "EMAIL" ? `Email · ${a.user.email}` : `${a.preferredContact === "PHONE" ? "Call" : "WhatsApp"} · ${a.contactPhone}`}</Row>
         <Row k="Terms accepted">{format(new Date(a.termsAcceptedAt), "MMM d, yyyy · HH:mm")}</Row>
         {a.userNote && <Row k="Told the applicant">{a.userNote}</Row>}
         {a.adminNote && <Row k="Internal note">{a.adminNote}</Row>}
