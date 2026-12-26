@@ -4,6 +4,8 @@ import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider } from "next-themes";
 import { Toaster } from "@/components/ui/toaster";
+// Most pages call toast() from "sonner"; its container must be mounted or those messages never show.
+import { Toaster as SonnerToaster } from "sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
@@ -358,6 +360,7 @@ function App() {
             <Router />
           </WouterRouter>
           <Toaster />
+          <SonnerToaster theme="dark" position="top-center" richColors closeButton duration={6000} />
         </TooltipProvider>
       </QueryClientProvider>
     </ThemeProvider>

@@ -50,7 +50,7 @@ function apiError(err: unknown, fallback: string) {
 
 export default function AdminSmtpSettings() {
   const queryClient = useQueryClient();
-  const { data: current, isLoading } = useAdminGetSmtpSettings();
+  const { data: current, isLoading, error: loadError } = useAdminGetSmtpSettings();
   const updateMut = useAdminUpdateSmtpSettings();
   const testMut = useAdminTestSmtp();
 
@@ -115,6 +115,18 @@ export default function AdminSmtpSettings() {
     );
   };
 
+  // The test button always responds: it either opens the test or says what to do first.
+  const openTest = () => {
+    if (loadError) { toast.error("Email settings couldn't load, so there's nothing to test yet. See the message at the top of this page."); return; }
+    if (!isConfigured) { toast.error("Save your settings first (with your Resend API key), then send a test."); return; }
+    if (switching) { toast.error(`You switched to ${form.provider === "RESEND" ? "Resend" : "SMTP"}. Save first, then send a test.`); return; }
+    if (!current?.enabled) {
+      toast.error(form.enabled ? "Press Save settings to turn email sending on, then send a test." : "Turn on 'Enable email sending', press Save settings, then send a test.");
+      return;
+    }
+    setTestOpen(true);
+  };
+
   const handleTest = () => {
     if (!testAddress) { toast.error("Enter an email to send the test to"); return; }
     testMut.mutate(
@@ -152,6 +164,18 @@ export default function AdminSmtpSettings() {
         title="Email Settings"
         description="How Vorta sends every email: password resets, set-password links, deposit, withdrawal, KYC, transfer, concierge, support, payment link and loan notifications, and admin alerts."
       />
+
+      {loadError && (
+        <div role="alert" className="flex items-start gap-3 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm">
+          <XCircle className="w-4 h-4 text-destructive shrink-0 mt-0.5" />
+          <div>
+            <div className="font-medium">Email settings couldn't load</div>
+            <div className="text-xs text-muted-foreground mt-0.5">
+              {apiError(loadError, "Server error")}. If database update 0009 (email provider) hasn't been run yet, run it, then reload this page.
+            </div>
+          </div>
+        </div>
+      )}
 
       {isConfigured && lastTested && (
         <div className={cn(
@@ -269,7 +293,7 @@ export default function AdminSmtpSettings() {
             <Button onClick={handleSave} disabled={updateMut.isPending} className="flex-1">
               {updateMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Save className="w-4 h-4 mr-1.5" />Save settings</>}
             </Button>
-            <Button variant="outline" onClick={() => setTestOpen(true)} disabled={!isConfigured || !current?.enabled || switching}>
+            <Button variant="outline" onClick={openTest}>
               <Send className="w-4 h-4 mr-1.5" />Send test email
             </Button>
           </div>
