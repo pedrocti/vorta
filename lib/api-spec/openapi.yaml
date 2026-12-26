@@ -6524,6 +6524,7 @@ components:
     SmtpSettings:
       type: object
       required:
+        - provider
         - host
         - port
         - secure
@@ -6531,7 +6532,12 @@ components:
         - fromAddress
         - fromName
         - enabled
+        - hasSecret
       properties:
+        provider:
+          type: string
+          enum: [SMTP, RESEND]
+          description: RESEND sends through Resend's HTTPS API; SMTP through an SMTP server
         host:
           type: string
         port:
@@ -6547,6 +6553,9 @@ components:
           type: string
         enabled:
           type: boolean
+        hasSecret:
+          type: boolean
+          description: A password or API key is stored (it is never returned)
         lastTestedAt:
           type:
             - string
@@ -6559,30 +6568,37 @@ components:
     SmtpSettingsInput:
       type: object
       required:
-        - host
-        - port
-        - secure
-        - username
         - fromAddress
         - fromName
       properties:
+        provider:
+          type: string
+          enum: [SMTP, RESEND]
+          description: Defaults to SMTP
         host:
           type: string
-          minLength: 1
+          description: SMTP only
         port:
           type: integer
           minimum: 1
           maximum: 65535
+          description: SMTP only
         secure:
           type: boolean
+          description: SMTP only
         username:
           type: string
-          minLength: 1
+          description: SMTP only
         password:
           type:
             - string
             - 'null'
-          description: Plaintext; encrypted server-side. Omit to keep existing.
+          description: SMTP password, plaintext; encrypted server-side. Omit to keep existing.
+        apiKey:
+          type:
+            - string
+            - 'null'
+          description: Resend API key (starts with re_); encrypted server-side. Omit to keep existing.
         fromAddress:
           type: string
           format: email

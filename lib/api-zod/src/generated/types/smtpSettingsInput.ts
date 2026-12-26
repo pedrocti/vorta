@@ -5,23 +5,33 @@
  * Vorta fintech API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { SmtpSettingsInputProvider } from './smtpSettingsInputProvider';
 
 export interface SmtpSettingsInput {
-  /** @minLength 1 */
-  host: string;
+  /** Defaults to SMTP */
+  provider?: SmtpSettingsInputProvider;
+  /** SMTP only */
+  host?: string;
   /**
+     * SMTP only
      * @minimum 1
      * @maximum 65535
      */
-  port: number;
-  secure: boolean;
-  /** @minLength 1 */
-  username: string;
+  port?: number;
+  /** SMTP only */
+  secure?: boolean;
+  /** SMTP only */
+  username?: string;
   /**
-     * Plaintext; encrypted server-side. Omit to keep existing.
+     * SMTP password, plaintext; encrypted server-side. Omit to keep existing.
      * @nullable
      */
   password?: string | null;
+  /**
+     * Resend API key (starts with re_); encrypted server-side. Omit to keep existing.
+     * @nullable
+     */
+  apiKey?: string | null;
   fromAddress: string;
   /** @minLength 1 */
   fromName: string;

@@ -262,6 +262,8 @@ export * from './savingsPublicSettings';
 export * from './savingsSettingsInput';
 export * from './smtpSettings';
 export * from './smtpSettingsInput';
+export * from './smtpSettingsInputProvider';
+export * from './smtpSettingsProvider';
 export * from './submitKycDocumentBody';
 export * from './submitKycDocumentBodyDocumentType';
 export * from './successResponse';

@@ -11,6 +11,7 @@ import { HttpError } from "../lib/money";
 import { generateId } from "../lib/id";
 import { sendEmail } from "@workspace/email";
 import { mapTicket, messagesOf, text, OPEN_STATES } from "./support";
+import { appBaseUrl } from "../lib/appUrl";
 
 const router = Router();
 router.use(requireAuth, requireAdmin);
@@ -64,7 +65,7 @@ router.post("/tickets/:id/messages", async (req, res) => {
   });
   void sendEmail("supportReplyUser", row.email, {
     userName: row.firstName ?? "", reference: row.t.reference, subject: row.t.subject, message, resolved: resolve,
-    ticketUrl: `${process.env["APP_BASE_URL"] ?? ""}/support/${row.t.id}`,
+    ticketUrl: `${appBaseUrl()}/support/${row.t.id}`,
   }, req.log).catch(() => {});
   res.json(await detail(row.t.id));
 });

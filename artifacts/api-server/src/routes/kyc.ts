@@ -9,6 +9,7 @@ import { requireAuth } from "../middlewares/requireAuth";
 import { generateId } from "../lib/id";
 import { saveFile, readFile, deleteFile, generateStorageKey } from "@workspace/storage";
 import { sendEmail } from "@workspace/email";
+import { appBaseUrl } from "../lib/appUrl";
 
 const router = Router();
 
@@ -477,7 +478,7 @@ router.post("/profile/submit", requireAuth, async (req, res) => {
         .from(usersTable)
         .where(and(inArray(usersTable.role, ["ADMIN", "SUPER_ADMIN"]), eq(usersTable.isActive, true)));
       const [submittingUser] = await db.select().from(usersTable).where(eq(usersTable.id, req.user!.userId)).limit(1);
-      const adminUrl = `${process.env["APP_BASE_URL"] ?? ""}/admin/kyc`;
+      const adminUrl = `${appBaseUrl()}/admin/kyc`;
       for (const admin of admins) {
         await sendEmail(
           "kycSubmittedAdmin",

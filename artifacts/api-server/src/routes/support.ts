@@ -12,6 +12,7 @@ import { requireAuth } from "../middlewares/requireAuth";
 import { HttpError } from "../lib/money";
 import { generateId } from "../lib/id";
 import { sendEmail } from "@workspace/email";
+import { appBaseUrl } from "../lib/appUrl";
 
 const router = Router();
 router.use(requireAuth);
@@ -58,7 +59,7 @@ async function notifyAdmins(event: "NEW" | "REPLY", ticket: SupportTicket, messa
     const admins = await db.select({ email: usersTable.email }).from(usersTable)
       .where(and(inArray(usersTable.role, ["ADMIN", "SUPER_ADMIN"]), eq(usersTable.isActive, true)));
     const [user] = await db.select().from(usersTable).where(eq(usersTable.id, ticket.userId)).limit(1);
-    const adminUrl = `${process.env["APP_BASE_URL"] ?? ""}/admin/support/${ticket.id}`;
+    const adminUrl = `${appBaseUrl()}/admin/support/${ticket.id}`;
     for (const admin of admins) {
       await sendEmail("supportTicketAdmin", admin.email, {
         event, reference: ticket.reference, userName: user ? `${user.firstName} ${user.lastName}`.trim() : "",

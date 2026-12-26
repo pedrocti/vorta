@@ -20,7 +20,11 @@ import {
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
+type Provider = "RESEND" | "SMTP";
+
 interface FormState {
+  provider: Provider;
+  apiKey: string;
   host: string;
   port: number;
   secure: boolean;
@@ -32,9 +36,17 @@ interface FormState {
 }
 
 const EMPTY: FormState = {
+  provider: "RESEND", apiKey: "",
   host: "", port: 465, secure: true, username: "",
   password: "", fromAddress: "", fromName: "Vorta", enabled: false,
 };
+
+// The server explains failures in plain words; show its message when there is one.
+function apiError(err: unknown, fallback: string) {
+  const data = (err as { data?: { error?: string } } | null)?.data;
+  if (data?.error) return data.error;
+  return err instanceof Error ? err.message : fallback;
+}
 
 export default function AdminSmtpSettings() {
   const queryClient = useQueryClient();
@@ -51,6 +63,8 @@ export default function AdminSmtpSettings() {
   useEffect(() => {
     if (current && !hasLoaded) {
       setForm({
+        provider: (current.provider as Provider) || "RESEND",
+        apiKey: "",
         host: current.host || "",
         port: current.port || 465,
         secure: current.secure ?? true,
@@ -67,30 +81,36 @@ export default function AdminSmtpSettings() {
   const refresh = () => queryClient.invalidateQueries({ queryKey: getAdminGetSmtpSettingsQueryKey() });
 
   const handleSave = () => {
-    if (!form.host || !form.username || !form.fromAddress || !form.fromName) {
-      toast.error("Host, username, from address, and from name are required");
+    if (!form.fromAddress || !form.fromName) {
+      toast.error("From address and from name are required");
       return;
     }
-    if (form.port < 1 || form.port > 65535) {
-      toast.error("Port must be 1–65535");
-      return;
+    let payload;
+    if (form.provider === "RESEND") {
+      payload = {
+        provider: "RESEND" as const, fromAddress: form.fromAddress, fromName: form.fromName, enabled: form.enabled,
+        ...(form.apiKey ? { apiKey: form.apiKey.trim() } : {}),
+      };
+    } else {
+      if (!form.host || !form.username) { toast.error("Host and username are required for SMTP"); return; }
+      if (form.port < 1 || form.port > 65535) { toast.error("Port must be 1–65535"); return; }
+      // Password only sent if non-empty (preserves stored value on partial updates)
+      payload = {
+        provider: "SMTP" as const, host: form.host, port: form.port, secure: form.secure,
+        username: form.username, fromAddress: form.fromAddress,
+        fromName: form.fromName, enabled: form.enabled,
+        ...(form.password ? { password: form.password } : {}),
+      };
     }
-    // Password only sent if non-empty (preserves stored value on partial updates)
-    const payload = {
-      host: form.host, port: form.port, secure: form.secure,
-      username: form.username, fromAddress: form.fromAddress,
-      fromName: form.fromName, enabled: form.enabled,
-      ...(form.password ? { password: form.password } : {}),
-    };
     updateMut.mutate(
       { data: payload },
       {
         onSuccess: () => {
-          toast.success("SMTP settings saved");
-          setForm((f) => ({ ...f, password: "" })); // clear password field
+          toast.success("Email settings saved");
+          setForm((f) => ({ ...f, password: "", apiKey: "" })); // clear secret fields
           refresh();
         },
-        onError: (err: unknown) => toast.error(err instanceof Error ? err.message : "Save failed"),
+        onError: (err: unknown) => toast.error(apiError(err, "Save failed")),
       },
     );
   };
@@ -106,7 +126,7 @@ export default function AdminSmtpSettings() {
           setTestOpen(false);
           refresh();
         },
-        onError: (err: unknown) => toast.error(err instanceof Error ? err.message : "Test failed"),
+        onError: (err: unknown) => toast.error(apiError(err, "Test failed")),
       },
     );
   };
@@ -114,21 +134,23 @@ export default function AdminSmtpSettings() {
   if (isLoading) {
     return (
       <div className="space-y-6 page-enter">
-        <PageHeader title="SMTP Settings" description="Configure outbound email delivery." />
+        <PageHeader title="Email Settings" description="Configure outbound email delivery." />
         <Skeleton className="h-96 w-full rounded-xl" />
       </div>
     );
   }
 
-  const isConfigured = !!current?.host;
+  const isConfigured = !!current?.hasSecret;
+  const savedProvider = current?.provider as Provider | undefined;
+  const switching = isConfigured && savedProvider !== form.provider;
   const lastStatus = current?.lastTestStatus;
   const lastTested = current?.lastTestedAt;
 
   return (
     <div className="space-y-6 page-enter max-w-2xl">
       <PageHeader
-        title="SMTP Settings"
-        description="Configure outbound email for deposit notifications, password resets, and admin alerts."
+        title="Email Settings"
+        description="How Vorta sends every email: password resets, set-password links, deposit, withdrawal, KYC, transfer, concierge, support, payment link and loan notifications, and admin alerts."
       />
 
       {isConfigured && lastTested && (
@@ -155,6 +177,37 @@ export default function AdminSmtpSettings() {
 
       <Card className="bg-card/50 backdrop-blur-sm border-border/50">
         <CardContent className="p-6 space-y-5">
+          <div>
+            <label className="text-xs uppercase tracking-[0.1em] text-muted-foreground mb-1.5 block">Send email with</label>
+            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Email provider">
+              {([["RESEND", "Resend", "API key · recommended"], ["SMTP", "SMTP server", "Host, port, password"]] as const).map(([k, l, sub]) => (
+                <button key={k} type="button" role="radio" aria-checked={form.provider === k}
+                  onClick={() => setForm({ ...form, provider: k })}
+                  className={cn("rounded-lg border px-3 py-2.5 text-left transition-colors",
+                    form.provider === k ? "border-primary/60 bg-primary/10" : "border-border/60 bg-secondary/20 hover:bg-secondary/40")}>
+                  <div className="text-sm font-medium">{l}</div>
+                  <div className="text-xs text-muted-foreground">{sub}</div>
+                </button>
+              ))}
+            </div>
+            {form.provider === "SMTP" && (
+              <p className="text-[11px] text-warning mt-1.5">Railway blocks outbound SMTP below the Pro plan, so SMTP may time out there. Resend works on every plan.</p>
+            )}
+          </div>
+
+          {form.provider === "RESEND" ? (
+            <div>
+              <label className="text-xs uppercase tracking-[0.1em] text-muted-foreground mb-1.5 block">
+                Resend API key {isConfigured && !switching && <span className="normal-case tracking-normal text-muted-foreground">· leave blank to keep existing</span>}
+              </label>
+              <Input type="password" autoComplete="off" value={form.apiKey} onChange={(e) => setForm({ ...form, apiKey: e.target.value })}
+                placeholder={isConfigured && !switching ? "••••••••" : "re_…"} className="font-mono" />
+              <p className="text-[11px] text-muted-foreground mt-1.5">
+                Create one in Resend under API Keys with “Sending access”. Stored encrypted at rest with AES-256-GCM and never shown again.
+              </p>
+            </div>
+          ) : (
+            <>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="sm:col-span-2">
               <label className="text-xs uppercase tracking-[0.1em] text-muted-foreground mb-1.5 block">SMTP host</label>
@@ -164,22 +217,22 @@ export default function AdminSmtpSettings() {
               <label className="text-xs uppercase tracking-[0.1em] text-muted-foreground mb-1.5 block">Port</label>
               <Input type="number" min="1" max="65535" value={form.port} onChange={(e) => setForm({...form, port: parseInt(e.target.value) || 465})} className="font-mono" />
             </div>
-          </div>
+            </div>
 
-          <div className="flex items-center justify-between rounded-lg border border-border/60 bg-secondary/20 px-3 py-2.5">
+            <div className="flex items-center justify-between rounded-lg border border-border/60 bg-secondary/20 px-3 py-2.5">
             <div>
               <div className="text-sm font-medium">SSL/TLS (secure)</div>
               <div className="text-xs text-muted-foreground">Enable for port 465. Disable for STARTTLS on port 587.</div>
             </div>
             <Switch checked={form.secure} onCheckedChange={(v) => setForm({...form, secure: v})} />
-          </div>
+            </div>
 
-          <div>
+            <div>
             <label className="text-xs uppercase tracking-[0.1em] text-muted-foreground mb-1.5 block">Username (full email)</label>
             <Input value={form.username} onChange={(e) => setForm({...form, username: e.target.value})} placeholder="noreply@yourdomain.com" className="font-mono" />
-          </div>
+            </div>
 
-          <div>
+            <div>
             <label className="text-xs uppercase tracking-[0.1em] text-muted-foreground mb-1.5 block">
               Password {isConfigured && <span className="normal-case tracking-normal text-muted-foreground">· leave blank to keep existing</span>}
             </label>
@@ -187,12 +240,16 @@ export default function AdminSmtpSettings() {
             <p className="text-[11px] text-muted-foreground mt-1.5">
               Stored encrypted at rest with AES-256-GCM.
             </p>
-          </div>
+            </div>
+
+            </>
+          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="text-xs uppercase tracking-[0.1em] text-muted-foreground mb-1.5 block">From address</label>
-              <Input value={form.fromAddress} onChange={(e) => setForm({...form, fromAddress: e.target.value})} placeholder="noreply@yourdomain.com" className="font-mono" />
+              <Input value={form.fromAddress} onChange={(e) => setForm({...form, fromAddress: e.target.value})} placeholder="noreply@vortahive.com" className="font-mono" />
+              {form.provider === "RESEND" && <p className="text-[11px] text-muted-foreground mt-1.5">Must be on a domain you verified in Resend (e.g. vortahive.com).</p>}
             </div>
             <div>
               <label className="text-xs uppercase tracking-[0.1em] text-muted-foreground mb-1.5 block">From name</label>
@@ -203,7 +260,7 @@ export default function AdminSmtpSettings() {
           <div className="flex items-center justify-between rounded-lg border border-primary/30 bg-primary/5 px-3 py-2.5">
             <div>
               <div className="text-sm font-medium">Enable email sending</div>
-              <div className="text-xs text-muted-foreground">When off, the system queues nothing — notifications are silently skipped.</div>
+              <div className="text-xs text-muted-foreground">When off, no emails are sent — including password resets.</div>
             </div>
             <Switch checked={form.enabled} onCheckedChange={(v) => setForm({...form, enabled: v})} />
           </div>
@@ -212,7 +269,7 @@ export default function AdminSmtpSettings() {
             <Button onClick={handleSave} disabled={updateMut.isPending} className="flex-1">
               {updateMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Save className="w-4 h-4 mr-1.5" />Save settings</>}
             </Button>
-            <Button variant="outline" onClick={() => setTestOpen(true)} disabled={!isConfigured || !form.enabled}>
+            <Button variant="outline" onClick={() => setTestOpen(true)} disabled={!isConfigured || !current?.enabled || switching}>
               <Send className="w-4 h-4 mr-1.5" />Send test email
             </Button>
           </div>

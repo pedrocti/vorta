@@ -64,6 +64,13 @@
       "when": 1798265329080,
       "tag": "0008_add_loan_applications",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798273021048,
+      "tag": "0009_add_email_provider",
+      "breakpoints": true
     }
   ]
 }

@@ -5,8 +5,11 @@
  * Vorta fintech API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { SmtpSettingsProvider } from './smtpSettingsProvider';
 
 export interface SmtpSettings {
+  /** RESEND sends through Resend's HTTPS API; SMTP through an SMTP server */
+  provider: SmtpSettingsProvider;
   host: string;
   port: number;
   secure: boolean;
@@ -14,6 +17,8 @@ export interface SmtpSettings {
   fromAddress: string;
   fromName: string;
   enabled: boolean;
+  /** A password or API key is stored (it is never returned) */
+  hasSecret: boolean;
   /** @nullable */
   lastTestedAt?: Date | null;
   /** @nullable */

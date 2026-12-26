@@ -5,6 +5,7 @@ import { requireAuth } from "../middlewares/requireAuth";
 import { HttpError } from "../lib/money";
 import { generateId } from "../lib/id";
 import { sendEmail } from "@workspace/email";
+import { appBaseUrl } from "../lib/appUrl";
 
 const router = Router();
 
@@ -75,7 +76,7 @@ async function notifyAdmins(
       .from(usersTable)
       .where(and(inArray(usersTable.role, ["ADMIN", "SUPER_ADMIN"]), eq(usersTable.isActive, true)));
     const [user] = await db.select().from(usersTable).where(eq(usersTable.id, d.userId)).limit(1);
-    const adminUrl = `${process.env["APP_BASE_URL"] ?? ""}/admin/merchant-deposits/${d.id}`;
+    const adminUrl = `${appBaseUrl()}/admin/merchant-deposits/${d.id}`;
     for (const admin of admins) {
       await sendEmail(
         "merchantDepositAdmin",

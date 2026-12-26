@@ -37,6 +37,7 @@ import { generateId } from "../lib/id";
 import { HttpError, creditWallet, writeLedger, type Tx } from "../lib/money";
 import { usdAccountingOn, parseConversion, calculateUsdCredit, getUsdWallet, formatUsd } from "../lib/usd";
 import { sendEmail, encrypt, invalidateMailerCache, getMailer } from "@workspace/email";
+import { appBaseUrl } from "../lib/appUrl";
 
 
 const router = Router();
@@ -803,7 +804,7 @@ async function approveWithConversion(req: Request, res: Response) {
           network: c.originalNetwork,
           originalAmount: c.originalAmount,
           usdRate: c.usdRate,
-          dashboardUrl: `${process.env["APP_BASE_URL"] ?? ""}/dashboard`,
+          dashboardUrl: `${appBaseUrl()}/dashboard`,
           note,
         },
         req.log,
@@ -876,7 +877,7 @@ router.post("/deposits/:transactionId/approve", async (req, res) => {
       if (!user) return;
 
       const meta = (tx.metadata as Record<string, unknown> | null) ?? {};
-      const dashboardUrl = `${process.env["APP_BASE_URL"] ?? ""}/dashboard`;
+      const dashboardUrl = `${appBaseUrl()}/dashboard`;
 
       await sendEmail(
         "depositApprovedUser",
@@ -944,7 +945,7 @@ router.post("/deposits/:transactionId/reject", async (req, res) => {
       if (!user) return;
 
       const meta = (tx.metadata as Record<string, unknown> | null) ?? {};
-      const supportUrl = `${process.env["APP_BASE_URL"] ?? ""}/profile`;
+      const supportUrl = `${appBaseUrl()}/profile`;
 
       await sendEmail(
         "depositRejectedUser",
@@ -967,24 +968,28 @@ router.post("/deposits/:transactionId/reject", async (req, res) => {
 });
 
 // ============================================================================
-// SMTP settings
+// Email settings: SMTP, or Resend's HTTPS API
 // ============================================================================
 
 function mapSmtpSettings(s: typeof smtpSettingsTable.$inferSelect) {
+  const resend = s.provider === "RESEND";
   return {
-    host: s.host,
+    provider: resend ? "RESEND" : "SMTP",
+    host: resend ? "" : s.host,
     port: s.port,
     secure: s.secure,
-    username: s.username,
+    username: resend ? "" : s.username,
     fromAddress: s.fromAddress,
     fromName: s.fromName,
     enabled: s.enabled,
+    hasSecret: !!s.passwordEncrypted,
     lastTestedAt: s.lastTestedAt?.toISOString() ?? null,
     lastTestStatus: s.lastTestStatus ?? null,
   };
 }
 
 const EMPTY_SMTP = {
+  provider: "RESEND",
   host: "",
   port: 465,
   secure: true,
@@ -992,9 +997,12 @@ const EMPTY_SMTP = {
   fromAddress: "",
   fromName: "Vorta",
   enabled: false,
+  hasSecret: false,
   lastTestedAt: null,
   lastTestStatus: null,
 };
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // GET /api/admin/smtp — returns current settings, or defaults if unset (200 OK either way)
 router.get("/smtp", async (_req, res) => {
@@ -1006,58 +1014,92 @@ router.get("/smtp", async (_req, res) => {
   res.json(mapSmtpSettings(row));
 });
 
-// PUT /api/admin/smtp — upsert
+// PUT /api/admin/smtp — upsert. The password or API key is never returned.
 router.put("/smtp", async (req, res) => {
-  const { host, port, secure, username, password, fromAddress, fromName, enabled } = req.body as {
+  const body = req.body as {
+    provider?: string;
     host?: string;
     port?: number;
     secure?: boolean;
     username?: string;
     password?: string | null;
+    apiKey?: string | null;
     fromAddress?: string;
     fromName?: string;
     enabled?: boolean;
   };
-
-  if (!host || !port || !username || !fromAddress || !fromName) {
-    res.status(400).json({ error: "host, port, username, fromAddress, and fromName are required" });
+  const provider = body.provider === "RESEND" ? "RESEND" : body.provider === "SMTP" || body.provider === undefined ? "SMTP" : null;
+  if (!provider) {
+    res.status(400).json({ error: "provider must be SMTP or RESEND" });
     return;
   }
-  if (port < 1 || port > 65535) {
-    res.status(400).json({ error: "port must be between 1 and 65535" });
+  const fromAddress = body.fromAddress?.trim() ?? "";
+  const fromName = body.fromName?.trim() ?? "";
+  if (!fromAddress || !EMAIL_RE.test(fromAddress) || !fromName) {
+    res.status(400).json({ error: "A valid from address and a from name are required" });
     return;
+  }
+
+  let host: string, port: number, secure: boolean, username: string;
+  let secret = "";
+  if (provider === "RESEND") {
+    // Resend needs only an API key; the SMTP columns get fixed values.
+    host = "api.resend.com"; port = 443; secure = true; username = "resend";
+    secret = body.apiKey?.trim() ?? "";
+    if (secret && !secret.startsWith("re_")) {
+      res.status(400).json({ error: "That doesn't look like a Resend API key. Resend keys start with re_." });
+      return;
+    }
+  } else {
+    host = body.host?.trim() ?? ""; port = Number(body.port); secure = body.secure ?? true; username = body.username?.trim() ?? "";
+    secret = body.password ?? "";
+    if (!host || !port || !username) {
+      res.status(400).json({ error: "host, port and username are required for SMTP" });
+      return;
+    }
+    if (port < 1 || port > 65535) {
+      res.status(400).json({ error: "port must be between 1 and 65535" });
+      return;
+    }
   }
 
   const [existing] = await db.select().from(smtpSettingsTable).where(eq(smtpSettingsTable.id, "default")).limit(1);
 
-  // If password omitted on update, keep existing. On create, password is required.
+  // Keep the stored secret only when it belongs to the same provider.
   let passwordEncrypted: string;
-  if (password && password.length > 0) {
-    passwordEncrypted = encrypt(password);
-  } else if (existing) {
+  if (secret) {
+    try {
+      passwordEncrypted = encrypt(secret);
+    } catch (err) {
+      req.log.error({ err }, "Could not encrypt the email secret");
+      res.status(400).json({ error: "The server can't store secrets yet: add EMAIL_CREDENTIAL_KEY (32+ random characters) to the API service's variables on Railway, then try again." });
+      return;
+    }
+  } else if (existing && existing.provider === provider) {
     passwordEncrypted = existing.passwordEncrypted;
   } else {
-    res.status(400).json({ error: "password is required for initial setup" });
+    res.status(400).json({ error: provider === "RESEND" ? "Paste your Resend API key" : "password is required for initial setup" });
     return;
   }
 
   const values = {
     id: "default" as const,
+    provider,
     host,
     port,
-    secure: secure ?? true,
+    secure,
     username,
     passwordEncrypted,
     fromAddress,
     fromName,
-    enabled: enabled ?? false,
+    enabled: body.enabled ?? false,
   };
 
   let saved: typeof smtpSettingsTable.$inferSelect;
   if (existing) {
     const [updated] = await db
       .update(smtpSettingsTable)
-      .set(values)
+      .set({ ...values, lastTestedAt: existing.provider === provider ? existing.lastTestedAt : null, lastTestStatus: existing.provider === provider ? existing.lastTestStatus : null })
       .where(eq(smtpSettingsTable.id, "default"))
       .returning();
     saved = updated;
@@ -1075,8 +1117,8 @@ router.put("/smtp", async (req, res) => {
     "default",
     req.ip || "unknown",
     req.headers["user-agent"],
-    existing ? { host: existing.host, port: existing.port, enabled: existing.enabled } : null,
-    { host, port, enabled: enabled ?? false },
+    existing ? { provider: existing.provider, host: existing.host, fromAddress: existing.fromAddress, enabled: existing.enabled } : null,
+    { provider, host, fromAddress, enabled: values.enabled, secretChanged: !!secret },
   );
 
   res.json(mapSmtpSettings(saved));
@@ -1092,7 +1134,7 @@ router.post("/smtp/test", async (req, res) => {
 
   const [existing] = await db.select().from(smtpSettingsTable).where(eq(smtpSettingsTable.id, "default")).limit(1);
   if (!existing) {
-    res.status(404).json({ error: "SMTP not configured" });
+    res.status(404).json({ error: "Email is not set up yet" });
     return;
   }
 
@@ -1101,7 +1143,7 @@ router.post("/smtp/test", async (req, res) => {
   const mailer = await getMailer(req.log);
   let result: { success: boolean; error?: string };
   if (!mailer) {
-    result = { success: false, error: "SMTP is not enabled. Save with 'enabled: true' first, then test." };
+    result = { success: false, error: "Email sending is turned off. Turn on 'Enable email sending', save, then test." };
   } else {
     result = await sendEmail(
       "smtpTest",
@@ -1221,7 +1263,7 @@ router.post("/withdrawals/:id/approve", async (req, res) => {
         .where(eq(usersTable.id, w.userId))
         .limit(1);
       if (!user) return;
-      const dashboardUrl = `${process.env["APP_BASE_URL"] ?? ""}/dashboard`;
+      const dashboardUrl = `${appBaseUrl()}/dashboard`;
       await sendEmail(
         "withdrawalApprovedUser",
         user.email,
@@ -1308,7 +1350,7 @@ router.post("/withdrawals/:id/reject", async (req, res) => {
         .where(eq(usersTable.id, w.userId))
         .limit(1);
       if (!user) return;
-      const supportUrl = `${process.env["APP_BASE_URL"] ?? ""}/profile`;
+      const supportUrl = `${appBaseUrl()}/profile`;
       await sendEmail(
         "withdrawalRejectedUser",
         user.email,
@@ -1600,14 +1642,14 @@ router.post("/kyc/profiles/:userId/review", async (req, res) => {
       const [reviewedUser] = await db.select().from(usersTable).where(eq(usersTable.id, userId)).limit(1);
       if (!reviewedUser) return;
       if (decision === "APPROVED") {
-        const dashboardUrl = `${process.env["APP_BASE_URL"] ?? ""}/dashboard`;
+        const dashboardUrl = `${appBaseUrl()}/dashboard`;
         await sendEmail(
           "kycApprovedUser",
           reviewedUser.email,
           { userName: `${reviewedUser.firstName} ${reviewedUser.lastName}`.trim(), dashboardUrl },
         );
       } else {
-        const supportUrl = `${process.env["APP_BASE_URL"] ?? ""}/dashboard`;
+        const supportUrl = `${appBaseUrl()}/dashboard`;
         await sendEmail(
           "kycRejectedUser",
           reviewedUser.email,

@@ -11,6 +11,7 @@ import { HttpError, creditWallet, debitWallet, writeLedger } from "../lib/money"
 import { generateId } from "../lib/id";
 import { usdAccountingOn } from "../lib/usd";
 import { sendEmail } from "@workspace/email";
+import { appBaseUrl } from "../lib/appUrl";
 
 const router = Router();
 
@@ -246,7 +247,7 @@ router.post("/", requireAuth, async (req, res) => {
         .from(usersTable)
         .where(and(inArray(usersTable.role, ["ADMIN", "SUPER_ADMIN"]), eq(usersTable.isActive, true)));
       const [requestingUser] = await db.select().from(usersTable).where(eq(usersTable.id, req.user!.userId)).limit(1);
-      const adminUrl = `${process.env["APP_BASE_URL"] ?? ""}/admin/transfers/${request.id}`;
+      const adminUrl = `${appBaseUrl()}/admin/transfers/${request.id}`;
       for (const admin of admins) {
         await sendEmail(
           "transferRequestAdmin",
