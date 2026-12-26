@@ -8,7 +8,7 @@ type Props = {
   className?: string;
 };
 
-/** VortaHive brand: the gold VH hexagon mark. */
+/** Vorta brand: the gold Rising V mark. */
 export function VortaLogo({ size = "md", showWordmark = true, className }: Props) {
   const mark = size === "sm" ? 24 : size === "lg" ? 40 : 30;
   const text = size === "sm" ? "text-[17px]" : size === "lg" ? "text-[26px]" : "text-[21px]";
@@ -24,22 +24,22 @@ export function VortaLogo({ size = "md", showWordmark = true, className }: Props
   );
 }
 
-// The VH monogram inside a hexagon (same geometry as public/logo-mark.svg).
-const VH =
-  "M48 1L0 25V78L47.5 101.5L38 83L12.5 70.25V32.75L48 15ZM18.5 33.5H25.5L48.5 68V87L18.5 42.5ZM52.5 1.25L66.25 8.1V94.9L52.5 101.75ZM62 45.55L90 38.6V51.6L62 58.55ZM86.5 18.25L100 25V78L73 91.5V77.5L86.5 70.75Z";
+// The Rising V: a V whose right arm climbs into an arrow (same geometry as public/logo-mark.svg).
+const MARK =
+  "M84.95 6.00 54.78 22.44 63.73 27.24 44.40 63.34 30.33 21.66 12.03 21.66 36.44 94.00 47.64 94.00 79.02 35.43 87.97 40.22Z";
 
 export function VortaMark({ size = 32, className }: { size?: number; className?: string }) {
   const id = useId().replace(/:/g, "");
   return (
-    <svg width={size} height={size * 1.03} viewBox="0 0 100 103" className={className} role="img" aria-label="VortaHive">
+    <svg width={size} height={size} viewBox="0 0 100 100" className={className} role="img" aria-label="Vorta">
       <defs>
-        <linearGradient id={`${id}-g`} gradientUnits="userSpaceOnUse" x1="10" y1="0" x2="90" y2="103">
+        <linearGradient id={`${id}-g`} gradientUnits="userSpaceOnUse" x1="10" y1="0" x2="90" y2="100">
           <stop offset="0" stopColor="#FFE6A1" />
           <stop offset="0.45" stopColor="#F3B947" />
           <stop offset="1" stopColor="#DA8F21" />
         </linearGradient>
       </defs>
-      <path d={VH} fill={`url(#${id}-g)`} />
+      <path d={MARK} fill={`url(#${id}-g)`} />
     </svg>
   );
 }
