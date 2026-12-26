@@ -12,6 +12,12 @@ import { AdminLayout } from "@/components/layout/AdminLayout";
 import ForgotPassword from "@/pages/auth/ForgotPassword";
 import ResetPassword from "@/pages/auth/ResetPassword";
 import PayLink from "@/pages/pay/PayLink";
+import Loans from "@/pages/dashboard/Loans";
+import LoanApply from "@/pages/dashboard/LoanApply";
+import LoanDetail from "@/pages/dashboard/LoanDetail";
+import LoanTerms from "@/pages/dashboard/LoanTerms";
+import AdminLoans from "@/pages/admin/Loans";
+import AdminLoanDetail from "@/pages/admin/LoanDetail";
 import AdminPaymentLinks from "@/pages/admin/PaymentLinks";
 import AdminPaymentLinkNew from "@/pages/admin/PaymentLinkNew";
 import AdminPaymentLinkDetail from "@/pages/admin/PaymentLinkDetail";
@@ -161,6 +167,18 @@ function Router() {
       <Route path="/deposit/merchant/:id">
         <DashboardLayout><MerchantDepositDetail /></DashboardLayout>
       </Route>
+      <Route path="/loans/terms">
+        <DashboardLayout><LoanTerms /></DashboardLayout>
+      </Route>
+      <Route path="/loans/apply/:type">
+        <DashboardLayout><LoanApply /></DashboardLayout>
+      </Route>
+      <Route path="/loans/:id">
+        <DashboardLayout><LoanDetail /></DashboardLayout>
+      </Route>
+      <Route path="/loans">
+        <DashboardLayout><Loans /></DashboardLayout>
+      </Route>
       <Route path="/deposit/crypto">
         <DashboardLayout><DepositCrypto /></DashboardLayout>
       </Route>
@@ -263,6 +281,12 @@ function Router() {
       </Route>
       <Route path="/admin/merchant-deposits">
         <RequireAdmin><AdminLayout><AdminMerchantDeposits /></AdminLayout></RequireAdmin>
+      </Route>
+      <Route path="/admin/loans/:id">
+        <RequireAdmin><AdminLayout><AdminLoanDetail /></AdminLayout></RequireAdmin>
+      </Route>
+      <Route path="/admin/loans">
+        <RequireAdmin><AdminLayout><AdminLoans /></AdminLayout></RequireAdmin>
       </Route>
       <Route path="/admin/payment-links/new">
         <RequireAdmin><AdminLayout><AdminPaymentLinkNew /></AdminLayout></RequireAdmin>

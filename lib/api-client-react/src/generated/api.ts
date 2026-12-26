@@ -29,10 +29,13 @@ import type {
   AdminListCardsParams,
   AdminListConciergeRequestsParams,
   AdminListKycProfileQueueParams,
+  AdminListLoanApplicationsParams,
   AdminListMerchantDepositsParams,
   AdminListPaymentLinksParams,
   AdminListSupportTicketsParams,
   AdminListTransfersParams,
+  AdminLoanApplicationDetail,
+  AdminLoanApplicationList,
   AdminMerchantDeposit,
   AdminSavingsOverview,
   AdminStats,
@@ -115,6 +118,10 @@ import type {
   KycRevealTaxIdRequest,
   KycRevealTaxIdResponse,
   KycReviewInput,
+  LoanApplication,
+  LoanApplicationInput,
+  LoanApplicationList,
+  LoanStatusInput,
   LoginInput,
   MarkMerchantDepositPaidInput,
   MerchantDeposit,
@@ -1896,6 +1903,534 @@ export const useAdminCancelPaymentLink = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getAdminCancelPaymentLinkMutationOptions(options));
+    }
+
+export const getListMyLoanApplicationsUrl = () => {
+
+
+
+
+  return `/api/loans/applications`
+}
+
+/**
+ * @summary My loan applications
+ */
+export const listMyLoanApplications = async ( options?: RequestInit): Promise<LoanApplicationList> => {
+
+  return customFetch<LoanApplicationList>(getListMyLoanApplicationsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListMyLoanApplicationsQueryKey = () => {
+    return [
+    `/api/loans/applications`
+    ] as const;
+    }
+
+
+export const getListMyLoanApplicationsQueryOptions = <TData = Awaited<ReturnType<typeof listMyLoanApplications>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listMyLoanApplications>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListMyLoanApplicationsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMyLoanApplications>>> = ({ signal }) => listMyLoanApplications({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMyLoanApplications>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListMyLoanApplicationsQueryResult = NonNullable<Awaited<ReturnType<typeof listMyLoanApplications>>>
+export type ListMyLoanApplicationsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary My loan applications
+ */
+
+export function useListMyLoanApplications<TData = Awaited<ReturnType<typeof listMyLoanApplications>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listMyLoanApplications>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListMyLoanApplicationsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getApplyForLoanUrl = () => {
+
+
+
+
+  return `/api/loans/applications`
+}
+
+/**
+ * @summary Apply for a loan
+ */
+export const applyForLoan = async (loanApplicationInput: LoanApplicationInput, options?: RequestInit): Promise<LoanApplication> => {
+
+  return customFetch<LoanApplication>(getApplyForLoanUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      loanApplicationInput,)
+  }
+);}
+
+
+
+
+export const getApplyForLoanMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof applyForLoan>>, TError,{data: BodyType<LoanApplicationInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof applyForLoan>>, TError,{data: BodyType<LoanApplicationInput>}, TContext> => {
+
+const mutationKey = ['applyForLoan'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof applyForLoan>>, {data: BodyType<LoanApplicationInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  applyForLoan(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ApplyForLoanMutationResult = NonNullable<Awaited<ReturnType<typeof applyForLoan>>>
+    export type ApplyForLoanMutationBody = BodyType<LoanApplicationInput>
+    export type ApplyForLoanMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Apply for a loan
+ */
+export const useApplyForLoan = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof applyForLoan>>, TError,{data: BodyType<LoanApplicationInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof applyForLoan>>,
+        TError,
+        {data: BodyType<LoanApplicationInput>},
+        TContext
+      > => {
+      return useMutation(getApplyForLoanMutationOptions(options));
+    }
+
+export const getGetMyLoanApplicationUrl = (id: string,) => {
+
+
+
+
+  return `/api/loans/applications/${id}`
+}
+
+/**
+ * @summary One of my loan applications
+ */
+export const getMyLoanApplication = async (id: string, options?: RequestInit): Promise<LoanApplication> => {
+
+  return customFetch<LoanApplication>(getGetMyLoanApplicationUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMyLoanApplicationQueryKey = (id: string,) => {
+    return [
+    `/api/loans/applications/${id}`
+    ] as const;
+    }
+
+
+export const getGetMyLoanApplicationQueryOptions = <TData = Awaited<ReturnType<typeof getMyLoanApplication>>, TError = ErrorType<unknown>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMyLoanApplication>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMyLoanApplicationQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyLoanApplication>>> = ({ signal }) => getMyLoanApplication(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMyLoanApplication>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetMyLoanApplicationQueryResult = NonNullable<Awaited<ReturnType<typeof getMyLoanApplication>>>
+export type GetMyLoanApplicationQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary One of my loan applications
+ */
+
+export function useGetMyLoanApplication<TData = Awaited<ReturnType<typeof getMyLoanApplication>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMyLoanApplication>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetMyLoanApplicationQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getWithdrawLoanApplicationUrl = (id: string,) => {
+
+
+
+
+  return `/api/loans/applications/${id}/withdraw`
+}
+
+/**
+ * @summary Withdraw my application
+ */
+export const withdrawLoanApplication = async (id: string, options?: RequestInit): Promise<LoanApplication> => {
+
+  return customFetch<LoanApplication>(getWithdrawLoanApplicationUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getWithdrawLoanApplicationMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof withdrawLoanApplication>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof withdrawLoanApplication>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['withdrawLoanApplication'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof withdrawLoanApplication>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  withdrawLoanApplication(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type WithdrawLoanApplicationMutationResult = NonNullable<Awaited<ReturnType<typeof withdrawLoanApplication>>>
+
+    export type WithdrawLoanApplicationMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Withdraw my application
+ */
+export const useWithdrawLoanApplication = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof withdrawLoanApplication>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof withdrawLoanApplication>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getWithdrawLoanApplicationMutationOptions(options));
+    }
+
+export const getAdminListLoanApplicationsUrl = (params?: AdminListLoanApplicationsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/loans?${stringifiedParams}` : `/api/admin/loans`
+}
+
+/**
+ * @summary Loan applications
+ */
+export const adminListLoanApplications = async (params?: AdminListLoanApplicationsParams, options?: RequestInit): Promise<AdminLoanApplicationList> => {
+
+  return customFetch<AdminLoanApplicationList>(getAdminListLoanApplicationsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAdminListLoanApplicationsQueryKey = (params?: AdminListLoanApplicationsParams,) => {
+    return [
+    `/api/admin/loans`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getAdminListLoanApplicationsQueryOptions = <TData = Awaited<ReturnType<typeof adminListLoanApplications>>, TError = ErrorType<unknown>>(params?: AdminListLoanApplicationsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminListLoanApplications>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAdminListLoanApplicationsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof adminListLoanApplications>>> = ({ signal }) => adminListLoanApplications(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof adminListLoanApplications>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type AdminListLoanApplicationsQueryResult = NonNullable<Awaited<ReturnType<typeof adminListLoanApplications>>>
+export type AdminListLoanApplicationsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Loan applications
+ */
+
+export function useAdminListLoanApplications<TData = Awaited<ReturnType<typeof adminListLoanApplications>>, TError = ErrorType<unknown>>(
+ params?: AdminListLoanApplicationsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminListLoanApplications>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getAdminListLoanApplicationsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getAdminGetLoanApplicationUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/loans/${id}`
+}
+
+/**
+ * @summary One loan application
+ */
+export const adminGetLoanApplication = async (id: string, options?: RequestInit): Promise<AdminLoanApplicationDetail> => {
+
+  return customFetch<AdminLoanApplicationDetail>(getAdminGetLoanApplicationUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAdminGetLoanApplicationQueryKey = (id: string,) => {
+    return [
+    `/api/admin/loans/${id}`
+    ] as const;
+    }
+
+
+export const getAdminGetLoanApplicationQueryOptions = <TData = Awaited<ReturnType<typeof adminGetLoanApplication>>, TError = ErrorType<unknown>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminGetLoanApplication>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAdminGetLoanApplicationQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof adminGetLoanApplication>>> = ({ signal }) => adminGetLoanApplication(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof adminGetLoanApplication>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type AdminGetLoanApplicationQueryResult = NonNullable<Awaited<ReturnType<typeof adminGetLoanApplication>>>
+export type AdminGetLoanApplicationQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary One loan application
+ */
+
+export function useAdminGetLoanApplication<TData = Awaited<ReturnType<typeof adminGetLoanApplication>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminGetLoanApplication>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getAdminGetLoanApplicationQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getAdminSetLoanStatusUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/loans/${id}/status`
+}
+
+/**
+ * @summary Update an application's status
+ */
+export const adminSetLoanStatus = async (id: string,
+    loanStatusInput: LoanStatusInput, options?: RequestInit): Promise<LoanApplication> => {
+
+  return customFetch<LoanApplication>(getAdminSetLoanStatusUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      loanStatusInput,)
+  }
+);}
+
+
+
+
+export const getAdminSetLoanStatusMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminSetLoanStatus>>, TError,{id: string;data: BodyType<LoanStatusInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminSetLoanStatus>>, TError,{id: string;data: BodyType<LoanStatusInput>}, TContext> => {
+
+const mutationKey = ['adminSetLoanStatus'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminSetLoanStatus>>, {id: string;data: BodyType<LoanStatusInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  adminSetLoanStatus(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminSetLoanStatusMutationResult = NonNullable<Awaited<ReturnType<typeof adminSetLoanStatus>>>
+    export type AdminSetLoanStatusMutationBody = BodyType<LoanStatusInput>
+    export type AdminSetLoanStatusMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Update an application's status
+ */
+export const useAdminSetLoanStatus = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminSetLoanStatus>>, TError,{id: string;data: BodyType<LoanStatusInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminSetLoanStatus>>,
+        TError,
+        {id: string;data: BodyType<LoanStatusInput>},
+        TContext
+      > => {
+      return useMutation(getAdminSetLoanStatusMutationOptions(options));
     }
 
 export const getAdminListSupportTicketsUrl = (params?: AdminListSupportTicketsParams,) => {

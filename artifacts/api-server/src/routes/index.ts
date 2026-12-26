@@ -23,6 +23,7 @@ import adminSavingsRouter from "./adminSavings";
 import supportRouter from "./support";
 import adminSupportRouter from "./adminSupport";
 import { publicPayRouter, userPaymentLinksRouter, adminPaymentLinksRouter } from "./paymentLinks";
+import { loansRouter, adminLoansRouter } from "./loans";
 
 const router: IRouter = Router();
 
@@ -51,6 +52,8 @@ router.use("/admin/support", adminSupportRouter);
 router.use("/pay", publicPayRouter);
 router.use("/payment-links", userPaymentLinksRouter);
 router.use("/admin/payment-links", adminPaymentLinksRouter);
+router.use("/loans", loansRouter);
+router.use("/admin/loans", adminLoansRouter);
 router.use("/admin", adminRouter);
 
 export default router;

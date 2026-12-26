@@ -4,8 +4,7 @@ import { motion, AnimatePresence, type PanInfo } from "framer-motion";
 import {
   PiggyBank, Receipt, ArrowLineUp, CallBell, Gift, AirplaneTilt, Ticket, ChartLineUp,
   ArrowsLeftRight, ClockCounterClockwise, IdentificationCard, UserCircle, Lifebuoy,
-  CaretRight, X, SignOut, CircleNotch, type Icon,
-} from "@phosphor-icons/react";
+  CaretRight, X, SignOut, CircleNotch, type Icon, Bank } from "@phosphor-icons/react";
 import { useLogout, useGetMe } from "@workspace/api-client-react";
 import { clearToken } from "@/lib/auth";
 import { IconChip } from "@/components/home/HomeParts";
@@ -21,6 +20,7 @@ const SERVICES: Item[] = [
   { title: "Flight", icon: AirplaneTilt, href: "/flight" },
   { title: "Tickets", icon: Ticket, href: "/tickets" },
   { title: "Invest", icon: ChartLineUp, href: "/invest" },
+  { title: "Loans", icon: Bank, href: "/loans" },
 ];
 
 const ACCOUNT: Item[] = [

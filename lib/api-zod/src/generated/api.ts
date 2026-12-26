@@ -720,6 +720,245 @@ export const AdminCancelPaymentLinkResponse = zod.object({
 
 
 /**
+ * @summary My loan applications
+ */
+export const ListMyLoanApplicationsResponse = zod.object({
+  "applications": zod.array(zod.object({
+  "id": zod.string(),
+  "reference": zod.string(),
+  "loanType": zod.enum(['PERSONAL', 'BUSINESS']),
+  "amount": zod.string(),
+  "currency": zod.string(),
+  "termMonths": zod.number(),
+  "purpose": zod.string(),
+  "employmentStatus": zod.string().nullish(),
+  "monthlyIncomeBand": zod.string().nullish(),
+  "businessName": zod.string().nullish(),
+  "businessRegistration": zod.string().nullish(),
+  "businessYears": zod.string().nullish(),
+  "monthlyRevenueBand": zod.string().nullish(),
+  "contactPhone": zod.string().nullish(),
+  "preferredContact": zod.enum(['EMAIL', 'PHONE', 'WHATSAPP']),
+  "status": zod.enum(['SUBMITTED', 'IN_REVIEW', 'CONTACTED', 'APPROVED', 'DECLINED', 'WITHDRAWN']),
+  "userNote": zod.string().nullish(),
+  "termsAcceptedAt": zod.string(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+}))
+})
+
+
+/**
+ * @summary Apply for a loan
+ */
+export const ApplyForLoanBody = zod.object({
+  "loanType": zod.enum(['PERSONAL', 'BUSINESS']),
+  "amount": zod.string(),
+  "termMonths": zod.number(),
+  "purpose": zod.string(),
+  "employmentStatus": zod.string().nullish(),
+  "monthlyIncomeBand": zod.string().nullish(),
+  "businessName": zod.string().nullish(),
+  "businessRegistration": zod.string().nullish(),
+  "businessYears": zod.string().nullish(),
+  "monthlyRevenueBand": zod.string().nullish(),
+  "contactPhone": zod.string().nullish(),
+  "preferredContact": zod.enum(['EMAIL', 'PHONE', 'WHATSAPP']),
+  "acceptTerms": zod.boolean()
+})
+
+
+/**
+ * @summary One of my loan applications
+ */
+export const GetMyLoanApplicationParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const GetMyLoanApplicationResponse = zod.object({
+  "id": zod.string(),
+  "reference": zod.string(),
+  "loanType": zod.enum(['PERSONAL', 'BUSINESS']),
+  "amount": zod.string(),
+  "currency": zod.string(),
+  "termMonths": zod.number(),
+  "purpose": zod.string(),
+  "employmentStatus": zod.string().nullish(),
+  "monthlyIncomeBand": zod.string().nullish(),
+  "businessName": zod.string().nullish(),
+  "businessRegistration": zod.string().nullish(),
+  "businessYears": zod.string().nullish(),
+  "monthlyRevenueBand": zod.string().nullish(),
+  "contactPhone": zod.string().nullish(),
+  "preferredContact": zod.enum(['EMAIL', 'PHONE', 'WHATSAPP']),
+  "status": zod.enum(['SUBMITTED', 'IN_REVIEW', 'CONTACTED', 'APPROVED', 'DECLINED', 'WITHDRAWN']),
+  "userNote": zod.string().nullish(),
+  "termsAcceptedAt": zod.string(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+/**
+ * @summary Withdraw my application
+ */
+export const WithdrawLoanApplicationParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const WithdrawLoanApplicationResponse = zod.object({
+  "id": zod.string(),
+  "reference": zod.string(),
+  "loanType": zod.enum(['PERSONAL', 'BUSINESS']),
+  "amount": zod.string(),
+  "currency": zod.string(),
+  "termMonths": zod.number(),
+  "purpose": zod.string(),
+  "employmentStatus": zod.string().nullish(),
+  "monthlyIncomeBand": zod.string().nullish(),
+  "businessName": zod.string().nullish(),
+  "businessRegistration": zod.string().nullish(),
+  "businessYears": zod.string().nullish(),
+  "monthlyRevenueBand": zod.string().nullish(),
+  "contactPhone": zod.string().nullish(),
+  "preferredContact": zod.enum(['EMAIL', 'PHONE', 'WHATSAPP']),
+  "status": zod.enum(['SUBMITTED', 'IN_REVIEW', 'CONTACTED', 'APPROVED', 'DECLINED', 'WITHDRAWN']),
+  "userNote": zod.string().nullish(),
+  "termsAcceptedAt": zod.string(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+/**
+ * @summary Loan applications
+ */
+export const AdminListLoanApplicationsQueryParams = zod.object({
+  "status": zod.coerce.string().optional()
+})
+
+export const AdminListLoanApplicationsResponse = zod.object({
+  "applications": zod.array(zod.object({
+  "id": zod.string(),
+  "reference": zod.string(),
+  "loanType": zod.enum(['PERSONAL', 'BUSINESS']),
+  "amount": zod.string(),
+  "currency": zod.string(),
+  "termMonths": zod.number(),
+  "purpose": zod.string(),
+  "employmentStatus": zod.string().nullish(),
+  "monthlyIncomeBand": zod.string().nullish(),
+  "businessName": zod.string().nullish(),
+  "businessRegistration": zod.string().nullish(),
+  "businessYears": zod.string().nullish(),
+  "monthlyRevenueBand": zod.string().nullish(),
+  "contactPhone": zod.string().nullish(),
+  "preferredContact": zod.enum(['EMAIL', 'PHONE', 'WHATSAPP']),
+  "status": zod.enum(['SUBMITTED', 'IN_REVIEW', 'CONTACTED', 'APPROVED', 'DECLINED', 'WITHDRAWN']),
+  "userNote": zod.string().nullish(),
+  "termsAcceptedAt": zod.string(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+}).and(zod.object({
+  "adminNote": zod.string().nullish(),
+  "reviewedAt": zod.string().nullish(),
+  "user": zod.object({
+  "id": zod.string(),
+  "email": zod.string(),
+  "name": zod.string(),
+  "kycStatus": zod.string(),
+  "phone": zod.string().nullish()
+})
+}))),
+  "counts": zod.record(zod.string(), zod.number())
+})
+
+
+/**
+ * @summary One loan application
+ */
+export const AdminGetLoanApplicationParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AdminGetLoanApplicationResponse = zod.object({
+  "id": zod.string(),
+  "reference": zod.string(),
+  "loanType": zod.enum(['PERSONAL', 'BUSINESS']),
+  "amount": zod.string(),
+  "currency": zod.string(),
+  "termMonths": zod.number(),
+  "purpose": zod.string(),
+  "employmentStatus": zod.string().nullish(),
+  "monthlyIncomeBand": zod.string().nullish(),
+  "businessName": zod.string().nullish(),
+  "businessRegistration": zod.string().nullish(),
+  "businessYears": zod.string().nullish(),
+  "monthlyRevenueBand": zod.string().nullish(),
+  "contactPhone": zod.string().nullish(),
+  "preferredContact": zod.enum(['EMAIL', 'PHONE', 'WHATSAPP']),
+  "status": zod.enum(['SUBMITTED', 'IN_REVIEW', 'CONTACTED', 'APPROVED', 'DECLINED', 'WITHDRAWN']),
+  "userNote": zod.string().nullish(),
+  "termsAcceptedAt": zod.string(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+}).and(zod.object({
+  "adminNote": zod.string().nullish(),
+  "reviewedAt": zod.string().nullish(),
+  "user": zod.object({
+  "id": zod.string(),
+  "email": zod.string(),
+  "name": zod.string(),
+  "kycStatus": zod.string(),
+  "phone": zod.string().nullish()
+})
+})).and(zod.object({
+  "history": zod.array(zod.object({
+  "action": zod.string(),
+  "at": zod.string(),
+  "after": zod.record(zod.string(), zod.unknown()).nullish()
+}))
+}))
+
+
+/**
+ * @summary Update an application's status
+ */
+export const AdminSetLoanStatusParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AdminSetLoanStatusBody = zod.object({
+  "status": zod.enum(['IN_REVIEW', 'CONTACTED', 'APPROVED', 'DECLINED']),
+  "userNote": zod.string().nullish(),
+  "adminNote": zod.string().nullish()
+})
+
+export const AdminSetLoanStatusResponse = zod.object({
+  "id": zod.string(),
+  "reference": zod.string(),
+  "loanType": zod.enum(['PERSONAL', 'BUSINESS']),
+  "amount": zod.string(),
+  "currency": zod.string(),
+  "termMonths": zod.number(),
+  "purpose": zod.string(),
+  "employmentStatus": zod.string().nullish(),
+  "monthlyIncomeBand": zod.string().nullish(),
+  "businessName": zod.string().nullish(),
+  "businessRegistration": zod.string().nullish(),
+  "businessYears": zod.string().nullish(),
+  "monthlyRevenueBand": zod.string().nullish(),
+  "contactPhone": zod.string().nullish(),
+  "preferredContact": zod.enum(['EMAIL', 'PHONE', 'WHATSAPP']),
+  "status": zod.enum(['SUBMITTED', 'IN_REVIEW', 'CONTACTED', 'APPROVED', 'DECLINED', 'WITHDRAWN']),
+  "userNote": zod.string().nullish(),
+  "termsAcceptedAt": zod.string(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+/**
  * @summary Support queue
  */
 export const AdminListSupportTicketsQueryParams = zod.object({

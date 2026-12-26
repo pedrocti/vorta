@@ -469,6 +469,131 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaymentLinkAdmin'
+  /loans/applications:
+    get:
+      operationId: listMyLoanApplications
+      tags: [loans]
+      summary: My loan applications
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoanApplicationList'
+    post:
+      operationId: applyForLoan
+      tags: [loans]
+      summary: Apply for a loan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoanApplicationInput'
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoanApplication'
+  /loans/applications/{id}:
+    get:
+      operationId: getMyLoanApplication
+      tags: [loans]
+      summary: One of my loan applications
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoanApplication'
+  /loans/applications/{id}/withdraw:
+    post:
+      operationId: withdrawLoanApplication
+      tags: [loans]
+      summary: Withdraw my application
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoanApplication'
+  /admin/loans:
+    get:
+      operationId: adminListLoanApplications
+      tags: [admin-loans]
+      summary: Loan applications
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminLoanApplicationList'
+  /admin/loans/{id}:
+    get:
+      operationId: adminGetLoanApplication
+      tags: [admin-loans]
+      summary: One loan application
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminLoanApplicationDetail'
+  /admin/loans/{id}/status:
+    post:
+      operationId: adminSetLoanStatus
+      tags: [admin-loans]
+      summary: Update an application's status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoanStatusInput'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoanApplication'
   /admin/support/tickets:
     get:
       operationId: adminListSupportTickets
@@ -4250,6 +4375,180 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
 components:
   schemas:
+    LoanApplication:
+      type: object
+      required: [id, reference, loanType, amount, currency, termMonths, purpose, preferredContact, status, termsAcceptedAt, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+        reference:
+          type: string
+        loanType:
+          type: string
+          enum: [PERSONAL, BUSINESS]
+        amount:
+          type: string
+        currency:
+          type: string
+        termMonths:
+          type: integer
+        purpose:
+          type: string
+        employmentStatus:
+          type: string
+          nullable: true
+        monthlyIncomeBand:
+          type: string
+          nullable: true
+        businessName:
+          type: string
+          nullable: true
+        businessRegistration:
+          type: string
+          nullable: true
+        businessYears:
+          type: string
+          nullable: true
+        monthlyRevenueBand:
+          type: string
+          nullable: true
+        contactPhone:
+          type: string
+          nullable: true
+        preferredContact:
+          type: string
+          enum: [EMAIL, PHONE, WHATSAPP]
+        status:
+          type: string
+          enum: [SUBMITTED, IN_REVIEW, CONTACTED, APPROVED, DECLINED, WITHDRAWN]
+        userNote:
+          type: string
+          nullable: true
+        termsAcceptedAt:
+          type: string
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+    LoanApplicationList:
+      type: object
+      required: [applications]
+      properties:
+        applications:
+          type: array
+          items:
+            $ref: '#/components/schemas/LoanApplication'
+    AdminLoanApplication:
+      allOf:
+        - $ref: '#/components/schemas/LoanApplication'
+        - type: object
+          required: [user]
+          properties:
+            adminNote:
+              type: string
+              nullable: true
+            reviewedAt:
+              type: string
+              nullable: true
+            user:
+              type: object
+              required: [id, email, name, kycStatus]
+              properties:
+                id:
+                  type: string
+                email:
+                  type: string
+                name:
+                  type: string
+                kycStatus:
+                  type: string
+                phone:
+                  type: string
+                  nullable: true
+    AdminLoanApplicationList:
+      type: object
+      required: [applications, counts]
+      properties:
+        applications:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminLoanApplication'
+        counts:
+          type: object
+          additionalProperties:
+            type: integer
+    AdminLoanApplicationDetail:
+      allOf:
+        - $ref: '#/components/schemas/AdminLoanApplication'
+        - type: object
+          required: [history]
+          properties:
+            history:
+              type: array
+              items:
+                type: object
+                required: [action, at]
+                properties:
+                  action:
+                    type: string
+                  at:
+                    type: string
+                  after:
+                    type: object
+                    nullable: true
+                    additionalProperties: true
+    LoanApplicationInput:
+      type: object
+      required: [loanType, amount, termMonths, purpose, preferredContact, acceptTerms]
+      properties:
+        loanType:
+          type: string
+          enum: [PERSONAL, BUSINESS]
+        amount:
+          type: string
+        termMonths:
+          type: integer
+        purpose:
+          type: string
+        employmentStatus:
+          type: string
+          nullable: true
+        monthlyIncomeBand:
+          type: string
+          nullable: true
+        businessName:
+          type: string
+          nullable: true
+        businessRegistration:
+          type: string
+          nullable: true
+        businessYears:
+          type: string
+          nullable: true
+        monthlyRevenueBand:
+          type: string
+          nullable: true
+        contactPhone:
+          type: string
+          nullable: true
+        preferredContact:
+          type: string
+          enum: [EMAIL, PHONE, WHATSAPP]
+        acceptTerms:
+          type: boolean
+    LoanStatusInput:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [IN_REVIEW, CONTACTED, APPROVED, DECLINED]
+        userNote:
+          type: string
+          nullable: true
+        adminNote:
+          type: string
+          nullable: true
     PaymentLinkPublic:
       type: object
       required: [reference, code, payUrl, clientName, title, amount, currency, method, expiresAt, status, createdAt]

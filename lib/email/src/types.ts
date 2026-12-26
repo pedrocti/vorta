@@ -28,7 +28,9 @@ export type TemplateKey =
   | "supportTicketAdmin"
   | "supportReplyUser"
   | "paymentLinkClient"
-  | "paymentLinkSubmittedAdmin";
+  | "paymentLinkSubmittedAdmin"
+  | "loanApplicationAdmin"
+  | "loanStatusUser";
 
 export interface TemplateData {
   merchantDepositAdmin: {
@@ -192,6 +194,23 @@ export interface TemplateData {
     currency: string;
     expiresAt: string;
     payUrl: string;
+  };
+  loanApplicationAdmin: {
+    reference: string;
+    userName: string;
+    userEmail: string;
+    loanType: string;
+    amount: string;
+    termMonths: number;
+    adminUrl: string;
+  };
+  loanStatusUser: {
+    userName: string;
+    reference: string;
+    amount: string;
+    status: string;
+    note: string | null;
+    url: string;
   };
   paymentLinkSubmittedAdmin: {
     reference: string;
