@@ -847,3 +847,9 @@ html{scroll-padding-top:90px}
 .support-pill:hover .support-icon{background:#43474d}
 .support-cta{background:#3a3d42;color:#d9dade;font-weight:600;letter-spacing:.02em}
 @media(max-width:580px){.support-pill{padding:5px 6px 5px 5px;gap:8px}.support-icon{width:27px;height:27px}.support-icon svg{width:15px;height:15px}}
+
+/* v15 — VORTA in capitals; "Chat now" back in a dark, muted gold that sits with the grey */
+.brand-word{letter-spacing:.06em;font-weight:800}
+.c3-brand span{letter-spacing:.08em}
+.support-pill .support-cta{padding:5px 11px;background:linear-gradient(135deg,#3f3524,#4b3e26);color:#e6c78a;border:1px solid #8a6a3240;font-weight:600;letter-spacing:0}
+.support-pill:hover .support-cta{background:linear-gradient(135deg,#4a3e29,#57472b);color:#f0d49c}

@@ -170,7 +170,7 @@ if(trackedHero&&beeField){
  const pill=$('#supportPill');
  if(!pill)return;
  pill.addEventListener('click',()=>{
-  if(typeof window.smartsupp==='function'){try{window.smartsupp('chat:open');return}catch{}}
+  if(typeof window.vortaOpenChat==='function'){try{window.vortaOpenChat();return}catch{}}
   location.href='contact.html';
  });
 })();
