@@ -1138,6 +1138,46 @@ export type DashboardOverviewHeld = {
   items: DashboardOverviewHeldItemsItem[];
 };
 
+export type DashboardOverviewSpendDeployedItemsItemKey = typeof DashboardOverviewSpendDeployedItemsItemKey[keyof typeof DashboardOverviewSpendDeployedItemsItemKey];
+
+
+export const DashboardOverviewSpendDeployedItemsItemKey = {
+  savings: 'savings',
+  concierge: 'concierge',
+  investments: 'investments',
+} as const;
+
+export type DashboardOverviewSpendDeployedItemsItem = {
+  key: DashboardOverviewSpendDeployedItemsItemKey;
+  label: string;
+  amount: string;
+};
+
+export type DashboardOverviewSpendDeployedNotDeployedItemKey = typeof DashboardOverviewSpendDeployedNotDeployedItemKey[keyof typeof DashboardOverviewSpendDeployedNotDeployedItemKey];
+
+
+export const DashboardOverviewSpendDeployedNotDeployedItemKey = {
+  transfers: 'transfers',
+  withdrawals: 'withdrawals',
+  fees: 'fees',
+  other: 'other',
+} as const;
+
+export type DashboardOverviewSpendDeployedNotDeployedItem = {
+  key: DashboardOverviewSpendDeployedNotDeployedItemKey;
+  label: string;
+  amount: string;
+};
+
+/**
+ * Money put to work in the period (HiveSave net of withdrawals, concierge including bills, investments), plus money out that was not deployed
+ */
+export type DashboardOverviewSpendDeployed = {
+  total: string;
+  items: DashboardOverviewSpendDeployedItemsItem[];
+  notDeployed: DashboardOverviewSpendDeployedNotDeployedItem[];
+};
+
 export type DashboardOverviewSpendCategoriesItemKey = typeof DashboardOverviewSpendCategoriesItemKey[keyof typeof DashboardOverviewSpendCategoriesItemKey];
 
 
@@ -1163,6 +1203,8 @@ export type DashboardOverviewSpendCategoriesItem = {
  */
 export type DashboardOverviewSpend = {
   periodDays: number;
+  /** Money put to work in the period (HiveSave net of withdrawals, concierge including bills, investments), plus money out that was not deployed */
+  deployed: DashboardOverviewSpendDeployed;
   /** Money out in the period */
   total: string;
   moneyIn: string;
