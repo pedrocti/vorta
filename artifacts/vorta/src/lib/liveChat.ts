@@ -30,6 +30,7 @@ function load() {
   s.src = "https://www.smartsuppchat.com/loader.js?";
   document.head.appendChild(s);
   // Never leave the launcher bubble behind: hide it now and after every close.
+  window.smartsupp("theme:color", "#5f6168"); // grey, matching the site
   window.smartsupp("chat:hide");
   window.smartsupp("on", "chat:close", () => window.smartsupp?.("chat:hide"));
   loaded = true;

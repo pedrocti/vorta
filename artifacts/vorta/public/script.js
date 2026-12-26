@@ -143,10 +143,12 @@ if(trackedHero&&beeField){
    if(v){if(i===current){v.currentTime=0;v.play().catch(()=>{})}else v.pause()}
   });
   dots.forEach((d,i)=>{d.classList.toggle('is-active',i===current);d.setAttribute('aria-pressed',String(i===current))});
+  // Bees fly only over the video slide; the two still images stay calm.
+  const field=$('.bee-field');if(field)field.classList.toggle('on-video',slides[current].classList.contains('hero-slide-video'));
  }
  function start(){clearInterval(timer);timer=setInterval(()=>{if(!document.hidden)show(current+1)},7000)}
  dots.forEach((d,i)=>d.addEventListener('click',()=>{show(i);start()}));
- start();
+ show(current);start();
 })();
 
 // Headline: Save. / Spend. / Send. / Invest. rolling in every 2.6 s.
