@@ -85,6 +85,10 @@ export async function getMailer(logger?: Logger): Promise<MailerHandle | null> {
       port: settings.port,
       secure: settings.secure,
       auth: { user: settings.username, pass: secret },
+      // Fail in seconds, not minutes, when the SMTP port is blocked (as on Railway Hobby).
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 20_000,
     });
     send = async (msg) => ({ messageId: (await transporter.sendMail(msg)).messageId });
   }
