@@ -12,6 +12,7 @@ import { HttpError, debitWallet, writeLedger } from "../lib/money";
 import { usdAccountingOn, getUsdWallet, formatUsd } from "../lib/usd";
 import { generateId } from "../lib/id";
 import { sendEmail } from "@workspace/email";
+import { appBaseUrl } from "../lib/appUrl";
 
 // Concierge amounts are USD once USD accounting is on, USDT until then.
 export function formatConcierge(amount: string) {
@@ -117,7 +118,7 @@ router.post("/requests", requireAuth, async (req, res) => {
         .from(usersTable)
         .where(and(inArray(usersTable.role, ["ADMIN", "SUPER_ADMIN"]), eq(usersTable.isActive, true)));
       const [requestingUser] = await db.select().from(usersTable).where(eq(usersTable.id, req.user!.userId)).limit(1);
-      const adminUrl = `${process.env["APP_BASE_URL"] ?? ""}/admin/concierge/${request.id}`;
+      const adminUrl = `${appBaseUrl()}/admin/concierge/${request.id}`;
       for (const admin of admins) {
         await sendEmail(
           "conciergeRequestAdmin",

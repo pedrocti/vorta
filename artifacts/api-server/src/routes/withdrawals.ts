@@ -14,6 +14,7 @@ import { generateId, generateReference } from "../lib/id";
 import { HttpError, debitWallet } from "../lib/money";
 import { usdAccountingOn, getUsdWallet } from "../lib/usd";
 import { sendEmail } from "@workspace/email";
+import { appBaseUrl } from "../lib/appUrl";
 
 const router = Router();
 const MAX_PENDING_PER_USER = 3;
@@ -338,7 +339,7 @@ router.post("/", requireAuth, async (req, res) => {
           ),
         );
 
-      const adminUrl = `${process.env["APP_BASE_URL"] ?? ""}/admin/withdrawals`;
+      const adminUrl = `${appBaseUrl()}/admin/withdrawals`;
       const userName = `${user.firstName} ${user.lastName}`.trim();
 
       for (const admin of admins) {

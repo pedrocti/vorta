@@ -10,7 +10,7 @@ export async function sendEmail<T extends TemplateKey>(
 ): Promise<SendResult> {
   const mailer = await getMailer(logger);
   if (!mailer) {
-    const msg = "SMTP not configured or disabled";
+    const msg = "Email is not set up or is turned off (Admin → Email Settings)";
     logger?.warn({ template, to }, msg);
     return { success: false, error: msg };
   }
@@ -18,14 +18,14 @@ export async function sendEmail<T extends TemplateKey>(
   const rendered = renderTemplate(template, data);
 
   try {
-    const info = await mailer.transporter.sendMail({
+    const info = await mailer.send({
       from: `"${mailer.fromName}" <${mailer.fromAddress}>`,
       to,
       subject: rendered.subject,
       html: rendered.html,
       text: rendered.text,
     });
-    logger?.info({ template, to, messageId: info.messageId }, "Email sent");
+    logger?.info({ template, to, provider: mailer.provider, messageId: info.messageId }, "Email sent");
     return { success: true, messageId: info.messageId };
   } catch (err) {
     const error = err instanceof Error ? err.message : "Unknown send error";

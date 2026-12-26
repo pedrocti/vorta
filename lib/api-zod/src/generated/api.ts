@@ -3020,6 +3020,7 @@ export const AdminRejectDepositResponse = zod.object({
  * @summary Get current SMTP settings (password never returned)
  */
 export const AdminGetSmtpSettingsResponse = zod.object({
+  "provider": zod.enum(['SMTP', 'RESEND']).describe('RESEND sends through Resend\'s HTTPS API; SMTP through an SMTP server'),
   "host": zod.string(),
   "port": zod.number(),
   "secure": zod.boolean(),
@@ -3027,6 +3028,7 @@ export const AdminGetSmtpSettingsResponse = zod.object({
   "fromAddress": zod.string().email(),
   "fromName": zod.string(),
   "enabled": zod.boolean(),
+  "hasSecret": zod.boolean().describe('A password or API key is stored (it is never returned)'),
   "lastTestedAt": zod.coerce.date().nullish(),
   "lastTestStatus": zod.string().nullish()
 })
@@ -3035,25 +3037,26 @@ export const AdminGetSmtpSettingsResponse = zod.object({
 /**
  * @summary Create or update SMTP settings
  */
-
 export const adminUpdateSmtpSettingsBodyPortMax = 65535;
 
 
 
 
-
 export const AdminUpdateSmtpSettingsBody = zod.object({
-  "host": zod.string().min(1),
-  "port": zod.number().min(1).max(adminUpdateSmtpSettingsBodyPortMax),
-  "secure": zod.boolean(),
-  "username": zod.string().min(1),
-  "password": zod.string().nullish().describe('Plaintext; encrypted server-side. Omit to keep existing.'),
+  "provider": zod.enum(['SMTP', 'RESEND']).optional().describe('Defaults to SMTP'),
+  "host": zod.string().optional().describe('SMTP only'),
+  "port": zod.number().min(1).max(adminUpdateSmtpSettingsBodyPortMax).optional().describe('SMTP only'),
+  "secure": zod.boolean().optional().describe('SMTP only'),
+  "username": zod.string().optional().describe('SMTP only'),
+  "password": zod.string().nullish().describe('SMTP password, plaintext; encrypted server-side. Omit to keep existing.'),
+  "apiKey": zod.string().nullish().describe('Resend API key (starts with re_); encrypted server-side. Omit to keep existing.'),
   "fromAddress": zod.string().email(),
   "fromName": zod.string().min(1),
   "enabled": zod.boolean().optional()
 })
 
 export const AdminUpdateSmtpSettingsResponse = zod.object({
+  "provider": zod.enum(['SMTP', 'RESEND']).describe('RESEND sends through Resend\'s HTTPS API; SMTP through an SMTP server'),
   "host": zod.string(),
   "port": zod.number(),
   "secure": zod.boolean(),
@@ -3061,6 +3064,7 @@ export const AdminUpdateSmtpSettingsResponse = zod.object({
   "fromAddress": zod.string().email(),
   "fromName": zod.string(),
   "enabled": zod.boolean(),
+  "hasSecret": zod.boolean().describe('A password or API key is stored (it is never returned)'),
   "lastTestedAt": zod.coerce.date().nullish(),
   "lastTestStatus": zod.string().nullish()
 })

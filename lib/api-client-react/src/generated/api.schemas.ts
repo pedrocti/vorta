@@ -1715,7 +1715,20 @@ export interface PendingDeposit {
   userNote?: string | null;
 }
 
+/**
+ * RESEND sends through Resend's HTTPS API; SMTP through an SMTP server
+ */
+export type SmtpSettingsProvider = typeof SmtpSettingsProvider[keyof typeof SmtpSettingsProvider];
+
+
+export const SmtpSettingsProvider = {
+  SMTP: 'SMTP',
+  RESEND: 'RESEND',
+} as const;
+
 export interface SmtpSettings {
+  /** RESEND sends through Resend's HTTPS API; SMTP through an SMTP server */
+  provider: SmtpSettingsProvider;
   host: string;
   port: number;
   secure: boolean;
@@ -1723,28 +1736,50 @@ export interface SmtpSettings {
   fromAddress: string;
   fromName: string;
   enabled: boolean;
+  /** A password or API key is stored (it is never returned) */
+  hasSecret: boolean;
   /** @nullable */
   lastTestedAt?: string | null;
   /** @nullable */
   lastTestStatus?: string | null;
 }
 
+/**
+ * Defaults to SMTP
+ */
+export type SmtpSettingsInputProvider = typeof SmtpSettingsInputProvider[keyof typeof SmtpSettingsInputProvider];
+
+
+export const SmtpSettingsInputProvider = {
+  SMTP: 'SMTP',
+  RESEND: 'RESEND',
+} as const;
+
 export interface SmtpSettingsInput {
-  /** @minLength 1 */
-  host: string;
+  /** Defaults to SMTP */
+  provider?: SmtpSettingsInputProvider;
+  /** SMTP only */
+  host?: string;
   /**
+     * SMTP only
      * @minimum 1
      * @maximum 65535
      */
-  port: number;
-  secure: boolean;
-  /** @minLength 1 */
-  username: string;
+  port?: number;
+  /** SMTP only */
+  secure?: boolean;
+  /** SMTP only */
+  username?: string;
   /**
-     * Plaintext; encrypted server-side. Omit to keep existing.
+     * SMTP password, plaintext; encrypted server-side. Omit to keep existing.
      * @nullable
      */
   password?: string | null;
+  /**
+     * Resend API key (starts with re_); encrypted server-side. Omit to keep existing.
+     * @nullable
+     */
+  apiKey?: string | null;
   fromAddress: string;
   /** @minLength 1 */
   fromName: string;

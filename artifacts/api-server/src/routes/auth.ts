@@ -24,6 +24,7 @@ import {
   resetRateLimit,
 } from "../lib/auth";
 import { requireAuth, requireTwoFactorStep } from "../middlewares/requireAuth";
+import { appBaseUrl } from "../lib/appUrl";
 
 const router = Router();
 
@@ -121,7 +122,7 @@ router.post("/register", async (req, res) => {
         .select({ email: usersTable.email })
         .from(usersTable)
         .where(and(inArray(usersTable.role, ["ADMIN", "SUPER_ADMIN"]), eq(usersTable.isActive, true)));
-      const adminUrl = `${process.env["APP_BASE_URL"] ?? ""}/admin/users`;
+      const adminUrl = `${appBaseUrl()}/admin/users`;
       for (const admin of admins) {
         await sendEmail(
           "newSignupAdmin",
@@ -207,7 +208,6 @@ router.post("/forgot-password", async (req, res) => {
   if (email) {
     const [user] = await db.select().from(usersTable).where(eq(usersTable.email, email.toLowerCase())).limit(1);
     if (user) {
-      // In production, send email. For now, log to console.
       const tokenId = generateId("rst");
       const expiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
       await db.insert(passwordResetTokensTable).values({
@@ -217,7 +217,7 @@ router.post("/forgot-password", async (req, res) => {
         expiresAt,
         used: false,
       });
-      const resetUrl = `${process.env["APP_BASE_URL"] ?? ""}/reset-password?token=${tokenId}`;
+      const resetUrl = `${appBaseUrl()}/reset-password?token=${tokenId}`;
       // Fire-and-forget; never block the response on email delivery
       void (async () => {
         try {

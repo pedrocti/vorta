@@ -13,6 +13,7 @@ import { parseConversion, calculateUsdCredit, getUsdWallet } from "../lib/usd";
 import { generateId } from "../lib/id";
 import { sendEmail } from "@workspace/email";
 import { mapMerchantDeposit, text, OPEN_STATUSES } from "./merchantDeposits";
+import { appBaseUrl } from "../lib/appUrl";
 
 const router = Router();
 router.use(requireAuth, requireAdmin);
@@ -129,7 +130,7 @@ router.post("/:id/instructions", async (req, res) => {
         merchantName,
         merchantDetails,
         instructions,
-        depositUrl: `${process.env["APP_BASE_URL"] ?? ""}/deposit/merchant/${row.id}`,
+        depositUrl: `${appBaseUrl()}/deposit/merchant/${row.id}`,
       }, req.log);
     } catch (err) {
       req.log.error({ err, merchantDepositId: id }, "Failed to send merchant instructions email");
@@ -213,7 +214,7 @@ router.post("/:id/approve", async (req, res) => {
         network: "Merchant deposit",
         originalAmount: c.originalAmount,
         usdRate: c.usdRate,
-        dashboardUrl: `${process.env["APP_BASE_URL"] ?? ""}/dashboard`,
+        dashboardUrl: `${appBaseUrl()}/dashboard`,
         note,
       }, req.log);
     } catch (err) {
@@ -250,7 +251,7 @@ router.post("/:id/reject", async (req, res) => {
         asset: row.currency,
         network: "Merchant deposit",
         reason,
-        supportUrl: `${process.env["APP_BASE_URL"] ?? ""}/profile`,
+        supportUrl: `${appBaseUrl()}/profile`,
       }, req.log);
     } catch (err) {
       req.log.error({ err, merchantDepositId: id }, "Failed to send merchant deposit rejection email");

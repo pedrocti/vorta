@@ -69,7 +69,7 @@ const navSections = [
     items: [
       { title: "Deposit Wallets", url: "/admin/deposit-wallets", icon: Wallet },
       { title: "Fee Schedule", url: "/admin/fees", icon: Percent },
-      { title: "SMTP Settings", url: "/admin/settings/smtp", icon: Mail },
+      { title: "Email Settings", url: "/admin/settings/smtp", icon: Mail },
     ],
   },
 ];

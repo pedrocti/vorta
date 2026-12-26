@@ -14,6 +14,7 @@ import { usdAccountingOn, getUsdWallet } from "../lib/usd";
 import { generateId, generateReference } from "../lib/id";
 import { sendEmail } from "@workspace/email";
 import QRCode from "qrcode";
+import { appBaseUrl } from "../lib/appUrl";
 
 const router = Router();
 
@@ -337,7 +338,7 @@ router.post("/sessions/:id/confirm-sent", requireAuth, async (req, res) => {
         ? `${user.firstName} ${user.lastName}`.trim()
         : req.user!.email;
       const userEmail = user?.email ?? req.user!.email;
-      const adminUrl = `${process.env["APP_BASE_URL"] ?? ""}/admin/deposits`;
+      const adminUrl = `${appBaseUrl()}/admin/deposits`;
 
       for (const admin of admins) {
         await sendEmail(
