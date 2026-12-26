@@ -16,6 +16,7 @@ production database.
 | `0007_add_payment_links.sql` | Creates `payment_links`, the admin payment links clients pay through `/pay/<code>`. Run it with `--single-transaction`; a second run fails with "already exists" and changes nothing. | Yes, once, **before** the payment links code is deployed. |
 | `0008_add_loan_applications.sql` | Creates `loan_applications` (personal and business loan applications). Run it with `--single-transaction`; a second run fails with "already exists" and changes nothing. | Yes, once, **before** the loans code is deployed. |
 | `0009_add_email_provider.sql` | Adds `smtp_settings.provider` (SMTP or RESEND). Existing settings stay SMTP. Safe to run twice. | Yes, once, **before** the Resend code is deployed. |
+| `0010_add_platform_features.sql` | New `platform_features` table: on/off switches for services (first: loans). Empty table = everything stays as it is today. Safe to run twice. | Yes, once, **before** merging. |
 
 ## Applying a migration to production
 

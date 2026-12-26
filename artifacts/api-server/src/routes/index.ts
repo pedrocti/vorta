@@ -25,6 +25,7 @@ import adminSupportRouter from "./adminSupport";
 import { publicPayRouter, userPaymentLinksRouter, adminPaymentLinksRouter } from "./paymentLinks";
 import { loansRouter, adminLoansRouter } from "./loans";
 import adminEmailTemplatesRouter from "./adminEmailTemplates";
+import { featuresRouter, adminFeaturesRouter } from "./features";
 
 const router: IRouter = Router();
 
@@ -56,6 +57,8 @@ router.use("/admin/payment-links", adminPaymentLinksRouter);
 router.use("/loans", loansRouter);
 router.use("/admin/loans", adminLoansRouter);
 router.use("/admin/email-templates", adminEmailTemplatesRouter);
+router.use("/features", featuresRouter);
+router.use("/admin/features", adminFeaturesRouter);
 router.use("/admin", adminRouter);
 
 export default router;

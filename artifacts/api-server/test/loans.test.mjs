@@ -114,3 +114,35 @@ test("validation and access", async () => {
   assert.equal((await req(user, "GET", "/admin/loans")).status, 403);
   assert.equal((await req(null, "POST", "/loans/applications", PERSONAL)).status, 401);
 });
+
+test("admin can switch Loans off and on for users", async () => {
+  await sql(`delete from platform_features`);
+  const admin = await makeUser("ADMIN");
+  const user = await makeUser();
+  assert.deepEqual((await req(user, "GET", "/features")).body, { loans: true }, "on by default");
+
+  const app = await req(user, "POST", "/loans/applications", PERSONAL);
+  assert.equal(app.status, 201);
+
+  assert.equal((await req(user, "PUT", "/admin/features/loans", { enabled: false })).status, 403, "admins only");
+  assert.equal((await req(admin, "PUT", "/admin/features/nope", { enabled: false })).status, 404);
+  assert.equal((await req(admin, "PUT", "/admin/features/loans", { enabled: "no" })).status, 400);
+  const off = await req(admin, "PUT", "/admin/features/loans", { enabled: false });
+  assert.equal(off.status, 200);
+  assert.equal(off.body.features.find((f) => f.key === "loans").enabled, false);
+  assert.ok(off.body.features[0].updatedBy, "shows who changed it");
+
+  assert.deepEqual((await req(user, "GET", "/features")).body, { loans: false });
+  const blocked = await req(user, "POST", "/loans/applications", PERSONAL);
+  assert.equal(blocked.status, 403, "no new applications while off");
+  assert.match(blocked.body.error, /aren't available/);
+  assert.equal((await req(user, "GET", `/loans/applications/${app.body.id}`)).status, 200, "existing application still viewable");
+  assert.equal((await req(admin, "GET", `/admin/loans/${app.body.id}`)).status, 200, "admins can still review");
+
+  const [audit] = await sql(`select action, before_state, after_state from audit_logs where target_type='feature' and target_id='loans' order by created_at desc limit 1`);
+  assert.equal(audit.action, "FEATURE_OFF");
+
+  await req(admin, "PUT", "/admin/features/loans", { enabled: true });
+  assert.equal((await req(user, "POST", "/loans/applications", { ...PERSONAL })).status, 201, "open again");
+  await sql(`delete from platform_features`);
+});

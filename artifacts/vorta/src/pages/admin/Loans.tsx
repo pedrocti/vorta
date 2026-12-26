@@ -2,7 +2,10 @@ import { useState } from "react";
 import { Link } from "wouter";
 import { formatDistanceToNow } from "date-fns";
 import { Landmark, ArrowRight } from "lucide-react";
-import { useAdminListLoanApplications } from "@workspace/api-client-react";
+import { useAdminListLoanApplications, useAdminListFeatures, useAdminSetFeature, getAdminListFeaturesQueryKey, getGetFeaturesQueryKey } from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { Switch } from "@/components/ui/switch";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Card, CardContent } from "@/components/ui/card";
@@ -23,6 +26,7 @@ export default function AdminLoans() {
   return (
     <div className="space-y-6 page-enter">
       <PageHeader title="Loan Applications" description="Review personal and business loan applications and record the outcome. Applicants are emailed when the status changes." />
+      <LoansSwitch />
       <div className="flex gap-1.5 overflow-x-auto pb-1" role="tablist">
         {TABS.map((t) => {
           const n = count(t.key);
@@ -61,5 +65,42 @@ export default function AdminLoans() {
         )}
       </CardContent></Card>
     </div>
+  );
+}
+
+// Shows or hides Loans for every user. Off: the menu items disappear, the loan
+// pages say loans aren't available, and the server refuses new applications.
+// Applications already submitted can still be reviewed here.
+function LoansSwitch() {
+  const qc = useQueryClient();
+  const { data } = useAdminListFeatures();
+  const set = useAdminSetFeature();
+  const f = data?.features.find((x) => x.key === "loans");
+  if (!f) return null;
+  const toggle = (enabled: boolean) => {
+    set.mutate({ key: "loans", data: { enabled } }, {
+      onSuccess: () => {
+        qc.invalidateQueries({ queryKey: getAdminListFeaturesQueryKey() });
+        qc.invalidateQueries({ queryKey: getGetFeaturesQueryKey() });
+        toast.success(enabled ? "Loans are now visible to users" : "Loans are now hidden from users");
+      },
+      onError: (err: unknown) => toast.error(err instanceof Error ? err.message : "Couldn't change the setting"),
+    });
+  };
+  return (
+    <Card className={cn("border-border/50", f.enabled ? "bg-card/50" : "bg-destructive/[0.06] border-destructive/30")}>
+      <CardContent className="p-4 flex items-center justify-between gap-4">
+        <div className="min-w-0">
+          <div className="text-sm font-medium">Loans on the user dashboard: {f.enabled ? "On" : "Off"}</div>
+          <div className="text-xs text-muted-foreground mt-0.5">
+            {f.enabled
+              ? "Users can see Loans and apply. Turn off to hide it and stop new applications."
+              : "Hidden from users and closed to new applications. Existing applications below can still be reviewed."}
+            {f.updatedBy && f.updatedAt && <> · Changed by {f.updatedBy}, {formatDistanceToNow(new Date(f.updatedAt), { addSuffix: true })}</>}
+          </div>
+        </div>
+        <Switch checked={f.enabled} disabled={set.isPending} onCheckedChange={toggle} aria-label="Show Loans to users" />
+      </CardContent>
+    </Card>
   );
 }
