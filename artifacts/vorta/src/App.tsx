@@ -95,7 +95,14 @@ import NotFound from "@/pages/not-found";
 import { isAuthenticated } from "@/lib/auth";
 
 import { useGetMe } from "@workspace/api-client-react";
-const queryClient = new QueryClient();
+// Data stays fresh for 30s, so moving between pages doesn't refetch everything,
+// and a failed request is retried once after a second instead of three times
+// with growing waits, so errors show quickly instead of looking like loading.
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: { staleTime: 30_000, retry: 1, retryDelay: 1_000, refetchOnWindowFocus: true },
+  },
+});
 
 function Router() {
   return (

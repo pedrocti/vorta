@@ -88,15 +88,17 @@ function parseAutosave(raw: unknown, plan: { kind: string; maturesAt: Date | nul
 }
 
 router.get("/", async (req, res) => {
-  const settings = await getSavingsSettings();
-  const plans = await db.select().from(savingsPlansTable)
-    .where(eq(savingsPlansTable.userId, req.user!.userId))
-    .orderBy(desc(savingsPlansTable.createdAt));
+  const [settings, plans, { rows }] = await Promise.all([
+    getSavingsSettings(),
+    db.select().from(savingsPlansTable)
+      .where(eq(savingsPlansTable.userId, req.user!.userId))
+      .orderBy(desc(savingsPlansTable.createdAt)),
+    db.execute(sql`
+      select coalesce(sum(balance), 0)::text as balance, coalesce(sum(interest_earned), 0)::text as interest
+      from savings_plans where user_id = ${req.user!.userId} and status = 'ACTIVE'`),
+  ]);
   const mapped = await Promise.all(plans.map((p) => mapPlan(p, settings)));
   const activePlans = plans.filter((p) => p.status === "ACTIVE");
-  const { rows } = await db.execute(sql`
-    select coalesce(sum(balance), 0)::text as balance, coalesce(sum(interest_earned), 0)::text as interest
-    from savings_plans where user_id = ${req.user!.userId} and status = 'ACTIVE'`);
   const totals = rows[0] as { balance: string; interest: string };
   res.json({
     settings: publicSettings(settings),

@@ -10,35 +10,30 @@ const router = Router();
 
 // GET /api/dashboard/summary
 router.get("/summary", requireAuth, async (req, res) => {
-  const wallets = await db
-    .select()
-    .from(walletsTable)
-    .where(eq(walletsTable.userId, req.user!.userId));
-
-  const recentTransactions = await db
-    .select()
-    .from(transactionsTable)
-    .where(eq(transactionsTable.userId, req.user!.userId))
-    .orderBy(desc(transactionsTable.createdAt))
-    .limit(8);
-
-  const pendingTransactions = await db
-    .select()
-    .from(transactionsTable)
-    .where(and(eq(transactionsTable.userId, req.user!.userId), eq(transactionsTable.status, "PENDING")))
-    .orderBy(desc(transactionsTable.createdAt));
+  const userId = req.user!.userId;
+  // Independent lookups run together: each database round trip costs the full
+  // network delay between Railway and the database, so waiting in line adds up.
+  const walletsQ = db.select().from(walletsTable).where(eq(walletsTable.userId, userId));
+  const [wallets, recentTransactions, pendingTransactions, overview] = await Promise.all([
+    walletsQ,
+    db.select().from(transactionsTable)
+      .where(eq(transactionsTable.userId, userId))
+      .orderBy(desc(transactionsTable.createdAt))
+      .limit(8),
+    db.select().from(transactionsTable)
+      .where(and(eq(transactionsTable.userId, userId), eq(transactionsTable.status, "PENDING")))
+      .orderBy(desc(transactionsTable.createdAt)),
+    walletsQ.then((w) => buildOverview(userId, w)),
+  ]);
 
   const usdtWallet = wallets.find((w) => w.currency === "USDT");
-  const totalBalanceUsdt = usdtWallet?.balance ?? "0";
-  const totalLockedUsdt = usdtWallet?.lockedBalance ?? "0";
-
   res.json({
     wallets: wallets.map(mapWallet),
     recentTransactions: recentTransactions.map(mapTransaction),
     pendingTransactions: pendingTransactions.map(mapTransaction),
-    totalBalanceUsdt,
-    totalLockedUsdt,
-    overview: await buildOverview(req.user!.userId, wallets),
+    totalBalanceUsdt: usdtWallet?.balance ?? "0",
+    totalLockedUsdt: usdtWallet?.lockedBalance ?? "0",
+    overview,
   });
 });
 
