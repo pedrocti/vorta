@@ -23,5 +23,6 @@ export interface DashboardOverview {
   month: DashboardOverviewMonth;
   pending: DashboardOverviewPending;
   held: DashboardOverviewHeld;
+  /** Spend Insight over the last periodDays days, across the USD and USDT accounts */
   spend: DashboardOverviewSpend;
 }

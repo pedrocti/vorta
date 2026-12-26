@@ -1145,6 +1145,9 @@ export const DashboardOverviewSpendCategoriesItemKey = {
   bills: 'bills',
   concierge: 'concierge',
   transfers: 'transfers',
+  withdrawals: 'withdrawals',
+  investments: 'investments',
+  fees: 'fees',
   other: 'other',
 } as const;
 
@@ -1152,10 +1155,19 @@ export type DashboardOverviewSpendCategoriesItem = {
   key: DashboardOverviewSpendCategoriesItemKey;
   label: string;
   amount: string;
+  count: number;
 };
 
+/**
+ * Spend Insight over the last periodDays days, across the USD and USDT accounts
+ */
 export type DashboardOverviewSpend = {
+  periodDays: number;
+  /** Money out in the period */
   total: string;
+  moneyIn: string;
+  transactionCount: number;
+  /** Largest first */
   categories: DashboardOverviewSpendCategoriesItem[];
 };
 
@@ -1170,6 +1182,7 @@ export interface DashboardOverview {
   month: DashboardOverviewMonth;
   pending: DashboardOverviewPending;
   held: DashboardOverviewHeld;
+  /** Spend Insight over the last periodDays days, across the USD and USDT accounts */
   spend: DashboardOverviewSpend;
 }
 

@@ -120,8 +120,8 @@ export default function Dashboard() {
         {/* Account activity at the bottom: side by side on large screens, stacked on phones. */}
         <div className="grid gap-9 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-x-10 xl:gap-x-12 lg:items-start">
           <section className="min-w-0">
-            <SectionHeader title="Recent Transactions" href="/transactions" />
-            <TxList transactions={summary.recentTransactions.slice(0, 6)} hidden={hidden} />
+            <SectionHeader title="Recent Transactions" href="/transactions" action="See all" />
+            <TxList transactions={summary.recentTransactions.slice(0, 3)} hidden={hidden} />
           </section>
           <div className="min-w-0">
             <SpendInsight overview={overview} hidden={hidden} />

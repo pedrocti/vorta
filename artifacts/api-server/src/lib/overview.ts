@@ -31,17 +31,26 @@ type Row = typeof transactionsTable.$inferSelect;
 type Meta = Record<string, unknown>;
 
 const CREDIT_TYPES = new Set(["DEPOSIT", "TRANSFER_IN", "ROI_CREDIT", "GIFT_RECEIVED"]);
-const SPEND_CATEGORY: Record<string, "bills" | "concierge" | "transfers" | "other"> = {
+type Category = "bills" | "concierge" | "transfers" | "withdrawals" | "investments" | "fees" | "other";
+const SPEND_CATEGORY: Record<string, Category> = {
   BILL_PAYMENT: "bills",
   GIFT_SENT: "concierge",
   FLIGHT_PURCHASE: "concierge",
   TICKET_PURCHASE: "concierge",
   TRANSFER_OUT: "transfers",
-  WITHDRAWAL: "other",
-  FEE: "other",
-  INVESTMENT: "other",
+  WITHDRAWAL: "withdrawals",
+  INVESTMENT: "investments",
+  FEE: "fees",
 };
-const CATEGORY_LABEL = { bills: "Bills", concierge: "Concierge", transfers: "Transfers", other: "Other" } as const;
+const CATEGORY_ORDER: Category[] = ["bills", "concierge", "transfers", "withdrawals", "investments", "fees", "other"];
+const CATEGORY_LABEL: Record<Category, string> = {
+  bills: "Bills", concierge: "Concierge", transfers: "Transfers", withdrawals: "Withdrawals",
+  investments: "Investments", fees: "Fees", other: "Other",
+};
+// Spend Insight looks at a rolling window, so it is never empty just because a new month began.
+export const SPEND_WINDOW_DAYS = 30;
+// Both dollar accounts count towards Spend Insight: USDT is held 1:1 with the dollar.
+const DOLLAR_CURRENCIES = ["USD", "USDT"] as const;
 
 // A withdrawal is taken from the balance when requested, so a pending one counts.
 function counts(row: Row) {
@@ -85,54 +94,21 @@ export async function buildOverview(userId: string, wallets: Wallet[]) {
     .orderBy(desc(transactionsTable.createdAt))
     .limit(2000);
 
-  let moneyIn = 0n;
-  let moneyOut = 0n;
-  const spend = { bills: 0n, concierge: 0n, transfers: 0n, other: 0n };
-  const refundsToPlace: Row[] = [];
-  for (const row of monthRows) {
-    if (!counts(row)) continue;
-    // Moving money into or out of HiveSave is the user's own money changing place.
-    if (row.type === "SAVINGS_DEPOSIT" || row.type === "SAVINGS_WITHDRAWAL") continue;
-    const amount = units(row.amount);
-    if (row.type === "REFUND") {
-      moneyIn += amount;
-      refundsToPlace.push(row);
-    } else if (isCredit(row)) {
-      moneyIn += amount;
-    } else if (row.type !== "CONVERSION") {
-      moneyOut += amount;
-      const category = SPEND_CATEGORY[row.type] ?? "other";
-      spend[category] += amount;
-    }
-  }
+  const month = await tally(monthRows);
 
-  // A refund gives back what was spent, so it comes off the category it was spent in.
-  const conciergeIds = refundsToPlace
-    .map((r) => (r.metadata as Meta | null)?.["conciergeRequestId"])
-    .filter((v): v is string => typeof v === "string");
-  const conciergeCategory = new Map<string, string>();
-  if (conciergeIds.length) {
-    const reqs = await db
-      .select({ id: conciergeRequestsTable.id, category: conciergeRequestsTable.category })
-      .from(conciergeRequestsTable)
-      .where(inArray(conciergeRequestsTable.id, conciergeIds));
-    for (const r of reqs) conciergeCategory.set(r.id, r.category);
-  }
-  for (const refund of refundsToPlace) {
-    const meta = (refund.metadata as Meta | null) ?? {};
-    const cid = meta["conciergeRequestId"];
-    const category: keyof typeof spend = meta["transferRequestId"]
-      ? "transfers"
-      : typeof cid === "string"
-        ? (conciergeCategory.get(cid) === "BILL_PAYMENT" ? "bills" : "concierge")
-        : "other";
-    const back = units(refund.amount);
-    const taken = back > spend[category] ? spend[category] : back;
-    spend[category] -= taken;
-    moneyOut -= taken;
-    moneyIn -= taken;
-  }
-  const spendTotal = spend.bills + spend.concierge + spend.transfers + spend.other;
+  // Spend Insight: the last 30 days across the dollar accounts.
+  const windowStart = new Date(now.getTime() - SPEND_WINDOW_DAYS * 24 * 60 * 60 * 1000);
+  const windowRows = await db
+    .select()
+    .from(transactionsTable)
+    .where(and(
+      eq(transactionsTable.userId, userId),
+      inArray(transactionsTable.currency, [...DOLLAR_CURRENCIES]),
+      gte(transactionsTable.createdAt, windowStart),
+    ))
+    .orderBy(desc(transactionsTable.createdAt))
+    .limit(5000);
+  const recent = await tally(windowRows);
 
   // Held: money already taken from the balance for something still in progress.
   const held: { kind: "WITHDRAWAL" | "TRANSFER" | "CONCIERGE"; id: string; label: string; amount: string }[] = [];
@@ -209,9 +185,9 @@ export async function buildOverview(userId: string, wallets: Wallet[]) {
     lockedBalance,
     accounts,
     month: {
-      moneyIn: decimal(moneyIn),
-      moneyOut: decimal(moneyOut),
-      net: decimal(moneyIn - moneyOut),
+      moneyIn: decimal(month.moneyIn),
+      moneyOut: decimal(month.moneyOut),
+      net: decimal(month.moneyIn - month.moneyOut),
     },
     pending: {
       creditsAmount: lockedBalance,
@@ -219,10 +195,74 @@ export async function buildOverview(userId: string, wallets: Wallet[]) {
     },
     held: { total: decimal(heldTotal), items: held.slice(0, 20) },
     spend: {
-      total: decimal(spendTotal),
-      categories: (Object.keys(spend) as (keyof typeof spend)[])
-        .filter((k) => spend[k] > 0n)
-        .map((k) => ({ key: k, label: CATEGORY_LABEL[k], amount: decimal(spend[k]) })),
+      periodDays: SPEND_WINDOW_DAYS,
+      total: decimal(recent.moneyOut),
+      moneyIn: decimal(recent.moneyIn),
+      transactionCount: recent.count,
+      // Largest first, so the bar and the list read from where most money went.
+      categories: CATEGORY_ORDER
+        .filter((k) => recent.spend[k] > 0n)
+        .sort((x, y) => (recent.spend[y] > recent.spend[x] ? 1 : recent.spend[y] < recent.spend[x] ? -1 : 0))
+        .map((k) => ({ key: k, label: CATEGORY_LABEL[k], amount: decimal(recent.spend[k]), count: recent.counts[k] })),
     },
   };
+}
+
+// Adds up money in, money out and where it went, from ledger rows. A refund gives
+// back what was spent, so it comes off the category it was spent in.
+async function tally(rows: Row[]) {
+  let moneyIn = 0n;
+  let moneyOut = 0n;
+  let count = 0;
+  const spend: Record<Category, bigint> = { bills: 0n, concierge: 0n, transfers: 0n, withdrawals: 0n, investments: 0n, fees: 0n, other: 0n };
+  const counts_: Record<Category, number> = { bills: 0, concierge: 0, transfers: 0, withdrawals: 0, investments: 0, fees: 0, other: 0 };
+  const refundsToPlace: Row[] = [];
+  for (const row of rows) {
+    if (!counts(row)) continue;
+    // Moving money into or out of HiveSave is the user's own money changing place.
+    if (row.type === "SAVINGS_DEPOSIT" || row.type === "SAVINGS_WITHDRAWAL") continue;
+    const amount = units(row.amount);
+    if (row.type === "REFUND") {
+      moneyIn += amount;
+      refundsToPlace.push(row);
+    } else if (isCredit(row)) {
+      moneyIn += amount;
+      count++;
+    } else if (row.type !== "CONVERSION") {
+      moneyOut += amount;
+      const category = SPEND_CATEGORY[row.type] ?? "other";
+      spend[category] += amount;
+      counts_[category]++;
+      count++;
+    }
+  }
+
+  const conciergeIds = refundsToPlace
+    .map((r) => (r.metadata as Meta | null)?.["conciergeRequestId"])
+    .filter((v): v is string => typeof v === "string");
+  const conciergeCategory = new Map<string, string>();
+  if (conciergeIds.length) {
+    const reqs = await db
+      .select({ id: conciergeRequestsTable.id, category: conciergeRequestsTable.category })
+      .from(conciergeRequestsTable)
+      .where(inArray(conciergeRequestsTable.id, conciergeIds));
+    for (const r of reqs) conciergeCategory.set(r.id, r.category);
+  }
+  for (const refund of refundsToPlace) {
+    const meta = (refund.metadata as Meta | null) ?? {};
+    const cid = meta["conciergeRequestId"];
+    const category: Category = meta["transferRequestId"]
+      ? "transfers"
+      : typeof cid === "string"
+        ? (conciergeCategory.get(cid) === "BILL_PAYMENT" ? "bills" : "concierge")
+        : "other";
+    const back = units(refund.amount);
+    const taken = back > spend[category] ? spend[category] : back;
+    spend[category] -= taken;
+    moneyOut -= taken;
+    moneyIn -= taken;
+    // A charge given back in full no longer counts as a payment.
+    if (taken > 0n && taken === back && counts_[category] > 0) { counts_[category]--; count--; }
+  }
+  return { moneyIn, moneyOut, spend, counts: counts_, count };
 }

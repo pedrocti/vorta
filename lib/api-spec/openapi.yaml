@@ -5835,18 +5835,24 @@ components:
                   amount: {type: string}
         spend:
           type: object
-          required: [total, categories]
+          description: Spend Insight over the last periodDays days, across the USD and USDT accounts
+          required: [periodDays, total, moneyIn, transactionCount, categories]
           properties:
-            total: {type: string}
+            periodDays: {type: integer}
+            total: {type: string, description: Money out in the period}
+            moneyIn: {type: string}
+            transactionCount: {type: integer}
             categories:
               type: array
+              description: Largest first
               items:
                 type: object
-                required: [key, label, amount]
+                required: [key, label, amount, count]
                 properties:
-                  key: {type: string, enum: [bills, concierge, transfers, other]}
+                  key: {type: string, enum: [bills, concierge, transfers, withdrawals, investments, fees, other]}
                   label: {type: string}
                   amount: {type: string}
+                  count: {type: integer}
     DashboardSummary:
       type: object
       required: [wallets, recentTransactions, totalBalanceUsdt]
