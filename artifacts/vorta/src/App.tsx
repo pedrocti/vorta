@@ -83,6 +83,7 @@ import AdminMerchantDeposits from "@/pages/admin/MerchantDeposits";
 import AdminMerchantDepositDetail from "@/pages/admin/MerchantDepositDetail";
 import AdminWithdrawals from "@/pages/admin/Withdrawals";
 import AdminSmtpSettings from "@/pages/admin/SmtpSettings";
+import AdminEmailTemplates from "@/pages/admin/EmailTemplates";
 
 import AdminFees from "@/pages/admin/Fees";
 import AdminPendingCredits from "@/pages/admin/PendingCredits";
@@ -316,6 +317,9 @@ function Router() {
       </Route>
       <Route path="/admin/deposit-wallets">
         <RequireAdmin><AdminLayout><AdminDepositWallets /></AdminLayout></RequireAdmin>
+      </Route>
+      <Route path="/admin/settings/email-templates">
+        <RequireAdmin><AdminLayout><AdminEmailTemplates /></AdminLayout></RequireAdmin>
       </Route>
       <Route path="/admin/settings/smtp">
         <RequireAdmin><AdminLayout><AdminSmtpSettings /></AdminLayout></RequireAdmin>

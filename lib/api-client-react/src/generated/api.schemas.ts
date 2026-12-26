@@ -5,6 +5,36 @@
  * Vorta fintech API specification
  * OpenAPI spec version: 0.1.0
  */
+export type EmailTemplateSummaryAudience = typeof EmailTemplateSummaryAudience[keyof typeof EmailTemplateSummaryAudience];
+
+
+export const EmailTemplateSummaryAudience = {
+  USER: 'USER',
+  ADMIN: 'ADMIN',
+} as const;
+
+export interface EmailTemplateSummary {
+  key: string;
+  name: string;
+  area: string;
+  audience: EmailTemplateSummaryAudience;
+  /** What makes the platform send it */
+  trigger: string;
+  /** Template file in the repository */
+  file: string;
+  /** Subject rendered with sample data */
+  subject: string;
+}
+
+export interface EmailTemplateList {
+  templates: EmailTemplateSummary[];
+}
+
+export type EmailTemplatePreview = EmailTemplateSummary & {
+  html: string;
+  text: string;
+};
+
 export type LoanApplicationLoanType = typeof LoanApplicationLoanType[keyof typeof LoanApplicationLoanType];
 
 

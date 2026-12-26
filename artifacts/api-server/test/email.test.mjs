@@ -112,3 +112,30 @@ test("Resend's error message reaches the admin", async () => {
   assert.match(t.body.message, /Resend 403: The vortahive\.example domain is not verified/);
   assert.match((await req(admin, "GET", "/admin/smtp")).body.lastTestStatus, /not verified/);
 });
+
+test("Email Templates lists every email, previews it and sends a sample", async () => {
+  const admin = await makeUser("ADMIN");
+  const user = await makeUser();
+  assert.equal((await req(user, "GET", "/admin/email-templates")).status, 403, "admins only");
+
+  const { body } = await req(admin, "GET", "/admin/email-templates");
+  const { readdirSync } = await import("node:fs");
+  const files = readdirSync(new URL("../../../lib/email/src/templates/", import.meta.url))
+    .filter((f) => f.endsWith(".ts") && !f.startsWith("_") && f !== "index.ts").map((f) => f.replace(/\.ts$/, "")).sort();
+  assert.deepEqual(body.templates.map((t) => t.key).sort(), files, "every template file is listed once");
+  for (const t of body.templates) {
+    assert.ok(t.name && t.trigger && t.subject && ["USER", "ADMIN"].includes(t.audience), t.key);
+  }
+
+  const one = await req(admin, "GET", "/admin/email-templates/passwordResetUser");
+  assert.equal(one.status, 200);
+  assert.match(one.body.html, /reset-password\?token=rst_sample/);
+  assert.ok(one.body.text.length > 20);
+  assert.equal((await req(admin, "GET", "/admin/email-templates/nope")).status, 404);
+
+  received.length = 0;
+  const sent = await req(admin, "POST", "/admin/email-templates/loanStatusUser/send-test", { toAddress: "me@vortahive.example" });
+  assert.equal(sent.body.success, true, sent.raw);
+  assert.deepEqual(received[0].body.to, ["me@vortahive.example"]);
+  assert.equal((await req(admin, "POST", "/admin/email-templates/loanStatusUser/send-test", { toAddress: "bad" })).status, 400);
+});
