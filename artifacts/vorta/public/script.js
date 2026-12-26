@@ -125,9 +125,9 @@ if(trackedHero&&beeField){
  let payload;try{payload=JSON.parse(atob(token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))}catch{return}
  if(payload.exp&&payload.exp*1000<Date.now())return;
  const home=['ADMIN','SUPER_ADMIN'].includes(payload.role)?'/admin':'/dashboard';
- document.querySelectorAll('a[href="login.html"]').forEach(a=>a.remove());
- document.querySelectorAll('.nav-cta, .mobile-nav a[href="open-account.html"]').forEach(a=>{a.href=home;a.textContent='Go to dashboard'});
- document.querySelectorAll('a[href="open-account.html"]').forEach(a=>{a.href=home});
+ document.querySelectorAll('a[href="/login"]').forEach(a=>a.remove());
+ document.querySelectorAll('.nav-cta, .mobile-nav a[href="/open-account"]').forEach(a=>{a.href=home;a.textContent='Go to dashboard'});
+ document.querySelectorAll('a[href="/open-account"]').forEach(a=>{a.href=home});
 })();
 
 // Hero slides: crossfade every 7 s; the video plays only while it is showing.
@@ -171,7 +171,7 @@ if(trackedHero&&beeField){
  if(!pill)return;
  pill.addEventListener('click',()=>{
   if(typeof window.vortaOpenChat==='function'){try{window.vortaOpenChat();return}catch{}}
-  location.href='contact.html';
+  location.href='/contact';
  });
 })();
 

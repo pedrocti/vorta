@@ -76,7 +76,7 @@ export default function ResetPassword() {
                   <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" strokeWidth={2} />
                   <p className="text-[12.5px] text-emerald-600 dark:text-emerald-400 font-medium">Your password has been saved</p>
                 </div>
-                <Button asChild className="w-full h-11 font-medium"><a href="/login.html">Sign in</a></Button>
+                <Button asChild className="w-full h-11 font-medium"><a href="/login">Sign in</a></Button>
               </div>
             ) : (
               <form onSubmit={submit} className="space-y-4" noValidate>

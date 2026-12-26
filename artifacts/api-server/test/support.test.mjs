@@ -130,3 +130,25 @@ test("plain-HTTP visits are sent to HTTPS, and HTTPS answers carry HSTS", async 
   assert.equal(direct.status, 200, "health checks without the header still work");
   assert.equal(direct.headers.get("strict-transport-security"), null);
 });
+
+test("website pages use clean addresses; old .html links redirect", async () => {
+  const root = BASE.replace(/\/api$/, "");
+  const get = (p) => fetch(root + p, { redirect: "manual" });
+  for (const [path, title] of [["/about", "About"], ["/personal", "Personal"], ["/login", "Log in"], ["/save-invest", "Save & Invest"], ["/open-account", ""]]) {
+    const r = await get(path);
+    assert.equal(r.status, 200, path);
+    const html = await r.text();
+    assert.match(html, /<html/i, path);
+    if (title) assert.ok(html.includes(title), `${path} serves its page`);
+    assert.ok(!/href="[a-z-]+\.html/.test(html), `${path} has no .html links`);
+  }
+  for (const [old, clean] of [["/about.html", "/about"], ["/index.html", "/"], ["/savings.html", "/save-invest"], ["/open-account.html?type=business", "/open-account?type=business"]]) {
+    const r = await get(old);
+    assert.equal(r.status, 301, old);
+    assert.equal(r.headers.get("location"), clean, old);
+  }
+  // The app's own routes are untouched.
+  const app = await (await get("/savings")).text();
+  assert.ok(!app.includes("Save & Invest | VortaHive"), "/savings is still the app");
+  assert.equal((await get("/about/")).status, 200, "trailing slash works");
+});

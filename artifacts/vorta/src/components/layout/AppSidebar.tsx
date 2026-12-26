@@ -115,7 +115,7 @@ export function AppSidebar() {
             <SidebarMenu>
               <SidebarMenuItem>
                 <SidebarMenuButton asChild tooltip="Back to homepage">
-                  <a href="/index.html">
+                  <a href="/">
                     <Globe strokeWidth={1.75} />
                     <span>Back to homepage</span>
                   </a>
