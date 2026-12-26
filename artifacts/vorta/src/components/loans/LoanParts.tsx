@@ -14,7 +14,7 @@ export const REVENUE = [
 ] as const;
 export const BIZ_YEARS = [["UNDER_1", "Less than 1 year"], ["1_3", "1 – 3 years"], ["3_5", "3 – 5 years"], ["OVER_5", "More than 5 years"]] as const;
 export const TERMS = [3, 6, 12, 18, 24, 36, 48, 60] as const;
-export const LIMITS = { PERSONAL: { min: 100, max: 50_000 }, BUSINESS: { min: 500, max: 500_000 } } as const;
+export const LIMITS = { PERSONAL: { min: 50_000, max: 1_000_000 }, BUSINESS: { min: 500_000, max: 10_000_000 } } as const;
 
 export const label = (list: readonly (readonly [string, string])[], v: string | null | undefined) => list.find(([k]) => k === v)?.[1] ?? "—";
 export const usd = (v: string | number) => `$${Number(v).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
