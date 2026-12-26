@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 type Props = {
   size?: "sm" | "md" | "lg";
-  /** Show "VortaHive" beside the mark (default). */
+  /** Show "Vorta" beside the mark (default). */
   showWordmark?: boolean;
   className?: string;
 };
@@ -18,7 +18,6 @@ export function VortaLogo({ size = "md", showWordmark = true, className }: Props
       {showWordmark && (
         <span className={cn("font-extrabold tracking-[-0.05em] leading-none whitespace-nowrap", text)}>
           <span className="text-foreground">Vorta</span>
-          <span className="text-primary">Hive</span>
         </span>
       )}
     </div>
