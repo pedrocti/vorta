@@ -200,11 +200,35 @@ export async function buildOverview(userId: string, wallets: Wallet[]) {
       moneyIn: decimal(recent.moneyIn),
       transactionCount: recent.count,
       // Largest first, so the bar and the list read from where most money went.
+      deployed: deployedSummary(recent),
       categories: CATEGORY_ORDER
         .filter((k) => recent.spend[k] > 0n)
         .sort((x, y) => (recent.spend[y] > recent.spend[x] ? 1 : recent.spend[y] < recent.spend[x] ? -1 : 0))
         .map((k) => ({ key: k, label: CATEGORY_LABEL[k], amount: decimal(recent.spend[k]), count: recent.counts[k] })),
     },
+  };
+}
+
+// Deployed: money the user has put to work — HiveSave, concierge (including bills
+// paid through it) and investments. Transfers, withdrawals and fees are money out
+// but not deployed, and are listed separately so nothing is hidden.
+function deployedSummary(t: Awaited<ReturnType<typeof tally>>) {
+  const items = [
+    { key: "savings" as const, label: "HiveSave", amount: t.savingsNet },
+    { key: "concierge" as const, label: "Concierge", amount: t.spend.concierge + t.spend.bills },
+    { key: "investments" as const, label: "Investments", amount: t.spend.investments },
+  ];
+  const notDeployed = [
+    { key: "transfers" as const, label: "Transfers", amount: t.spend.transfers },
+    { key: "withdrawals" as const, label: "Withdrawals", amount: t.spend.withdrawals },
+    { key: "fees" as const, label: "Fees", amount: t.spend.fees },
+    { key: "other" as const, label: "Other", amount: t.spend.other },
+  ].filter((x) => x.amount > 0n);
+  const total = items.reduce((sum, x) => sum + x.amount, 0n);
+  return {
+    total: decimal(total),
+    items: items.map((x) => ({ key: x.key, label: x.label, amount: decimal(x.amount) })),
+    notDeployed: notDeployed.map((x) => ({ key: x.key, label: x.label, amount: decimal(x.amount) })),
   };
 }
 
@@ -216,12 +240,16 @@ async function tally(rows: Row[]) {
   let count = 0;
   const spend: Record<Category, bigint> = { bills: 0n, concierge: 0n, transfers: 0n, withdrawals: 0n, investments: 0n, fees: 0n, other: 0n };
   const counts_: Record<Category, number> = { bills: 0, concierge: 0, transfers: 0, withdrawals: 0, investments: 0, fees: 0, other: 0 };
+  let savingsIn = 0n;
+  let savingsOut = 0n;
   const refundsToPlace: Row[] = [];
   for (const row of rows) {
     if (!counts(row)) continue;
-    // Moving money into or out of HiveSave is the user's own money changing place.
-    if (row.type === "SAVINGS_DEPOSIT" || row.type === "SAVINGS_WITHDRAWAL") continue;
     const amount = units(row.amount);
+    // Moving money into or out of HiveSave is the user's own money changing place:
+    // not money in or out, but it is money the user has deployed.
+    if (row.type === "SAVINGS_DEPOSIT") { savingsIn += amount; continue; }
+    if (row.type === "SAVINGS_WITHDRAWAL") { savingsOut += amount; continue; }
     if (row.type === "REFUND") {
       moneyIn += amount;
       refundsToPlace.push(row);
@@ -264,5 +292,7 @@ async function tally(rows: Row[]) {
     // A charge given back in full no longer counts as a payment.
     if (taken > 0n && taken === back && counts_[category] > 0) { counts_[category]--; count--; }
   }
-  return { moneyIn, moneyOut, spend, counts: counts_, count };
+  // Net amount put into HiveSave in the period, never below zero.
+  const savingsNet = savingsIn > savingsOut ? savingsIn - savingsOut : 0n;
+  return { moneyIn, moneyOut, spend, counts: counts_, count, savingsNet };
 }

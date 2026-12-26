@@ -10,6 +10,7 @@ import {
 import type { Transaction, DashboardOverview } from "@workspace/api-client-react";
 import { splitAmount, formatAmount, addAmounts, CURRENCY_NAMES } from "@/lib/money";
 import { openMoreMenu } from "@/lib/moreMenu";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
 /* ----------------------------------------------------------------------------
@@ -411,82 +412,105 @@ export function TxList({ transactions, hidden, empty }: { transactions: Transact
    Spend insight
 ---------------------------------------------------------------------------- */
 
-const SPEND_COLORS: Record<string, string> = {
-  bills: "bg-[#f3b947]",
+const DEPLOY_COLORS: Record<string, string> = {
+  savings: "bg-[#34d399]",
   concierge: "bg-[#a78bfa]",
-  transfers: "bg-[#60a5fa]",
-  withdrawals: "bg-[#9ca3af]",
-  investments: "bg-[#34d399]",
-  fees: "bg-[#f87171]",
-  other: "bg-[#4b4f57]",
+  investments: "bg-[#60a5fa]",
 };
 
-// How the user's money moved over the last 30 days, from the same ledger rows as
-// Recent Transactions: money in against money out, then where the money went.
+// Money in over the last 30 days against money the user has deployed: HiveSave,
+// concierge and investments. Money out that wasn't deployed is listed underneath,
+// so nothing is hidden. "Deploy money" lets them choose savings or investing.
 export function SpendInsight({ overview, hidden }: { overview: DashboardOverview; hidden: boolean }) {
   const { spend } = overview;
-  const out = parseFloat(spend.total);
+  const { deployed } = spend;
+  const [choosing, setChoosing] = useState(false);
+  const dep = parseFloat(deployed.total);
   const inn = parseFloat(spend.moneyIn);
-  const flowMax = Math.max(out, inn, 0.01);
+  const flowMax = Math.max(dep, inn, 0.01);
   const money = (v: string) => (hidden ? "••••" : formatAmount(v, "USD"));
-  const pct = (v: string) => (out > 0 ? Math.round((parseFloat(v) / out) * 100) : 0);
+  const pct = (v: string) => (dep > 0 ? Math.round((parseFloat(v) / dep) * 100) : 0);
   return (
     <section className={cn(surface, "p-6 sm:p-7 flex flex-col gap-6")} aria-label="Spend insight">
       <div className="flex items-start justify-between gap-3">
         <div>
           <h3 className="text-[18px] font-semibold tracking-[-0.02em] text-foreground">Spend Insight</h3>
-          <p className="text-[13px] text-muted-foreground mt-1">
-            Last {spend.periodDays} days · {spend.transactionCount} {spend.transactionCount === 1 ? "transaction" : "transactions"}
-          </p>
+          <p className="text-[13px] text-muted-foreground mt-1">Last {spend.periodDays} days</p>
         </div>
         <IconChip icon={ChartBar} tone="muted" size={42} />
       </div>
 
-      {spend.transactionCount === 0 && out === 0 && inn === 0 ? (
-        <p className="text-[13px] text-muted-foreground">No money in or out in the last {spend.periodDays} days.</p>
-      ) : (
-        <>
-          <div className="flex flex-col gap-3" aria-label="Money in and out">
-            {([["In", spend.moneyIn, inn, "bg-[#34d399]"], ["Out", spend.total, out, "bg-[#f3b947]"]] as const).map(([label, v, n, color]) => (
-              <div key={label} className="flex items-center gap-3">
-                <span className="w-8 text-[12.5px] text-muted-foreground">{label}</span>
-                <div className="flex-1 h-2 rounded-full bg-white/[0.06] overflow-hidden">
-                  <div className={cn("h-full rounded-full", color)} style={{ width: `${Math.max(n > 0 ? 3 : 0, (n / flowMax) * 100)}%` }} />
-                </div>
-                <span className="min-w-[88px] text-right text-[13.5px] font-medium tabular-nums text-foreground">{money(v)}</span>
-              </div>
+      <div className="flex flex-col gap-3" aria-label="Money in and deployed">
+        {([["In", spend.moneyIn, inn, "bg-[#34d399]"], ["Deployed", deployed.total, dep, "bg-[#f3b947]"]] as const).map(([label, v, n, color]) => (
+          <div key={label} className="flex items-center gap-3">
+            <span className="w-[70px] text-[12.5px] text-muted-foreground">{label}</span>
+            <div className="flex-1 h-2 rounded-full bg-white/[0.06] overflow-hidden">
+              <div className={cn("h-full rounded-full", color)} style={{ width: `${Math.max(n > 0 ? 3 : 0, (n / flowMax) * 100)}%` }} />
+            </div>
+            <span className="min-w-[88px] text-right text-[13.5px] font-medium tabular-nums text-foreground">{money(v)}</span>
+          </div>
+        ))}
+      </div>
+
+      <div className="flex flex-col gap-4">
+        <p className="text-[12px] font-medium uppercase tracking-[0.08em] text-muted-foreground">Where it's deployed</p>
+        {dep > 0 ? (
+          <div className="flex h-2.5 w-full gap-1 overflow-hidden" role="img"
+            aria-label={deployed.items.map((c) => `${c.label} ${pct(c.amount)}%`).join(", ")}>
+            {deployed.items.filter((c) => parseFloat(c.amount) > 0).map((c) => (
+              <div key={c.key} className={cn("h-full rounded-full", DEPLOY_COLORS[c.key])}
+                style={{ width: `${(parseFloat(c.amount) / dep) * 100}%` }} />
             ))}
           </div>
+        ) : (
+          <div className="h-2.5 w-full rounded-full bg-white/[0.06]" aria-hidden="true" />
+        )}
+        <ul className="flex flex-col gap-3">
+          {deployed.items.map((c) => (
+            <li key={c.key} className="flex items-center gap-2.5 text-[13.5px]">
+              <span className={cn("w-2.5 h-2.5 rounded-full shrink-0", DEPLOY_COLORS[c.key])} />
+              <span className="flex-1 text-foreground/90">{c.label}</span>
+              <span className="tabular-nums text-foreground">{money(c.amount)}</span>
+              <span className="w-10 text-right tabular-nums text-muted-foreground text-[12.5px]">{pct(c.amount)}%</span>
+            </li>
+          ))}
+        </ul>
+        {deployed.notDeployed.length > 0 && (
+          <p className="text-[12px] text-muted-foreground">
+            Not deployed: {deployed.notDeployed.map((x) => `${x.label.toLowerCase()} ${money(x.amount)}`).join(" · ")}
+          </p>
+        )}
+      </div>
 
-          {out > 0 ? (
-            <div className="flex flex-col gap-4">
-              <p className="text-[12px] font-medium uppercase tracking-[0.08em] text-muted-foreground">Where it went</p>
-              <div className="flex h-2.5 w-full gap-1 overflow-hidden" role="img"
-                aria-label={spend.categories.map((c) => `${c.label} ${pct(c.amount)}%`).join(", ")}>
-                {spend.categories.map((c) => (
-                  <div key={c.key} className={cn("h-full rounded-full", SPEND_COLORS[c.key] ?? SPEND_COLORS.other)}
-                    style={{ width: `${(parseFloat(c.amount) / out) * 100}%` }} />
-                ))}
-              </div>
-              <ul className="flex flex-col gap-3">
-                {spend.categories.map((c) => (
-                  <li key={c.key} className="flex items-center gap-2.5 text-[13.5px]">
-                    <span className={cn("w-2.5 h-2.5 rounded-full shrink-0", SPEND_COLORS[c.key] ?? SPEND_COLORS.other)} />
-                    <span className="flex-1 text-foreground/90">
-                      {c.label} <span className="text-muted-foreground text-[12px]">· {c.count}</span>
-                    </span>
-                    <span className="tabular-nums text-foreground">{money(c.amount)}</span>
-                    <span className="w-10 text-right tabular-nums text-muted-foreground text-[12.5px]">{pct(c.amount)}%</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : (
-            <p className="text-[13px] text-muted-foreground">Nothing spent in the last {spend.periodDays} days.</p>
-          )}
-          <p className="text-[12px] text-muted-foreground/80">Money moved to HiveSave is still yours, so it isn't counted as spending.</p>
-        </>
-      )}
+      <button type="button" onClick={() => setChoosing(true)}
+        className="inline-flex items-center justify-center gap-2 rounded-full border border-[#8a6a32]/25 bg-[linear-gradient(135deg,#3f3524,#4b3e26)] px-5 py-3 text-[14px] font-semibold text-[#e6c78a] hover:brightness-110">
+        Deploy money <ArrowRight size={16} weight="bold" />
+      </button>
+
+      <Dialog open={choosing} onOpenChange={setChoosing}>
+        <DialogContent className="w-[calc(100%-2rem)] max-w-[420px] rounded-3xl p-6">
+          <DialogHeader>
+            <DialogTitle className="pr-8 text-left">Where do you want to put your money?</DialogTitle>
+            <DialogDescription className="text-left">Choose one. You can always come back for the other.</DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-2.5">
+            {([
+              { href: "/savings", icon: PiggyBank, tone: "bg-[#34d399]/15 text-[#34d399]", title: "Save with HiveSave", sub: "Goals, auto-save and interest" },
+              { href: "/invest", icon: ChartLineUp, tone: "bg-[#60a5fa]/15 text-[#60a5fa]", title: "Invest", sub: "Explore investment options" },
+            ] as const).map((o) => (
+              <Link key={o.href} href={o.href} onClick={() => setChoosing(false)}
+                className="flex items-center gap-3.5 rounded-2xl bg-white/[0.04] ring-1 ring-inset ring-white/[0.06] p-4 hover:bg-white/[0.07]">
+                <span className={cn("grid place-items-center w-11 h-11 rounded-full", o.tone)}><o.icon size={22} weight="duotone" /></span>
+                <span className="flex-1">
+                  <span className="block text-[14.5px] font-medium text-foreground">{o.title}</span>
+                  <span className="block text-[12.5px] text-muted-foreground">{o.sub}</span>
+                </span>
+                <CaretRight size={16} className="text-muted-foreground" />
+              </Link>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }

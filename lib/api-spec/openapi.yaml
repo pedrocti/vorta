@@ -5836,9 +5836,33 @@ components:
         spend:
           type: object
           description: Spend Insight over the last periodDays days, across the USD and USDT accounts
-          required: [periodDays, total, moneyIn, transactionCount, categories]
+          required: [periodDays, total, moneyIn, transactionCount, deployed, categories]
           properties:
             periodDays: {type: integer}
+            deployed:
+              type: object
+              description: Money put to work in the period (HiveSave net of withdrawals, concierge including bills, investments), plus money out that was not deployed
+              required: [total, items, notDeployed]
+              properties:
+                total: {type: string}
+                items:
+                  type: array
+                  items:
+                    type: object
+                    required: [key, label, amount]
+                    properties:
+                      key: {type: string, enum: [savings, concierge, investments]}
+                      label: {type: string}
+                      amount: {type: string}
+                notDeployed:
+                  type: array
+                  items:
+                    type: object
+                    required: [key, label, amount]
+                    properties:
+                      key: {type: string, enum: [transfers, withdrawals, fees, other]}
+                      label: {type: string}
+                      amount: {type: string}
             total: {type: string, description: Money out in the period}
             moneyIn: {type: string}
             transactionCount: {type: integer}

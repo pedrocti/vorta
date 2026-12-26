@@ -603,6 +603,11 @@ test("the dashboard overview adds up from the ledger", async () => {
   assert.equal(overview.spend.total, "55.00000000");
   assert.equal(overview.spend.periodDays, 30);
   assert.equal(overview.spend.moneyIn, "0.00000000");
+  assert.equal(overview.spend.deployed.total, "25.00000000");
+  assert.deepEqual(overview.spend.deployed.items.map((x) => [x.key, x.amount]), [
+    ["savings", "0.00000000"], ["concierge", "25.00000000"], ["investments", "0.00000000"],
+  ]);
+  assert.deepEqual(overview.spend.deployed.notDeployed.map((x) => [x.key, x.amount]), [["transfers", "30.00000000"]]);
   assert.equal(overview.held.total, "25.00000000");
   assert.deepEqual(overview.held.items.map((h) => h.kind), ["CONCIERGE"]);
   assert.equal(overview.pending.depositsInReview, 1);
@@ -631,6 +636,8 @@ test("Spend Insight covers the last 30 days, not just this month, and counts mon
   await row("BILL_PAYMENT", "60", 20);
   await row("FEE", "2", 20);
   await row("BILL_PAYMENT", "999", 45);  // outside the window
+  await row("SAVINGS_DEPOSIT", "150", 10);
+  await row("SAVINGS_WITHDRAWAL", "40", 5);
   const { overview } = await get(u, "/dashboard/summary");
   assert.equal(overview.spend.moneyIn, "400.00000000");
   assert.equal(overview.spend.total, "62.00000000");
@@ -639,4 +646,10 @@ test("Spend Insight covers the last 30 days, not just this month, and counts mon
     ["bills", "60.00000000", 1],
     ["fees", "2.00000000", 1],
   ]);
+  // Deployed: HiveSave net of what came back out, plus bills paid (concierge).
+  assert.equal(overview.spend.deployed.total, "170.00000000");
+  assert.deepEqual(overview.spend.deployed.items.map((x) => [x.key, x.amount]), [
+    ["savings", "110.00000000"], ["concierge", "60.00000000"], ["investments", "0.00000000"],
+  ]);
+  assert.deepEqual(overview.spend.deployed.notDeployed.map((x) => [x.key, x.amount]), [["fees", "2.00000000"]]);
 });

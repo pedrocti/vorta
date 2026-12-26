@@ -6,12 +6,15 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { DashboardOverviewSpendCategoriesItem } from './dashboardOverviewSpendCategoriesItem';
+import type { DashboardOverviewSpendDeployed } from './dashboardOverviewSpendDeployed';
 
 /**
  * Spend Insight over the last periodDays days, across the USD and USDT accounts
  */
 export type DashboardOverviewSpend = {
   periodDays: number;
+  /** Money put to work in the period (HiveSave net of withdrawals, concierge including bills, investments), plus money out that was not deployed */
+  deployed: DashboardOverviewSpendDeployed;
   /** Money out in the period */
   total: string;
   moneyIn: string;

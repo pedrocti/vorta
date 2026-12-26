@@ -2280,6 +2280,19 @@ export const GetDashboardSummaryResponse = zod.object({
 }),
   "spend": zod.object({
   "periodDays": zod.number(),
+  "deployed": zod.object({
+  "total": zod.string(),
+  "items": zod.array(zod.object({
+  "key": zod.enum(['savings', 'concierge', 'investments']),
+  "label": zod.string(),
+  "amount": zod.string()
+})),
+  "notDeployed": zod.array(zod.object({
+  "key": zod.enum(['transfers', 'withdrawals', 'fees', 'other']),
+  "label": zod.string(),
+  "amount": zod.string()
+}))
+}).describe('Money put to work in the period (HiveSave net of withdrawals, concierge including bills, investments), plus money out that was not deployed'),
   "total": zod.string().describe('Money out in the period'),
   "moneyIn": zod.string(),
   "transactionCount": zod.number(),
