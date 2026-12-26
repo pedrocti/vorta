@@ -50,8 +50,8 @@ async function req(user, method, path, body) {
   const res = await fetch(BASE + path, { method, headers: { "content-type": "application/json", ...(user ? { authorization: `Bearer ${user.token}` } : {}) }, body: body ? JSON.stringify(body) : undefined });
   return { status: res.status, body: await res.json().catch(() => ({})) };
 }
-const PERSONAL = { loanType: "PERSONAL", amount: "5,000", termMonths: 12, purpose: "School fees for my two children", employmentStatus: "employed", monthlyIncomeBand: "3K_5K", preferredContact: "EMAIL", acceptTerms: true };
-const BUSINESS = { loanType: "BUSINESS", amount: "25000", termMonths: 24, purpose: "Buy stock for the new shop branch", businessName: "Okoro Motors Ltd", businessRegistration: "RC123456", businessYears: "1_3", monthlyRevenueBand: "20K_50K", preferredContact: "WHATSAPP", contactPhone: "+1 512 555 0100", acceptTerms: true };
+const PERSONAL = { loanType: "PERSONAL", amount: "50,000", termMonths: 12, purpose: "School fees for my two children", employmentStatus: "employed", monthlyIncomeBand: "3K_5K", preferredContact: "EMAIL", acceptTerms: true };
+const BUSINESS = { loanType: "BUSINESS", amount: "750000", termMonths: 24, purpose: "Buy stock for the new shop branch", businessName: "Okoro Motors Ltd", businessRegistration: "RC123456", businessYears: "1_3", monthlyRevenueBand: "20K_50K", preferredContact: "WHATSAPP", contactPhone: "+1 512 555 0100", acceptTerms: true };
 
 test("personal and business applications, then admin review", async () => {
   const user = await makeUser();
@@ -59,7 +59,7 @@ test("personal and business applications, then admin review", async () => {
   const p = await req(user, "POST", "/loans/applications", PERSONAL);
   assert.equal(p.status, 201, JSON.stringify(p.body));
   assert.match(p.body.reference, /^LN-\d{6}$/);
-  assert.equal(p.body.amount, "5000.00");
+  assert.equal(p.body.amount, "50000.00");
   assert.equal(p.body.status, "SUBMITTED");
   assert.equal(p.body.employmentStatus, "EMPLOYED");
   assert.equal(p.body.adminNote, undefined, "internal notes never go to the user");
@@ -100,13 +100,14 @@ test("validation and access", async () => {
   const other = await makeUser();
   const bad = (extra) => req(user, "POST", "/loans/applications", { ...PERSONAL, ...extra });
   assert.equal((await bad({ acceptTerms: false })).status, 400, "terms must be accepted");
-  assert.equal((await bad({ amount: "50" })).status, 400, "below the minimum");
-  assert.equal((await bad({ amount: "60000" })).status, 400, "above the personal maximum");
+  assert.equal((await bad({ amount: "49999" })).status, 400, "below the $50,000 minimum");
+  assert.equal((await bad({ amount: "1000001" })).status, 400, "above the personal maximum");
   assert.equal((await bad({ termMonths: 0 })).status, 400);
   assert.equal((await bad({ purpose: "cash" })).status, 400, "purpose needs a few words");
   assert.equal((await bad({ employmentStatus: "" })).status, 400);
   assert.equal((await bad({ preferredContact: "PHONE" })).status, 400, "phone needed to call");
   assert.equal((await req(user, "POST", "/loans/applications", { ...BUSINESS, businessName: "" })).status, 400);
+  assert.equal((await req(user, "POST", "/loans/applications", { ...BUSINESS, amount: "499999" })).status, 400, "below the $500,000 business minimum");
   const ok = await req(user, "POST", "/loans/applications", PERSONAL);
   assert.equal((await req(other, "GET", `/loans/applications/${ok.body.id}`)).status, 404, "can't see someone else's");
   assert.equal((await req(user, "GET", "/admin/loans")).status, 403);

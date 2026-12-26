@@ -89,7 +89,7 @@ export default function LoanApply() {
         <div className="grid grid-cols-[1fr_150px] gap-3">
           <div className="space-y-1.5">
             <Label htmlFor="ln-amount" className="text-[12px]">Amount (USD)</Label>
-            <Input id="ln-amount" inputMode="decimal" value={f.amount} onChange={(e) => set("amount", e.target.value.replace(/[^\d.,]/g, ""))} placeholder={String(limits.min * 10)} className="font-mono" />
+            <Input id="ln-amount" inputMode="decimal" value={f.amount} onChange={(e) => set("amount", e.target.value.replace(/[^\d.,]/g, ""))} placeholder={limits.min.toLocaleString("en-US")} className="font-mono" />
           </div>
           <Pick id="ln-term" label="Repay over" value={f.termMonths} onChange={(v) => set("termMonths", v)} options={TERMS.map((t) => [String(t), `${t} months`] as const)} />
         </div>

@@ -22,7 +22,7 @@ import { generateId } from "../lib/id";
 export const LOAN_TYPES = ["PERSONAL", "BUSINESS"] as const;
 const OPEN = ["SUBMITTED", "IN_REVIEW", "CONTACTED"];
 const STATUSES = ["SUBMITTED", "IN_REVIEW", "CONTACTED", "APPROVED", "DECLINED", "WITHDRAWN"];
-const LIMITS = { PERSONAL: { min: 100, max: 50_000 }, BUSINESS: { min: 500, max: 500_000 } } as const;
+const LIMITS = { PERSONAL: { min: 50_000, max: 1_000_000 }, BUSINESS: { min: 500_000, max: 10_000_000 } } as const;
 export const EMPLOYMENT = ["EMPLOYED", "SELF_EMPLOYED", "BUSINESS_OWNER", "STUDENT", "UNEMPLOYED", "RETIRED"];
 export const INCOME_BANDS = ["UNDER_1K", "1K_3K", "3K_5K", "5K_10K", "OVER_10K"];
 export const REVENUE_BANDS = ["UNDER_5K", "5K_20K", "20K_50K", "50K_100K", "OVER_100K"];
